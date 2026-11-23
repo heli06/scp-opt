@@ -1,0 +1,125 @@
+const base = {
+  viewBox: '0 0 48 48',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2.4,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+}
+
+export function MailIcon() {
+  return (
+    <svg {...base}>
+      <rect x="7" y="12" width="34" height="24" rx="4" />
+      <path d="M9 15l15 11 15-11" />
+    </svg>
+  )
+}
+
+/** 基金会三箭头标志的近似画法：中心圆 + 三条外向箭头 */
+export function LinkIcon() {
+  const arrows = [0, 120, 240].map((deg) => (
+    <g key={deg} transform={`rotate(${deg} 24 24)`}>
+      <path d="M24 17.5V8.5" />
+      <path d="M20.4 12L24 8.4 27.6 12" />
+    </g>
+  ))
+  return (
+    <svg {...base} strokeWidth="2.9">
+      <circle cx="24" cy="24" r="5.2" />
+      {arrows}
+    </svg>
+  )
+}
+
+export function ChatIcon() {
+  return (
+    <svg {...base}>
+      <path d="M9 20a8 8 0 018-8h14a8 8 0 018 8v6a8 8 0 01-8 8H20l-8 7v-7H17a8 8 0 01-8-8z" />
+      <path d="M18 22h12M18 28h7" />
+    </svg>
+  )
+}
+
+export function WaveIcon() {
+  return (
+    <svg {...base}>
+      <path d="M11 22v6M18 16v18M25 12v26M32 18v14M39 23v4" />
+    </svg>
+  )
+}
+
+export function PlayIcon() {
+  return (
+    <svg {...base}>
+      <rect x="7" y="7" width="34" height="34" rx="9" />
+      <path d="M20 17l11 7-11 7z" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+export function PhotoIcon() {
+  return (
+    <svg {...base}>
+      <rect x="7" y="10" width="34" height="28" rx="5" />
+      <circle cx="17" cy="19" r="3" />
+      <path d="M9 33l9-9 7 7 5-5 8 8" />
+    </svg>
+  )
+}
+
+export function GlobeIcon() {
+  return (
+    <svg {...base}>
+      <circle cx="24" cy="24" r="16" />
+      <ellipse cx="24" cy="24" rx="7" ry="16" />
+      <path d="M9 24h30" />
+    </svg>
+  )
+}
+
+export function GearIcon() {
+  return (
+    <svg {...base}>
+      <circle cx="24" cy="24" r="6" />
+      <path d="M24 8v5M24 35v5M8 24h5M35 24h5M12.7 12.7l3.5 3.5M31.8 31.8l3.5 3.5M35.3 12.7l-3.5 3.5M16.2 31.8l-3.5 3.5" />
+    </svg>
+  )
+}
+
+export function CalendarIcon() {
+  return (
+    <svg {...base}>
+      <rect x="7" y="11" width="34" height="30" rx="5" />
+      <path d="M7 20h34M16 7v7M32 7v7" />
+      <path d="M14 27h5M23 27h5M32 27h2M14 34h5M23 34h5" />
+    </svg>
+  )
+}
+
+export function FileIcon() {
+  return (
+    <svg {...base}>
+      <path d="M13 6h14l10 10v26a2 2 0 01-2 2H13a2 2 0 01-2-2V8a2 2 0 012-2z" />
+      <path d="M27 6v10h10" />
+    </svg>
+  )
+}
+
+export function PhoneIcon() {
+  return (
+    <svg {...base}>
+      <path d="M16 7h16a3 3 0 013 3v28a3 3 0 01-3 3H16a3 3 0 01-3-3V10a3 3 0 013-3z" />
+      <path d="M21 12h6M22 36h4" />
+    </svg>
+  )
+}
+
+export function CameraIcon() {
+  return (
+    <svg {...base}>
+      <path d="M7 17h8l3-5h12l3 5h8v22a2 2 0 01-2 2H9a2 2 0 01-2-2z" />
+      <circle cx="24" cy="27" r="7" />
+    </svg>
+  )
+}

@@ -1,0 +1,36 @@
+import { useEffect } from 'react'
+import { Stage } from './ui/Stage'
+import { useGame } from './core/store'
+import { schedulePersist } from './core/save'
+import { SAVE_VERSION } from './core/types'
+import { BootScene } from './scenes/BootScene'
+import { CinematicScene } from './scenes/CinematicScene'
+import { PhoneScene } from './scenes/phone/PhoneScene'
+import { EndScene } from './scenes/EndScene'
+
+export default function App() {
+  const scene = useGame((s) => s.scene)
+  const ready = useGame((s) => s.ready)
+
+  useEffect(() => {
+    void useGame.getState().boot()
+  }, [])
+
+  useEffect(() => {
+    if (!ready) return
+    return useGame.subscribe((s, prev) => {
+      if (!s.saveable) return
+      if (s.cursor === prev.cursor && s.flags === prev.flags) return
+      schedulePersist({ v: SAVE_VERSION, cursor: s.cursor, flags: s.flags })
+    })
+  }, [ready])
+
+  return (
+    <Stage>
+      {scene === 'boot' && <BootScene />}
+      {scene === 'cinematic' && <CinematicScene />}
+      {scene === 'phone' && <PhoneScene />}
+      {scene === 'end' && <EndScene />}
+    </Stage>
+  )
+}

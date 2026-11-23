@@ -1,0 +1,145 @@
+import { useEffect, useState } from 'react'
+import { INBOX, type Mail } from '../../../data/mails'
+
+interface MailAppProps {
+  onBack: () => void
+  onDownload: () => void
+  /** 正文正在被擦除（安装完成后的过渡） */
+  wiping: boolean
+  /** 已销毁，之后再次打开只看到系统提示 */
+  destroyed: boolean
+}
+
+export function MailApp({ onBack, onDownload, wiping, destroyed }: MailAppProps) {
+  const [openId, setOpenId] = useState<string | null>(() => {
+    if (!import.meta.env.DEV) return null
+    const id = new URLSearchParams(window.location.search).get('mail')
+    return id && INBOX.some((m) => m.id === id) ? id : null
+  })
+  const open = openId ? INBOX.find((m) => m.id === openId) : undefined
+
+  return (
+    <div className="mailapp">
+      <div className="appwin__bar">
+        <button className="appwin__back" type="button" onClick={open ? () => setOpenId(null) : onBack} aria-label="返回">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+        <span className="appwin__title">{open ? '邮件' : '收件箱'}</span>
+        <span className="appwin__spacer" />
+        {!open ? <span className="mailapp__count">{INBOX.filter((m) => m.unread).length} 封未读</span> : null}
+      </div>
+
+      {open ? (
+        <MailDetail
+          mail={open}
+          wiping={wiping}
+          destroyed={destroyed}
+          onDownload={onDownload}
+        />
+      ) : (
+        <div className="mailapp__list">
+          {INBOX.map((mail) => (
+            <button
+              key={mail.id}
+              className="mailitem"
+              type="button"
+              onClick={() => setOpenId(mail.id)}
+            >
+              <span className={mail.unread ? 'mailitem__dot is-on' : 'mailitem__dot'} />
+              <span className="mailitem__main">
+                <span className="mailitem__row">
+                  <span className="mailitem__from">{mail.from}</span>
+                  <span className="mailitem__time">{mail.time}</span>
+                </span>
+                <span className="mailitem__subject">{mail.subject}</span>
+                <span className="mailitem__preview">{mail.preview}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function MailDetail({
+  mail,
+  wiping,
+  destroyed,
+  onDownload,
+}: {
+  mail: Mail
+  wiping: boolean
+  destroyed: boolean
+  onDownload: () => void
+}) {
+  const gone = destroyed || wiping
+
+  // 擦除动画只是视觉，真正的移除由计时器保证，避免动画被禁用时残留
+  const [cleared, setCleared] = useState(false)
+  useEffect(() => {
+    if (!wiping) return
+    const t = window.setTimeout(() => setCleared(true), 950)
+    return () => window.clearTimeout(t)
+  }, [wiping])
+
+  return (
+    <div className="maildetail">
+      <div className="maildetail__scroll">
+        <h2 className="maildetail__subject">{mail.subject}</h2>
+
+        <div className="maildetail__from">
+          <span className="maildetail__avatar">{(mail.from[0] ?? '?').trim()}</span>
+          <span className="maildetail__meta">
+            <span className="maildetail__name">{mail.from}</span>
+            <span className="maildetail__addr">{mail.address}</span>
+          </span>
+          <span className="maildetail__time">{mail.time}</span>
+        </div>
+
+        {wiping && !cleared ? (
+          <div className="maildetail__body is-wiping">
+            {(mail.body ?? []).map((p, i) => (
+              <p key={i} style={{ animationDelay: `${i * 70}ms` }}>
+                {p}
+              </p>
+            ))}
+          </div>
+        ) : null}
+
+        {!gone ? (
+          <>
+            <div className="maildetail__body">
+              {(mail.body ?? []).map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </div>
+
+            {mail.attachments?.length ? (
+              <div className="attach">
+                <span className="attach__icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                    <path d="M12 16V4m0 12l-4-4m4 4l4-4M4 18v2h16v-2" />
+                  </svg>
+                </span>
+                <span className="attach__meta">
+                  <span className="attach__name">{mail.attachments[0].name}</span>
+                  <span className="attach__size">{mail.attachments[0].size}</span>
+                </span>
+                <button className="attach__btn" type="button" onClick={onDownload}>
+                  下载
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+
+      {destroyed || cleared ? (
+        <p className="maildetail__sys">该邮件已被发件人远程销毁。</p>
+      ) : null}
+    </div>
+  )
+}

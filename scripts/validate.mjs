@@ -1,0 +1,64 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+const CONTENT_DIR = 'src/content'
+const ALLOWED = new Set(['cinematic', 'phone', 'end'])
+
+let errors = 0
+let files = 0
+let steps = 0
+
+function fail(file, index, message) {
+  errors += 1
+  const at = index === null ? file : `${file} [${index}]`
+  console.error(`  ✗ ${at} ${message}`)
+}
+
+const entries = readdirSync(CONTENT_DIR).filter((f) => f.endsWith('.json'))
+if (entries.length === 0) {
+  console.error(`内容目录里没有 json：${CONTENT_DIR}`)
+  process.exit(1)
+}
+
+for (const file of entries) {
+  const full = join(CONTENT_DIR, file)
+  let data
+  try {
+    data = JSON.parse(readFileSync(full, 'utf8'))
+  } catch (err) {
+    fail(file, null, `JSON 解析失败：${err.message}`)
+    continue
+  }
+
+  files += 1
+
+  if (!Array.isArray(data.steps) || data.steps.length === 0) {
+    fail(file, null, '缺少非空的 steps 数组')
+    continue
+  }
+
+  data.steps.forEach((step, i) => {
+    steps += 1
+    if (!step || typeof step !== 'object') {
+      fail(file, i, '不是对象')
+      return
+    }
+    if (!ALLOWED.has(step.t)) {
+      fail(file, i, `未知指令类型 t=${step.t}`)
+      return
+    }
+    if (step.t === 'cinematic' && (typeof step.text !== 'string' || !step.text.trim())) {
+      fail(file, i, 'cinematic 缺少 text')
+    }
+    if (step.t === 'end' && (typeof step.title !== 'string' || !step.title.trim())) {
+      fail(file, i, 'end 缺少 title')
+    }
+  })
+}
+
+if (errors > 0) {
+  console.error(`\n内容校验未通过：${errors} 处问题（${files} 个文件）`)
+  process.exit(1)
+}
+
+console.log(`内容校验通过：${files} 个文件 / ${steps} 条指令`)

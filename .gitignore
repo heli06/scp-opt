@@ -9,6 +9,7 @@ out/
 .vite/
 .cache/
 coverage/
+*.tsbuildinfo
 
 # ---------- 幻光文游：本机状态 ----------
 # 平台身份、作品帖子编号等本机记录，换机器后由工具重新生成
@@ -31,6 +32,13 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
+# ---------- 参考资料 ----------
+# 第三方角色设定图，仅供本机画风参考，不随工程发布
+raw/reference/
+
+# 临时原型与视觉稿，不进版本库
+prototype/
 
 # ---------- 系统与编辑器 ----------
 .DS_Store
