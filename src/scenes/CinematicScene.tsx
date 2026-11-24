@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useGame } from '../core/store'
+import { playBgm, playSe } from '../core/audio'
 
 /** 每行字幕之间的间隔 */
 const LINE_INTERVAL = 1500
@@ -7,6 +8,10 @@ const LINE_INTERVAL = 1500
 export function CinematicScene() {
   const cinematic = useGame((s) => s.cinematic)
   const advance = useGame((s) => s.advance)
+
+  useEffect(() => {
+    playBgm('prologue')
+  }, [])
 
   if (!cinematic) return null
 
@@ -40,6 +45,7 @@ function SubtitleCinematic({ lines, onNext }: { lines: string[]; onNext: () => v
   const complete = shown >= total
 
   const tap = () => {
+    playSe('click')
     if (!complete) {
       setShown(total)
       return

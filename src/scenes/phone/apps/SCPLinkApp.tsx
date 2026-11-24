@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { playSe } from '../../../core/audio'
 import { MANUAL, NOTICES, PROFILE, TASK, THREADS, type LinkMessage } from '../../../data/link'
 
 type Tab = 'chat' | 'task' | 'notice' | 'oa' | 'me'
@@ -163,7 +164,10 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                   key={item.id}
                   className="link-oa__item"
                   type="button"
-                  onClick={() => setToast('权限不足 · 需部门主管授权')}
+                  onClick={() => {
+                    playSe('deny')
+                    setToast('权限不足 · 需部门主管授权')
+                  }}
                 >
                   <span className="link-oa__label">{item.label}</span>
                   <span className="link-oa__lock">未开放</span>
@@ -191,7 +195,15 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 <span className="link-manual__cat">{c}</span>
                 <div className="link-manual__items">
                   {MANUAL.filter((m) => m.cat === c).map((m) => (
-                    <button key={m.id} className="link-manual__item" type="button" onClick={() => setOpenEntry(m.id)}>
+                    <button
+                      key={m.id}
+                      className="link-manual__item"
+                      type="button"
+                      onClick={() => {
+                        playSe('click')
+                        setOpenEntry(m.id)
+                      }}
+                    >
                       <span className="link-manual__term">{m.term}</span>
                       <span className="link-manual__short">{m.short}</span>
                     </button>
@@ -210,6 +222,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
             type="button"
             className={tab === t.id ? 'link-tab is-on' : 'link-tab'}
             onClick={() => {
+              playSe('click')
               setTab(t.id)
               setOpenThread(null)
             }}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { playSe } from '../../core/audio'
 
 /** 安装序列的完整时长，单位毫秒 */
 const LINE_DELAY = 480
@@ -42,6 +43,18 @@ export function InstallSequence({ onDone }: { onDone: () => void }) {
 
   const lineCount = Math.max(0, Math.min(LINES.length, Math.floor((elapsed - LINE_START) / LINE_DELAY) + 1))
   const showLogo = elapsed >= LOGO_AT
+
+  const prevLines = useRef(0)
+  useEffect(() => {
+    if (lineCount > prevLines.current) {
+      prevLines.current = lineCount
+      playSe('type')
+    }
+  }, [lineCount])
+
+  useEffect(() => {
+    if (showLogo) playSe('notice')
+  }, [showLogo])
   const typed1 = LINE1.slice(0, Math.max(0, Math.floor((elapsed - LINE1_AT) / TYPE_MS)))
   const typed2 = LINE2.slice(0, Math.max(0, Math.floor((elapsed - LINE2_AT) / TYPE_MS)))
   const flash = elapsed > LINES_END + 340 && elapsed < LINES_END + 620

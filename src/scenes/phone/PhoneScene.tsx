@@ -17,6 +17,7 @@ import {
 import { MailApp } from './apps/MailApp'
 import { SCPLinkApp } from './apps/SCPLinkApp'
 import { InstallSequence } from './InstallSequence'
+import { playBgm, playSe } from '../../core/audio'
 import wallpaper from '../../assets/wallpaper/bg.jpg'
 
 interface AppDef {
@@ -135,6 +136,10 @@ export function PhoneScene() {
   const [noticeIdx, setNoticeIdx] = useState(-1)
   const installedAtMount = useRef(installed)
 
+  useEffect(() => {
+    playBgm('prologue')
+  }, [])
+
   // 通知排队：先一条无关的推送，再滑入报到邮件
   useEffect(() => {
     if (installed || flags['mail.opened'] === true) return
@@ -147,6 +152,10 @@ export function PhoneScene() {
       window.clearTimeout(c)
     }
   }, [installed, flags])
+
+  useEffect(() => {
+    if (noticeIdx >= 0) playSe('notice')
+  }, [noticeIdx])
 
   useEffect(() => {
     if (phase === 'wipe') {
@@ -172,7 +181,13 @@ export function PhoneScene() {
   const openApp = openId ? [...GRID_BASE, LINK_APP, ...DOCK_APPS].find((a) => a.id === openId) : undefined
   const notice = noticeIdx >= 0 ? NOTICES[noticeIdx] : undefined
 
+  const closeApp = useCallback(() => {
+    playSe('close')
+    setOpenId(null)
+  }, [])
+
   const openMail = () => {
+    playSe('open')
     setNoticeIdx(-1)
     setOpenId('mail')
     if (flags['mail.opened'] !== true) setFlag('mail.opened', true)
@@ -183,6 +198,7 @@ export function PhoneScene() {
       openMail()
       return
     }
+    playSe('open')
     setOpenId(id)
   }
 
@@ -247,7 +263,7 @@ export function PhoneScene() {
 
       {hint ? <div className="home__hint">{hint}</div> : null}
 
-      <div className="home-bar" onClick={() => setOpenId(null)} />
+      <div className="home-bar" onClick={closeApp} />
 
       {openApp ? (
         <div
@@ -257,17 +273,17 @@ export function PhoneScene() {
         >
           {openApp.id === 'mail' ? (
             <MailApp
-              onBack={() => setOpenId(null)}
+              onBack={closeApp}
               onDownload={handleDownload}
               wiping={phase === 'wipe' || phase === 'closing'}
               destroyed={destroyed}
             />
           ) : openApp.id === 'link' ? (
-            <SCPLinkApp onBack={() => setOpenId(null)} />
+            <SCPLinkApp onBack={closeApp} />
           ) : (
             <>
               <div className="appwin__bar">
-                <button className="appwin__back" type="button" onClick={() => setOpenId(null)} aria-label="返回">
+                <button className="appwin__back" type="button" onClick={closeApp} aria-label="返回">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
                     <path d="M15 5l-7 7 7 7" />
                   </svg>
@@ -281,7 +297,7 @@ export function PhoneScene() {
                   <p className="appwin__desc">「{openApp.label}」的真实内容将在后续章节接入。</p>
                 </div>
               </div>
-              <div className="appwin__home" onClick={() => setOpenId(null)}>
+              <div className="appwin__home" onClick={closeApp}>
                 <span />
               </div>
             </>

@@ -3,6 +3,7 @@ import { Stage } from './ui/Stage'
 import { useGame } from './core/store'
 import { schedulePersist } from './core/save'
 import { SAVE_VERSION } from './core/types'
+import { unlockAudio } from './core/audio'
 import { BootScene } from './scenes/BootScene'
 import { CinematicScene } from './scenes/CinematicScene'
 import { PhoneScene } from './scenes/phone/PhoneScene'
@@ -15,6 +16,17 @@ export default function App() {
 
   useEffect(() => {
     void useGame.getState().boot()
+  }, [])
+
+  // 浏览器要求先有用户手势才能出声
+  useEffect(() => {
+    const run = () => unlockAudio()
+    window.addEventListener('pointerdown', run, { once: true })
+    window.addEventListener('keydown', run, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', run)
+      window.removeEventListener('keydown', run)
+    }
   }, [])
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../../core/store'
+import { playBgm, playBgs, playMe, playSe, startSteps, stopSteps } from '../../core/audio'
 import { SCRIPT } from '../../core/script'
 import { ALLEY, ALLEY_SHIFTED } from '../../map/alley'
 import { findPath, inRect, isSolid } from '../../map/astar'
@@ -24,7 +25,6 @@ interface Runtime {
   camY: number
   shake: number
   enter: { t: number; fx: number; fy: number; tx: number; ty: number } | null
-  pendingBump: boolean
   lastZone: string | null
   ripples: { x: number; y: number; t: number }[]
 }
@@ -66,6 +66,11 @@ export function MapScene() {
   const rt = useRef<Runtime | null>(null)
   const wallsRef = useRef<Set<string>>(new Set())
   const [flash, setFlash] = useState(false)
+
+  useEffect(() => {
+    playBgm(shifted ? 'alley_shifted' : 'alley')
+    playBgs('town')
+  }, [shifted])
 
   useEffect(() => {
     if (!shifted) return
@@ -129,7 +134,6 @@ export function MapScene() {
         camY: 0,
         shake: 0,
         enter: null,
-        pendingBump: false,
         lastZone: null,
         ripples: [],
       }
@@ -140,19 +144,14 @@ export function MapScene() {
       const open = wallsRef.current
       const from = { x: s.px / CELL, y: s.py / CELL }
       const cell = { x: Math.floor(wx / CELL), y: Math.floor(wy / CELL) }
-      s.pendingBump = false
 
       let path: { x: number; y: number }[] | null = null
 
       if (isSolid(def, cell.x, cell.y, open)) {
         const ph = def.phantom
         if (ph && inRect(cell.x, cell.y, ph.rect) && !open.has(ph.id)) {
-          const centerX = (ph.rect.x + ph.rect.w / 2) * CELL
-          const centerY = (ph.rect.y + ph.rect.h / 2) * CELL
-          if (bumpReady() && Math.hypot(centerX - s.px, centerY - s.py) < CELL * 4) {
-            s.pendingBump = true
-            path = findApproach(def, from, ph.rect, open)
-          }
+          // 点墙只是走过去，撞墙由走近后自动触发
+          path = findApproach(def, from, ph.rect, open)
         }
         if (!path) {
           path = findApproach(def, from, { x: cell.x, y: cell.y, w: 1, h: 1 }, open)
@@ -175,6 +174,7 @@ export function MapScene() {
       if (st.bubble) {
         // 气泡刚弹出的一小段时间内不吃点击，避免走路时误触跳过台词
         if (performance.now() - bubbleAt.current < BUBBLE_GUARD) return
+        playSe('click')
         st.advance()
         return
       }
@@ -225,6 +225,8 @@ export function MapScene() {
               }
             }
             s.shake = 1
+            playMe('shift')
+            playSe('glitch')
           }
         }
       } else if (s.path.length) {
@@ -249,6 +251,10 @@ export function MapScene() {
         }
       }
 
+      // 脚步：走路时循环，停下就淡出
+      if (s.path.length > 0) startSteps()
+      else stopSteps()
+
       // 区域事件
       const cx = Math.floor(s.px / CELL)
       const cy = Math.floor(s.py / CELL)
@@ -266,10 +272,14 @@ export function MapScene() {
       }
 
       // 撞墙：先走进墙里，完全没入后才穿过去
-      if (s.pendingBump && s.path.length === 0 && !s.enter) {
-        s.pendingBump = false
-        const ph = def.phantom
-        if (ph) {
+      // 撞墙：剧情到位 + 人走近，就自动往里走，不依赖点击
+      const ph = def.phantom
+      if (ph && !s.enter && !wallsRef.current.has(ph.id) && bumpReady()) {
+        const nx = Math.max(ph.rect.x, Math.min(s.px / CELL, ph.rect.x + ph.rect.w))
+        const ny = Math.max(ph.rect.y, Math.min(s.py / CELL, ph.rect.y + ph.rect.h))
+        if (Math.hypot(nx - s.px / CELL, ny - s.py / CELL) < 1.15) {
+          s.path = []
+          playSe('bump')
           s.enter = {
             t: 0,
             fx: s.px,

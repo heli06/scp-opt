@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { playSe } from '../../../core/audio'
 import { INBOX, type Mail } from '../../../data/mails'
 
 interface MailAppProps {
@@ -38,7 +39,15 @@ export function MailApp({ onBack, onDownload, wiping, destroyed }: MailAppProps)
       ) : (
         <div className="mailapp__list">
           {INBOX.map((mail) => (
-            <button key={mail.id} className="mailitem" type="button" onClick={() => setOpenId(mail.id)}>
+            <button
+              key={mail.id}
+              className="mailitem"
+              type="button"
+              onClick={() => {
+                playSe('click')
+                setOpenId(mail.id)
+              }}
+            >
               <span className={mail.unread ? 'mailitem__dot is-on' : 'mailitem__dot'} />
               <span className="mailitem__main">
                 <span className="mailitem__row">
