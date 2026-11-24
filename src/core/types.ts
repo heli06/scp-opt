@@ -4,7 +4,7 @@ export type FlagValue = string | number | boolean
 export type Flags = Record<string, FlagValue>
 
 export type CinematicStyle = 'subtitle' | 'type'
-export type MapEvent = 'arrive' | 'bump' | 'talk'
+export type MapEvent = 'arrive' | 'bump'
 export type LinkTab = 'chat' | 'task' | 'notice' | 'oa' | 'me'
 
 export interface ChoiceOption {
@@ -31,8 +31,6 @@ export type Step =
   | { t: 'map'; scene: string; spawn: string }
   | { t: 'bubble'; text: string; comm?: boolean; narr?: boolean; who?: string }
   | { t: 'wait'; event: MapEvent; zone?: string }
-  /** 等玩家主动来找这个人说话（不是"她已经开着"，必须是之后主动点进来/点汇报） */
-  | { t: 'waitTalk'; thread: string }
   | { t: 'openWall'; wall: string }
   | { t: 'setFlag'; key: string; value: FlagValue }
   | { t: 'mark'; key: string }
@@ -50,7 +48,8 @@ export type Step =
       /** 标了 click 就停在这儿，等玩家点一下才继续（坏结局前的最后几句话） */
       hold?: 'click'
     }
-  | { t: 'choice'; prompt?: string; options: ChoiceOption[] }
+  /** thread：这个选项属于谁的会话。玩家在那个会话里才会看到它 */
+  | { t: 'choice'; prompt?: string; thread?: string; options: ChoiceOption[] }
   | { t: 'install' }
   | { t: 'waitFlag'; key: string }
   | { t: 'badend'; title?: string; lines?: string[] }

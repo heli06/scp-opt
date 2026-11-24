@@ -16,7 +16,6 @@ const ALLOWED = new Set([
   'choice',
   'install',
   'waitFlag',
-  'waitTalk',
   'mark',
   'badend',
   'push',
@@ -127,8 +126,8 @@ for (const file of entries) {
     if (step.t === 'waitFlag' && (typeof step.key !== 'string' || !step.key.trim())) {
       fail(file, i, 'waitFlag 缺少 key')
     }
-    if (step.t === 'waitTalk' && !THREADS.has(step.thread)) {
-      fail(file, i, `waitTalk 的会话不存在：${step.thread}`)
+    if (step.t === 'choice' && step.thread != null && !THREADS.has(step.thread)) {
+      fail(file, i, `选项的会话不存在：${step.thread}`)
     }
     if (step.t === 'push' && (typeof step.thread !== 'string' || !step.thread.trim())) {
       fail(file, i, 'push 缺少 thread')

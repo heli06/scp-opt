@@ -16,9 +16,12 @@ const NAMES: Record<string, string> = {
 export function PhoneToast() {
   const logs = useGame((s) => s.logs)
   const viewThread = useGame((s) => s.viewThread)
+  const viewNotice = useGame((s) => s.viewNotice)
   const [msg, setMsg] = useState<{ thread: string; text: string } | null>(null)
   const lenRef = useRef<Record<string, number>>({})
   const inited = useRef(false)
+  // 定时器放在 ref 里：依赖变化会重跑 effect，把定时器清掉就再也不会隐藏了
+  const hideRef = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     if (!inited.current) {
@@ -38,11 +41,16 @@ export function PhoneToast() {
     }
     if (!fresh) return
     setMsg(fresh)
-    const t = window.setTimeout(() => setMsg(null), 4200)
-    return () => window.clearTimeout(t)
+    if (hideRef.current) window.clearTimeout(hideRef.current)
+    hideRef.current = window.setTimeout(() => {
+      hideRef.current = undefined
+      setMsg(null)
+    }, 4200)
   }, [logs, viewThread])
 
-  if (!msg || viewThread === msg.thread) return null
+  // 看到了就不再打扰：进了那个会话，或者在看能显示这条内容的通知页
+  const seen = msg !== null && (viewThread === msg.thread || (msg.thread === 'sys' && viewNotice))
+  if (!msg || seen) return null
 
   return (
     <button

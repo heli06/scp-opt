@@ -49,7 +49,6 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const thread = useGame((s) => s.thread)
   const logs = useGame((s) => s.logs)
   const choice = useGame((s) => s.choice)
-  const waiting = useGame((s) => s.waiting)
   const flags = useGame((s) => s.flags)
   const cursor = useGame((s) => s.cursor)
   const pendingList = useGame((s) => s.pending)
@@ -176,6 +175,12 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     useGame.getState().setViewThread(openThread)
     return () => useGame.getState().setViewThread(null)
   }, [openThread])
+
+  // 「通知」页签也算看到了系统通知
+  useEffect(() => {
+    useGame.getState().setViewNotice(tab === 'notice')
+    return () => useGame.getState().setViewNotice(false)
+  }, [tab])
 
   // 通知条被点开：直接进对应会话
   const openReq = useGame((s) => s.openReq)
@@ -741,23 +746,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
         </div>
       ) : null}
 
-      {/* 剧本在等玩家「主动来汇报」：人已经在这个会话里，就给他一个按钮 */}
-      {waiting?.event === 'talk' && waiting.thread === openThread ? (
-        <div className="link-choice">
-          <div className="link-choice__row">
-            <button
-              className="link-choice__btn"
-              type="button"
-              onClick={() => {
-                playSe('click')
-                useGame.getState().notify('talk', openThread ?? undefined)
-              }}
-            >
-              汇报情况
-            </button>
-          </div>
-        </div>
-      ) : null}
+
 
       <div className="link__tabs">
         {TABS.map((t) => (

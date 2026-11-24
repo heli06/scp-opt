@@ -155,27 +155,14 @@
       "key": "notice.read"
     },
     {
-      "t": "waitTalk",
-      "thread": "sylvia"
-    },
-    {
-      "t": "chat",
-      "who": "me",
-      "text": "OA 把我打回来了。"
-    },
-    {
-      "t": "chat",
-      "who": "sylvia",
-      "text": "意料之中。自动审批系统只认格式，不认你在现场看到了什么。"
-    },
-    {
       "t": "choice",
       "options": [
         {
           "label": "站点不给批……",
           "reply": "站点不给批……"
         }
-      ]
+      ],
+      "thread": "sylvia"
     },
     {
       "t": "chat",
@@ -300,27 +287,19 @@
       "value": "after"
     },
     {
-      "t": "waitTalk",
-      "thread": "sylvia"
-    },
-    {
-      "t": "chat",
-      "who": "me",
-      "text": "刚才那个广告……我的手自己抽了一下。"
-    },
-    {
-      "t": "chat",
-      "who": "sylvia",
-      "text": "既然你能复现，那是真的有问题。"
-    },
-    {
       "t": "choice",
       "options": [
         {
           "label": "抖了。就在看广告的时候。",
           "reply": "抖了。就在看广告的时候。"
         }
-      ]
+      ],
+      "thread": "sylvia"
+    },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "既然你能复现，那是真的有问题。"
     },
     {
       "t": "chat",

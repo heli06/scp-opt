@@ -101,12 +101,12 @@ function viewOf(step: Step): View {
 /** 最近一条 phone 指令所决定的手机画面 */
 function phoneBase(idx: number): View {
   // 往回找最近的一条 phone 决定「哪个应用、哪个页签」；
-  // 中间的 push 决定「哪个会话」——跳步落到选项上时，靠它才知道选项属于谁。
+  // 会话则看「离这一步最近的一次声明」——它可能写在选项上，也可能写在 push 上。
   let thread: string | null = null
   for (let i = idx; i >= 0; i--) {
     const s = SCRIPT[i]
     if (!s) continue
-    if (s.t === 'push' && thread === null) thread = s.thread
+    if (thread === null && 'thread' in s && typeof s.thread === 'string') thread = s.thread
     if (s.t === 'phone') {
       const v = viewOf(s)
       return { ...v, thread: v.thread ?? thread }
@@ -142,12 +142,7 @@ function collectLogs(idx: number, flags: Flags): ChatLogs {
       i += 1
       continue
     }
-    // 「等玩家来找我」之后说的话，都属于那个会话
-    if (s.t === 'waitTalk') {
-      current = s.thread
-      i += 1
-      continue
-    }
+
     if (s.t === 'chat') {
       push({ who: s.who, text: s.text })
       i += 1
@@ -159,6 +154,8 @@ function collectLogs(idx: number, flags: Flags): ChatLogs {
       continue
     }
     if (s.t === 'choice') {
+      // 选项写明了属于哪个会话，玩家这句话就记到那个会话里
+      if (s.thread) current = s.thread
       const pick = flags[`pick.${i}`]
       if (typeof pick === 'number') {
         const opt = s.options[pick]
@@ -213,8 +210,7 @@ function baseView(idx: number): View {
     step.t === 'install' ||
     step.t === 'waitFlag' ||
     step.t === 'push' ||
-    step.t === 'file' ||
-    step.t === 'waitTalk'
+    step.t === 'file'
   ) {
     const base = phoneBase(idx)
     return {
@@ -222,7 +218,7 @@ function baseView(idx: number): View {
       logs: collectLogs(idx, {}),
       installing: step.t === 'install',
       waitingFlag: step.t === 'waitFlag' ? step.key : null,
-      waiting: step.t === 'waitTalk' ? { event: 'talk' as const, thread: step.thread } : null,
+      waiting: null,
     }
   }
 
@@ -256,6 +252,8 @@ interface GameStore extends View {
   uiOpenTask: boolean
   /** 玩家此刻正在看哪个会话（没有就是 null）；通知条靠它判断要不要弹 */
   viewThread: string | null
+  /** 玩家是不是正看着「通知」页签（系统通知在那页也算看到了） */
+  viewNotice: boolean
   /** 通知条被点开时，请求 SCP-Link 直接打开这个会话 */
   openReq: string | null
   /** 正在等待投递的消息（不改界面） */
@@ -276,6 +274,7 @@ interface GameStore extends View {
   setFlag(key: string, value: FlagValue): void
   setUiOpenTask(v: boolean): void
   setViewThread(v: string | null): void
+  setViewNotice(v: boolean): void
   setOpenReq(v: string | null): void
   /** 某个「标记点」在剧本里的位置；从剧本里找，不依赖玩家是怎么走到这儿的 */
   markOf(key: string): number
@@ -310,7 +309,6 @@ const CHANGES_SCREEN: Record<Step['t'], boolean> = {
   setFlag: false,
   mark: false,
   waitFlag: false,
-  waitTalk: false,
   openWall: false,
   label: false,
   jump: false,
@@ -530,6 +528,7 @@ export const useGame = create<GameStore>((set, get) => ({
   flags: {},
   uiOpenTask: false,
   viewThread: null,
+  viewNotice: false,
   openReq: null,
   pushing: null,
   delivering: false,
@@ -656,10 +655,11 @@ export const useGame = create<GameStore>((set, get) => ({
         choice: choiceOf(resolved.idx, resolved.flags),
         pushing: null,
         delivering: get().delivering && next.t === 'chat',
+        // 会话归属也要跟着走：选项自己写明了属于谁，界面才知道该在哪个会话里显示它
+        thread: phoneBase(resolved.idx).thread,
         // 等待也要在这里挂上：这条路径不改画面，但必须有人听着
         waitingFlag: next.t === 'waitFlag' ? next.key : null,
-        waiting:
-          next.t === 'waitTalk' ? { event: 'talk' as const, thread: next.thread } : null,
+        waiting: null,
       })
       // 每一句对话都排下一拍，玩家看不看都一样；
       // 例外是 hold:'click'（坏结局最后几句），等玩家点了才走。
@@ -759,6 +759,10 @@ export const useGame = create<GameStore>((set, get) => ({
 
   setUiOpenTask(v) {
     set({ uiOpenTask: v })
+  },
+
+  setViewNotice(v) {
+    if (get().viewNotice !== v) set({ viewNotice: v })
   },
 
   setViewThread(v) {
@@ -883,9 +887,7 @@ export const useGame = create<GameStore>((set, get) => ({
   notify(event, arg) {
     const w = get().waiting
     if (!w || w.event !== event) return
-    if (event === 'talk') {
-      if (w.thread !== arg) return
-    } else if (event !== 'bump' && w.zone && arg !== w.zone) return
+    if (event !== 'bump' && w.zone && arg !== w.zone) return
     get().advance()
   },
 }))
