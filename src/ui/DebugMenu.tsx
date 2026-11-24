@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../core/store'
 import type { Flags } from '../core/types'
 
@@ -42,6 +42,20 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
 
 export function DebugMenu() {
   const [open, setOpen] = useState(false)
+
+  // ?cp=3 直接跳到第 3 个检查点，方便复现（等读档完成再跳，否则会被存档覆盖）
+  const ready = useGame((s) => s.ready)
+  const applied = useRef(false)
+  useEffect(() => {
+    if (!import.meta.env.DEV || !ready || applied.current) return
+    const cp = new URLSearchParams(window.location.search).get('cp')
+    if (cp === null) return
+    const c = CHECKPOINTS[Number(cp)]
+    if (!c) return
+    applied.current = true
+    useGame.getState().jump(c.step, c.flags ?? {})
+  }, [ready])
+
   if (!import.meta.env.DEV) return null
   if (new URLSearchParams(window.location.search).get('debug') !== '1') return null
 
@@ -60,6 +74,10 @@ export function DebugMenu() {
               type="button"
               onClick={() => {
                 useGame.getState().jump(c.step, c.flags ?? {})
+                // 去掉地址里的 step，免得刷新后又跳一次
+                const url = new URL(window.location.href)
+                url.searchParams.delete('step')
+                window.history.replaceState(null, '', url.toString())
                 setOpen(false)
               }}
             >

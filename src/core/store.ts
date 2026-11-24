@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { SCRIPT } from './script'
 import { canPersist, clearLocal, loadBest, persistNow } from './save'
+import { resetSeen } from './unread'
 import {
   SAVE_VERSION,
   type ChoiceOption,
@@ -183,7 +184,7 @@ interface GameStore extends View {
   finishInstall(): void
   restart(): void
   setFlag(key: string, value: FlagValue): void
-  jump(step: number, extra?: Flags): void
+  jump(step: number, extra?: Flags, mode?: 'reset' | 'merge'): void
   notify(event: MapEvent, arg?: string): void
 }
 
@@ -413,10 +414,23 @@ export const useGame = create<GameStore>((set, get) => ({
     }
   },
 
-  jump(step, extra) {
-    const merged = { ...get().flags, ...(extra ?? {}) }
+  /**
+   * 跳到某一刻。
+   * - reset：用传入的标记**完全替换**旧存档（相当于从这一刻开新档），检查点用这个
+   * - merge：保留现有标记，只覆盖传入的部分（坏结局重来用，要保住玩家做过的选择）
+   */
+  jump(step, extra, mode = 'reset') {
+    const base = mode === 'merge' ? get().flags : {}
+    const merged = { ...base, ...(extra ?? {}) }
     const resolved = resolve(Math.max(0, Math.min(step, SCRIPT.length - 1)), merged)
+
+    if (mode === 'reset') resetSeen()
+
     set({ ...viewForIndex(resolved.idx, resolved.flags), cursor: resolved.idx, flags: resolved.flags })
+
+    if (get().saveable) {
+      void persistNow({ v: SAVE_VERSION, cursor: resolved.idx, flags: resolved.flags })
+    }
   },
 
   notify(event, arg) {

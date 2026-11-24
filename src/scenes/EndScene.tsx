@@ -9,7 +9,8 @@ export function EndScene() {
   // 坏结局退回「定性那一刻」；没有记录就退回本章开头
   const retry = () => {
     const at = Number(flags['mark.verdict'])
-    if (Number.isFinite(at) && at > 0) useGame.getState().jump(at, flags)
+    // 合并模式：保住玩家前面选过的记录
+    if (Number.isFinite(at) && at > 0) useGame.getState().jump(at, flags, 'merge')
     else restart()
   }
 
