@@ -36,12 +36,20 @@ function findApproach(
   rect: Rect,
   open: Set<string>,
 ): { x: number; y: number }[] | null {
+  // 先按「离墙多近」排，再按「离玩家多远」排。
+  // 只按离玩家排会停在墙前一格半，永远够不到触发距离。
   const list: { x: number; y: number; d: number }[] = []
   for (let y = rect.y - 2; y < rect.y + rect.h + 2; y++) {
     for (let x = rect.x - 2; x < rect.x + rect.w + 2; x++) {
       if (isSolid(map, x, y, open)) continue
       if (inRect(x, y, rect)) continue
-      list.push({ x, y, d: Math.hypot(x + 0.5 - from.x, y + 0.5 - from.y) })
+      const cx = x + 0.5
+      const cy = y + 0.5
+      const nx = Math.max(rect.x, Math.min(cx, rect.x + rect.w))
+      const ny = Math.max(rect.y, Math.min(cy, rect.y + rect.h))
+      const toWall = Math.hypot(nx - cx, ny - cy)
+      const toMe = Math.hypot(cx - from.x, cy - from.y)
+      list.push({ x, y, d: toWall * 1000 + toMe })
     }
   }
   list.sort((a, b) => a.d - b.d)
@@ -269,6 +277,20 @@ export function MapScene() {
         }
       } else if (!zone) {
         s.lastZone = null
+      }
+
+      // 开发期探针：给出角色位置，并能把他挪到指定格，用来验证自动撞墙
+      if (import.meta.env.DEV) {
+        ;(window as unknown as Record<string, unknown>).__map = {
+          pos: () => ({ x: s.px / CELL, y: s.py / CELL }),
+          put: (x: number, y: number) => {
+            s.px = x * CELL
+            s.py = y * CELL
+            s.path = []
+          },
+          ready: () => bumpReady(),
+          moveTo: (x: number, y: number) => tryMoveTo(x * CELL + CELL / 2, y * CELL + CELL / 2),
+        }
       }
 
       // 撞墙：先走进墙里，完全没入后才穿过去
