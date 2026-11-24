@@ -100,11 +100,19 @@ function viewOf(step: Step): View {
 
 /** 最近一条 phone 指令所决定的手机画面 */
 function phoneBase(idx: number): View {
+  // 往回找最近的一条 phone 决定「哪个应用、哪个页签」；
+  // 中间的 push 决定「哪个会话」——跳步落到选项上时，靠它才知道选项属于谁。
+  let thread: string | null = null
   for (let i = idx; i >= 0; i--) {
     const s = SCRIPT[i]
-    if (s && s.t === 'phone') return viewOf(s)
+    if (!s) continue
+    if (s.t === 'push' && thread === null) thread = s.thread
+    if (s.t === 'phone') {
+      const v = viewOf(s)
+      return { ...v, thread: v.thread ?? thread }
+    }
   }
-  return { ...EMPTY, scene: 'phone' }
+  return { ...EMPTY, scene: 'phone', thread }
 }
 
 /** 按会话重放脚本，重建每个会话的历史（含玩家选过的台词） */
@@ -230,6 +238,8 @@ interface GameStore extends View {
   restart(): void
   setFlag(key: string, value: FlagValue): void
   setUiOpenTask(v: boolean): void
+  /** 某个「标记点」在剧本里的位置；从剧本里找，不依赖玩家是怎么走到这儿的 */
+  markOf(key: string): number
   /** 推进一格审讯子流程（只在下一步是对话时有效） */
   tickSub(thread: string): void
   /** 审讯里选了一句 */
@@ -294,8 +304,21 @@ function speechDelay(text: string): number {
   return text ? 900 + Math.min(700, text.length * 20) : 520
 }
 
+let pendingTimeout: ReturnType<typeof setTimeout> | undefined
+
 function setPending(p: Pending | null): void {
+  if (pendingTimeout) {
+    clearTimeout(pendingTimeout)
+    pendingTimeout = undefined
+  }
   useGame.setState({ pending: p })
+  if (!p) return
+  // 双重保险：定时器可能被浏览器节流，interval 是兜底；两个都会调同一个检查
+  const ms = Math.max(0, p.at - Date.now())
+  pendingTimeout = setTimeout(() => {
+    pendingTimeout = undefined
+    tickPending()
+  }, ms + 12)
 }
 
 /** 唯一的推进器：只认时间，不认谁挂的定时器 */
@@ -355,6 +378,20 @@ function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
     break
   }
   return { idx: i, flags: f }
+}
+
+/**
+ * 清掉「回滚点之后」的选择记录。
+ * 否则选项会认为自己已经被回答过，界面不再显示按钮，流程就卡死在那里。
+ */
+function clearPicksFrom(flags: Flags, from: number): Flags {
+  const out: Flags = { ...flags }
+  for (const k of Object.keys(out)) {
+    if (!k.startsWith('pick.')) continue
+    const idx = Number(k.slice(5))
+    if (Number.isFinite(idx) && idx >= from) delete out[k]
+  }
+  return out
 }
 
 /** 把到此刻为止的内容全部记为已读（跳转、开新局时用） */
@@ -601,6 +638,14 @@ export const useGame = create<GameStore>((set, get) => ({
     set({ uiOpenTask: v })
   },
 
+  markOf(key) {
+    for (let i = SCRIPT.length - 1; i >= 0; i--) {
+      const s = SCRIPT[i]
+      if (s && s.t === 'mark' && s.key === key) return i
+    }
+    return -1
+  },
+
   tickSub(thread) {
     const flags = get().flags
     const st = subState(thread, flags)
@@ -669,10 +714,13 @@ export const useGame = create<GameStore>((set, get) => ({
     const base = mode === 'merge' ? get().flags : {}
     const merged = { ...base, ...(extra ?? {}) }
     const resolved = resolve(Math.max(0, Math.min(step, SCRIPT.length - 1)), merged)
+    // 回滚：把这一刻之后的选择记录抹掉，选项才会重新出现
+    const mergedFlags =
+      mode === 'merge' ? clearPicksFrom(resolved.flags, resolved.idx) : resolved.flags
 
     // 跳到某一刻时，之前的内容一律算作已读：
     // 否则从「定性」开始会被 Sylvia 的十几条历史消息刷屏
-    const flags = markAllSeen(resolved.flags, resolved.idx)
+    const flags = markAllSeen(mergedFlags, resolved.idx)
     const jumpPush = pushOf(resolved.idx)
     set({
       ...viewForIndex(resolved.idx, flags),
@@ -686,7 +734,7 @@ export const useGame = create<GameStore>((set, get) => ({
     })
 
     if (get().saveable) {
-      void persistNow({ v: SAVE_VERSION, cursor: resolved.idx, flags: resolved.flags })
+      void persistNow({ v: SAVE_VERSION, cursor: resolved.idx, flags })
     }
   },
 

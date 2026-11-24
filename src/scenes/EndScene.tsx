@@ -6,11 +6,11 @@ export function EndScene() {
   const flags = useGame((s) => s.flags)
   const bad = ending?.bad === true
 
-  // 坏结局退回「定性那一刻」；没有记录就退回本章开头
+  // 坏结局退回「定性那一刻」；位置从剧本里找，不依赖玩家当时怎么走到那一步
   const retry = () => {
-    const at = Number(flags['mark.verdict'])
-    // 合并模式：保住玩家前面选过的记录
-    if (Number.isFinite(at) && at > 0) useGame.getState().jump(at, flags, 'merge')
+    const at = useGame.getState().markOf('verdict')
+    // 合并模式：保住审讯记录，只重答定性之后的判断
+    if (at >= 0) useGame.getState().jump(at, flags, 'merge')
     else restart()
   }
 
@@ -22,7 +22,7 @@ export function EndScene() {
           <p className="end__sub">{(ending?.lines ?? []).join(' ')}</p>
         </div>
         <button className="end__btn end__btn--bad" type="button" onClick={retry}>
-          回到那一刻
+          回到定性那一刻
         </button>
       </div>
     )
