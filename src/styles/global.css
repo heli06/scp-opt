@@ -3585,3 +3585,17 @@ button {
   font-size: 19px;
   color: rgba(233, 239, 246, 0.7);
 }
+
+/* 调试 HUD：?debug=1 时显示坐标 */
+.map__hud {
+  position: absolute;
+  left: 16px;
+  bottom: 64px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.55);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 14px;
+  color: rgba(160, 220, 240, 0.9);
+  pointer-events: none;
+}

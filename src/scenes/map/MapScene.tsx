@@ -14,7 +14,9 @@ const VIEW_W = 750
 const VIEW_H = 1334
 const ZOOM = 1.7
 const SPEED = 250 // px/s
-const BUBBLE_GUARD = 800 // 气泡出现后多久内忽略点击（毫秒）
+// 气泡出现后的极短时间内不翻页，避免同一次点击既走路又跳过台词。
+// 这个值不能大：玩家连点时如果一直不翻页，会觉得"点什么都没反应"。
+const BUBBLE_GUARD = 250
 
 interface Runtime {
   mapId: string
@@ -82,6 +84,10 @@ export function MapScene() {
   // 站在墙前、剧情也在等撞墙时，底部改成「按一下墙」
   const [nearWall, setNearWall] = useState(false)
   const nearRef = useRef(false)
+  // ?debug=1 时在屏幕上显示坐标，方便玩家把"卡在哪"直接告诉我
+  const debugHud = import.meta.env.DEV && new URLSearchParams(window.location.search).get('debug') === '1'
+  const [hud, setHud] = useState('')
+  const hudRef = useRef('')
 
   // 离场时把自己的背景音乐、风声、脚步一起收掉
   useSceneAudio({ bgm: shifted ? 'alley_shifted' : 'alley', bgs: 'town' })
@@ -323,6 +329,22 @@ export function MapScene() {
             s.path = []
           },
           ready: () => bumpReady(),
+          state: () => ({
+            path: s.path.length,
+            enter: Boolean(s.enter),
+            bumpPending: s.bumpPending,
+            lastZone: s.lastZone,
+          }),
+          /** 某个格子是否可站，以及从当前位置能不能走过去 */
+          probeCell: (x: number, y: number) => ({
+            solid: isSolid(def, x, y, wallsRef.current),
+            path: findPath(
+              def,
+              { x: s.px / CELL, y: s.py / CELL },
+              { x, y },
+              wallsRef.current,
+            )?.length ?? 0,
+          }),
           moveTo: (x: number, y: number) => tryMoveTo(x * CELL + CELL / 2, y * CELL + CELL / 2),
           /** 格子中心在屏幕上的位置，测试用它发真实鼠标事件 */
           screen: (x: number, y: number) => {
@@ -348,6 +370,15 @@ export function MapScene() {
         if (near !== nearRef.current) {
           nearRef.current = near
           setNearWall(near)
+        }
+
+        // 调试 HUD：格子坐标 + 到墙的距离 + 剧情是否在等撞墙
+        if (import.meta.env.DEV && debugHud) {
+          const line = `格 ${Math.floor(s.px / CELL)},${Math.floor(s.py / CELL)} · 距墙 ${dist.toFixed(2)} · 等撞 ${ready ? 'Y' : 'N'} · 队列 ${s.bumpPending ? 'Y' : 'N'}`
+          if (line !== hudRef.current) {
+            hudRef.current = line
+            setHud(line)
+          }
         }
 
         // 点了墙：走到位就撞，不再用 1.15 卡（差半格的情况就是这么来的）
@@ -429,6 +460,7 @@ export function MapScene() {
       <div className="map__hint">
         {bubble ? '点击可跳过' : nearWall ? '按一下墙' : '点击地面移动'}
       </div>
+      {debugHud && hud ? <div className="map__hud">{hud}</div> : null}
       <div className={flash ? 'map__flash is-on' : 'map__flash'} />
     </div>
   )
