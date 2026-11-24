@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
 import { useGame } from '../../core/store'
 import { SCRIPT } from '../../core/script'
-import { getSeen } from '../../core/unread'
-import { inboxCount, totalUnread } from '../../core/inbox'
+import { inboxCount, pendingThread, totalUnread } from '../../core/inbox'
 import {
   AnimeIcon,
   CameraIcon,
@@ -219,21 +218,10 @@ export function PhoneScene() {
   // 剧本直接打开某个应用时，图标必须存在（读档/跳步时标记可能还没写）
   // SCP-Link 图标上的未读：当前会话还差几条没看；
   // 还没进会话时，往后看一眼下一个要打开的会话
-  const nextThread = (() => {
-    for (let i = cursorNow + 1; i < SCRIPT.length; i++) {
-      const s = SCRIPT[i]
-      if (!s) break
-      if (s.t === 'phone') {
-        if (s.thread) return s.thread
-        continue
-      }
-      if (s.t === 'chat' || s.t === 'choice') break
-    }
-    return null
-  })()
+  const nextThread = pendingThread(cursorNow)
   // 角标数所有会话的未读之和；还没开始对话时，给剧本等着的那条留一个
   const linkUnread = (() => {
-    const total = totalUnread(logs, flags, getSeen)
+    const total = totalUnread(logs, flags)
     if (total > 0) return total
     const t = thread ?? nextThread
     if (!t) return 0

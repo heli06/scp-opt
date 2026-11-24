@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { SCRIPT } from './script'
 import { canPersist, clearLocal, loadBest, persistNow } from './save'
-import { resetSeen } from './unread'
-import { appendPath, nextOf, subState, walkTo } from '../data/interrogation'
+import { SYS_NOTICES } from '../data/sys'
+import { appendPath, nextOf, replaySub, subState, walkTo } from '../data/interrogation'
 import {
   SAVE_VERSION,
   type ChoiceOption,
@@ -218,6 +218,8 @@ interface GameStore extends View {
   pushing: { thread: string; delay: number } | null
   /** 投递进行中：消息会自己进会话，不要求玩家打开 */
   delivering: boolean
+  /** 下一次自动推进的时间点；不存定时器，只存时间 */
+  pending: Pending | null
   ready: boolean
   saveable: boolean
   bootNote: string
@@ -239,57 +241,71 @@ interface GameStore extends View {
 let bootStarted = false
 
 /**
- * 投递计时器放在数据层，不挂在任何页面上。
- * 玩家关掉 SCP-Link、切到别的应用，消息照常送达。
+ * 哪些指令会改变屏幕。
+ * 用 Record<Step['t'], boolean> 是为了让「新增一种指令」时编译器强制你表态，
+ * 而不是靠 advance() 里的 if 猜。
  */
-let pushTimer: ReturnType<typeof setTimeout> | undefined
-let deliverTimer: ReturnType<typeof setTimeout> | undefined
-// 每个会话一个兜底计时器：两段审讯可能同时挂着，不能互相清掉
-const subTimers = new Map<string, ReturnType<typeof setTimeout>>()
-
-function armPush(idx: number, delay: number): void {
-  if (pushTimer) clearTimeout(pushTimer)
-  pushTimer = setTimeout(() => {
-    pushTimer = undefined
-    const st = useGame.getState()
-    if (st.cursor === idx) st.advance()
-  }, delay)
-}
-
-/** 后续几条消息的兜底推进：界面自己会走，这里只防「没人看着就断了」 */
-function armDeliver(idx: number): void {
-  if (deliverTimer) clearTimeout(deliverTimer)
-  deliverTimer = setTimeout(() => {
-    deliverTimer = undefined
-    const st = useGame.getState()
-    if (st.cursor === idx) st.advance()
-  }, 2200)
+const CHANGES_SCREEN: Record<Step['t'], boolean> = {
+  phone: true,
+  map: true,
+  bubble: true,
+  wait: true,
+  cinematic: true,
+  install: true,
+  end: true,
+  badend: true,
+  chat: false,
+  choice: false,
+  file: false,
+  push: false,
+  setFlag: false,
+  mark: false,
+  waitFlag: false,
+  openWall: false,
+  label: false,
+  jump: false,
 }
 
 /**
- * 审讯的兜底推进：玩家可能刚说完就退回列表，界面上的计时器会跟着组件一起没掉。
- * 这里按路径做守卫，界面自己走过就什么都不做。
+ * 「什么时候走下一步」也是一种状态，存成时间点，不存定时器。
+ * 好处：关页面、切后台、刷新都不会丢；测试里把 at 调到过去就能瞬间快进。
  */
-function armSub(thread: string): void {
-  const prev = subTimers.get(thread)
-  if (prev) clearTimeout(prev)
-  const pathAt = String(useGame.getState().flags[`sub.${thread}.path`] ?? '')
-  const t = setTimeout(() => {
-    subTimers.delete(thread)
-    const st = useGame.getState()
-    if (String(st.flags[`sub.${thread}.path`] ?? '') !== pathAt) return
-    st.tickSub(thread)
-  }, 2600)
-  subTimers.set(thread, t)
+export interface Pending {
+  kind: 'advance' | 'sub'
+  thread?: string
+  at: number
+  /** 到点之前要不要显示「正在输入」 */
+  speaks: boolean
 }
 
-function clearTimers(): void {
-  if (pushTimer) clearTimeout(pushTimer)
-  if (deliverTimer) clearTimeout(deliverTimer)
-  for (const t of subTimers.values()) clearTimeout(t)
-  subTimers.clear()
-  pushTimer = undefined
-  deliverTimer = undefined
+/** 往后找下一条真正会出现的对话；遇到别的指令就停 */
+function peekChat(from: number): string {
+  for (let i = from; i < SCRIPT.length; i++) {
+    const s = SCRIPT[i]
+    if (!s) return ''
+    if (s.t === 'setFlag' || s.t === 'mark' || s.t === 'jump' || s.t === 'label' || s.t === 'openWall') continue
+    return s.t === 'chat' ? s.text : ''
+  }
+  return ''
+}
+
+/** 说话前的停顿：按字数浮动，短句也不至于一闪而过 */
+function speechDelay(text: string): number {
+  return text ? 900 + Math.min(700, text.length * 20) : 520
+}
+
+function setPending(p: Pending | null): void {
+  useGame.setState({ pending: p })
+}
+
+/** 唯一的推进器：只认时间，不认谁挂的定时器 */
+function tickPending(): void {
+  const st = useGame.getState()
+  const p = st.pending
+  if (!p || Date.now() < p.at) return
+  useGame.setState({ pending: null })
+  if (p.kind === 'sub' && p.thread) st.tickSub(p.thread)
+  else st.advance()
 }
 
 function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
@@ -341,6 +357,18 @@ function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
   return { idx: i, flags: f }
 }
 
+/** 把到此刻为止的内容全部记为已读（跳转、开新局时用） */
+function markAllSeen(flags: Flags, idx: number): Flags {
+  const logs = collectLogs(idx, flags)
+  const out: Flags = { ...flags }
+  for (const id of ['sylvia', 'd8832', 'd9104', 'sys']) {
+    const sub = replaySub(id, flags).length
+    const count = id === 'sys' ? (logs.sys?.length ?? 0) + SYS_NOTICES.length : sub || (logs[id]?.length ?? 0)
+    out[`seen.${id}`] = count
+  }
+  return out
+}
+
 /** 一段审讯走完就记一笔；两段都走完，主线才继续 */
 function settle(flags: Flags, thread: string): Flags {
   const st = subState(thread, flags)
@@ -357,6 +385,7 @@ export const useGame = create<GameStore>((set, get) => ({
   uiOpenTask: false,
   pushing: null,
   delivering: false,
+  pending: null,
   ready: false,
   saveable: false,
   bootNote: '正在连接 SCP-LINK',
@@ -403,10 +432,11 @@ export const useGame = create<GameStore>((set, get) => ({
     // 只要浏览器能写本地，就算能存档；云端不可用也不影响本机续玩
     const saveable = canPersist() || result.status === 'ok' || result.status === 'new'
 
-    clearTimers()
     const bootPush = pushOf(resolved.idx)
-    if (bootPush) armPush(resolved.idx, bootPush.delay)
     set({
+      pending: bootPush
+        ? { kind: 'advance', at: Date.now() + bootPush.delay, speaks: true }
+        : null,
       ...viewForIndex(resolved.idx, resolved.flags),
       cursor: resolved.idx,
       flags: resolved.flags,
@@ -440,12 +470,8 @@ export const useGame = create<GameStore>((set, get) => ({
       return
     }
 
-    // 投递：只挂一个计时器，界面完全不动
+    // 投递：只排一个时间点，界面完全不动
     if (next.t === 'push') {
-      if (deliverTimer) {
-        clearTimeout(deliverTimer)
-        deliverTimer = undefined
-      }
       set({
         cursor: resolved.idx,
         flags: resolved.flags,
@@ -454,13 +480,17 @@ export const useGame = create<GameStore>((set, get) => ({
         pushing: { thread: next.thread, delay: next.delay ?? 2000 },
         delivering: true,
       })
-      armPush(resolved.idx, next.delay ?? 2000)
+      setPending({
+        kind: 'advance',
+        at: Date.now() + (next.delay ?? 2000),
+        speaks: true,
+      })
       return
     }
 
     // 对话和选项本身不决定界面：界面由最近一条 phone 指令定，
     // 这里保持不动，免得玩家正看着聊天页却被切回任务页
-    if (next.t === 'chat' || next.t === 'choice' || next.t === 'file') {
+    if (!CHANGES_SCREEN[next.t]) {
       const stillDelivering = get().delivering && next.t === 'chat'
       set({
         cursor: resolved.idx,
@@ -470,11 +500,16 @@ export const useGame = create<GameStore>((set, get) => ({
         pushing: null,
         delivering: stillDelivering,
       })
-      // 玩家没在看的时候，后续几条也得自己往下走
-      if (stillDelivering) armDeliver(resolved.idx)
-      else if (deliverTimer) {
-        clearTimeout(deliverTimer)
-        deliverTimer = undefined
+      // 投递中：下一句是对话就留出说话的时间，否则只是翻到选项
+      if (stillDelivering) {
+        const upcoming = peekChat(resolved.idx + 1)
+        setPending({
+          kind: 'advance',
+          at: Date.now() + speechDelay(upcoming),
+          speaks: upcoming.length > 0,
+        })
+      } else {
+        setPending(null)
       }
       return
     }
@@ -531,10 +566,6 @@ export const useGame = create<GameStore>((set, get) => ({
     }
 
     // 回答之后只更新记录与选项，屏幕保持原样
-    if (deliverTimer) {
-      clearTimeout(deliverTimer)
-      deliverTimer = undefined
-    }
     set({
       cursor,
       flags: next,
@@ -542,6 +573,7 @@ export const useGame = create<GameStore>((set, get) => ({
       choice: choiceOf(cursor, next),
       pushing: null,
       delivering: false,
+      pending: null,
     })
   },
 
@@ -554,7 +586,6 @@ export const useGame = create<GameStore>((set, get) => ({
 
   restart() {
     clearLocal()
-    clearTimers()
     const resolved = resolve(0, {})
     set({
       ...viewForIndex(resolved.idx, resolved.flags),
@@ -562,6 +593,7 @@ export const useGame = create<GameStore>((set, get) => ({
       flags: resolved.flags,
       pushing: null,
       delivering: false,
+      pending: null,
     })
   },
 
@@ -587,17 +619,36 @@ export const useGame = create<GameStore>((set, get) => ({
     const next = settle(walked, thread)
     set({ flags: next })
     if (next['ch02.done'] === true && flags['ch02.done'] !== true) get().setFlag('ch02.done', true)
-    if (next['ch02.done'] !== true) armSub(thread)
+
+    // 还有下一步就排个时间；走完了就停
+    const after = subState(thread, next)
+    if (after && !after.done) {
+      setPending({
+        kind: 'sub',
+        thread,
+        at: Date.now() + speechDelay(after.nextText ?? ''),
+        speaks: Boolean(after.nextText),
+      })
+    }
   },
 
   pickSub(thread, index) {
     const flags = get().flags
     const st = subState(thread, flags)
     if (!st || st.kind !== 'options' || !st.step || !('options' in st.step)) return
-    // 只记下选了哪句；对面什么时候回，交给界面上的计时器
+    // 只记下选了哪句；对面什么时候回，由数据层的等待时间决定
     const withPick: Flags = { ...flags, [`sub.${thread}.pick.${st.cur}`]: index }
-    set({ flags: walkTo(withPick, thread, st.cur) })
-    armSub(thread)
+    const walked = walkTo(withPick, thread, st.cur)
+    set({ flags: walked })
+    const after = subState(thread, walked)
+    if (after) {
+      setPending({
+        kind: 'sub',
+        thread,
+        at: Date.now() + speechDelay(after.nextText ?? ''),
+        speaks: Boolean(after.nextText),
+      })
+    }
   },
 
   setFlag(key, value) {
@@ -619,17 +670,19 @@ export const useGame = create<GameStore>((set, get) => ({
     const merged = { ...base, ...(extra ?? {}) }
     const resolved = resolve(Math.max(0, Math.min(step, SCRIPT.length - 1)), merged)
 
-    if (mode === 'reset') resetSeen()
-
-    clearTimers()
+    // 跳到某一刻时，之前的内容一律算作已读：
+    // 否则从「定性」开始会被 Sylvia 的十几条历史消息刷屏
+    const flags = markAllSeen(resolved.flags, resolved.idx)
     const jumpPush = pushOf(resolved.idx)
-    if (jumpPush) armPush(resolved.idx, jumpPush.delay)
     set({
-      ...viewForIndex(resolved.idx, resolved.flags),
+      ...viewForIndex(resolved.idx, flags),
       cursor: resolved.idx,
-      flags: resolved.flags,
+      flags,
       pushing: jumpPush,
       delivering: jumpPush !== null,
+      pending: jumpPush
+        ? { kind: 'advance', at: Date.now() + jumpPush.delay, speaks: true }
+        : null,
     })
 
     if (get().saveable) {
@@ -644,3 +697,6 @@ export const useGame = create<GameStore>((set, get) => ({
     get().advance()
   },
 }))
+
+// 唯一的时钟：只看时间点，谁挂的等待都一样
+if (typeof window !== 'undefined') window.setInterval(tickPending, 120)

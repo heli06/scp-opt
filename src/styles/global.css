@@ -2282,9 +2282,9 @@ button {
 /* 应用内消息通知：悬浮在内容上方，不挤开布局 */
 .toast {
   position: absolute;
-  /* 压在标题栏下面：不能盖住返回键，否则点返回会点到通知上 */
-  top: 118px;
-  left: 16px;
+  /* 避开左上角的两级返回键：模型上就是「面板右上角的一块」 */
+  top: 8px;
+  left: 96px;
   right: 16px;
   z-index: 60;
   display: flex;

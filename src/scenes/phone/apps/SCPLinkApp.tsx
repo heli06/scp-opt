@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { SCRIPT } from '../../../core/script'
 import { useGame } from '../../../core/store'
-import { markSeen, unreadOf } from '../../../core/unread'
-import { inboxCount, inboxLines } from '../../../core/inbox'
+import { seenKey, seenOf } from '../../../core/unread'
+import { inboxCount, inboxLines, pendingLine } from '../../../core/inbox'
 import { SYS_NOTICES } from '../../../data/sys'
 import { MANUAL, NOTICES, PROFILE } from '../../../data/link'
 import { BRIEF } from '../../../data/ch02'
@@ -29,20 +29,9 @@ const PEOPLE: Record<string, { name: string; role?: string; time: string; voice?
 
 
 
-let seenTask = false
-let seenNotice = false
+
 
 /** 找当前这一段里还没送达的第一句，用来做列表预览 */
-function nextLine(from: number): string | null {
-  for (let i = from + 1; i < SCRIPT.length; i++) {
-    const s = SCRIPT[i]
-    if (!s) break
-    if (s.t === 'phone') return null
-    if (s.t === 'chat') return s.text
-  }
-  return null
-}
-
 function Shot({ kind, className }: { kind: 'f1' | 'f2' | 'f3' | 'hume'; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -61,6 +50,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const choice = useGame((s) => s.choice)
   const flags = useGame((s) => s.flags)
   const cursor = useGame((s) => s.cursor)
+  const delivering = useGame((s) => s.delivering)
+  const pendingState = useGame((s) => s.pending)
 
   // OA 表单什么时候出现，看的是玩家权限，不是剧本硬塞
   const oaPanel =
@@ -110,12 +101,12 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
 
   useEffect(() => {
-    if (openTask) seenTask = true
     useGame.getState().setUiOpenTask(openTask)
-  }, [openTask])
+    if (openTask && flags['seen.task'] !== true) useGame.getState().setFlag('seen.task', true)
+  }, [openTask, flags])
   useEffect(() => {
-    if (tab === 'notice') seenNotice = true
-  }, [tab])
+    if (tab === 'notice' && flags['seen.notice'] !== true) useGame.getState().setFlag('seen.notice', true)
+  }, [tab, flags])
 
   const stepType = SCRIPT[cursor]?.t
   const stepThread = SCRIPT[cursor]?.t === 'phone' ? SCRIPT[cursor].thread : undefined
@@ -161,30 +152,14 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     return () => window.clearTimeout(t)
   }, [stepType, stepThread, openThread])
 
-  // 审讯：我说完 → 先「正在输入」→ 对面才开口。
-  // 只有下一步真的是对话才打点，否则（轮到我选）直接放出来。
-  const subNext = sub?.nextText ?? ''
-  useEffect(() => {
-    if (!openThread || !sub) return
-    if (sub.kind === 'options' || sub.kind === 'done') return
-    const willSpeak = subNext.length > 0
-    setTyping(willSpeak)
-    const ms = willSpeak ? 900 + Math.min(700, subNext.length * 20) : 520
-    const t = window.setTimeout(() => {
-      setTyping(false)
-      if (alive.current) useGame.getState().tickSub(openThread)
-    }, ms)
-    return () => {
-      window.clearTimeout(t)
-      setTyping(false)
-    }
-  }, [openThread, sub?.cur, sub?.kind, subNext])
+  // 审讯的推进完全由数据层的等待时间驱动，界面只负责显示「正在输入」
 
   // 主线：停在一条对话上，或者刚答完一个选项，都先等一会儿再推进。
   // 消息本身由进度推导，不推就不会出现，所以「正在输入」必然先于它。
   const answered = stepType === 'choice' && typeof flags[`pick.${cursor}`] === 'number'
   useEffect(() => {
-    if (sub || !openThread || openThread !== thread) return
+    // 投递中的对话由数据层推进，界面不要抢
+    if (sub || delivering || !openThread || openThread !== thread) return
     if (choice) return
     if (stepType !== 'chat' && !answered) return
     setTyping(upcoming.length > 0)
@@ -196,7 +171,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
       window.clearTimeout(t)
       setTyping(false)
     }
-  }, [cursor, stepType, answered, choice, openThread, thread, replyDelay, upcoming, sub])
+  }, [cursor, stepType, answered, choice, openThread, thread, replyDelay, upcoming, sub, delivering])
 
   // 滚动：内容变高、或者容器被选项条挤矮，都要重新贴到底
   const stickBottom = () => {
@@ -224,7 +199,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
   useEffect(() => {
     if (!openThread) return
-    markSeen(openThread, lines.length + (openThread === 'sys' ? SYS_NOTICES.length : 0))
+    const total = lines.length + (openThread === 'sys' ? SYS_NOTICES.length : 0)
+    if (seenOf(flags, openThread) !== total) useGame.getState().setFlag(seenKey(openThread), total)
     // 看过系统通知，剧本才继续
     if (openThread === 'sys' && lines.length > 0 && flags['notice.read'] !== true) {
       useGame.getState().setFlag('notice.read', true)
@@ -274,14 +250,13 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
   // 未读只保留一套算法：和桌面图标共用 core/inbox
   const unreadOfThread = (id: string) => {
-    const total = inboxCount(id, logs, flags)
     const pending = id === thread && inboxLines(id, logs, flags).length === 0 ? 1 : 0
-    return unreadOf(id, total + pending)
+    return Math.max(0, inboxCount(id, logs, flags) + pending - seenOf(flags, id))
   }
 
   const chatUnread = threads.some((id) => unreadOfThread(id) > 0)
-  const taskUnread = !seenTask
-  const noticeUnread = !seenNotice
+  const taskUnread = flags['seen.task'] !== true
+  const noticeUnread = flags['seen.notice'] !== true
 
   // 搜索：输入编号或名字都能命中还没加入通讯的人
   const q2 = q.trim().toLowerCase()
@@ -373,7 +348,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
               if (!p) return null
               const msgs = inboxLines(id, logs, flags)
               const last = msgs[msgs.length - 1]
-              const pending = id === thread && !last ? nextLine(cursor) : null
+              const pending = id === thread && !last ? pendingLine(cursor) : null
               const unreadCount = unreadOfThread(id)
               const unread = unreadCount > 0
               return (
@@ -487,7 +462,9 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 ),
               )}
 
-              {typing ? (
+              {typing ||
+              (pendingState?.speaks &&
+                (pendingState.thread ? pendingState.thread === openThread : thread === openThread)) ? (
                 <div className="link-msg link-typing">
                   <span />
                   <span />

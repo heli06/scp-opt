@@ -1,22 +1,18 @@
+import type { Flags } from './types'
+
 /**
- * 已读记录。放在组件外，切页签、关掉应用再打开都不会丢；
- * 刷新页面会重置，但重放的历史本来就会重新算一遍未读。
+ * 已读记录存在存档里（flags.seen.<会话>），和进度一起走。
+ * 这样重开、跳转、刷新都不会出现「红点状态和进度对不上」。
  */
-const seen: Record<string, number> = {}
-
-export function markSeen(thread: string, count: number): void {
-  seen[thread] = count
+export function seenOf(flags: Flags, id: string): number {
+  return Number(flags[`seen.${id}`] ?? 0)
 }
 
-export function getSeen(thread: string): number {
-  return seen[thread] ?? 0
+export function unreadOf(flags: Flags, id: string, total: number): number {
+  return Math.max(0, total - seenOf(flags, id))
 }
 
-export function resetSeen(): void {
-  for (const k of Object.keys(seen)) delete seen[k]
-}
-
-/** 某个会话还差多少条没看 */
-export function unreadOf(thread: string, total: number): number {
-  return Math.max(0, total - getSeen(thread))
+/** 已读标记的 key，写进 flags 用 */
+export function seenKey(id: string): string {
+  return `seen.${id}`
 }
