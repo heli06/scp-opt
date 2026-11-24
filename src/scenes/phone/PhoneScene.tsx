@@ -23,6 +23,7 @@ import { SCPLinkApp } from './apps/SCPLinkApp'
 import { StoreApp } from './apps/StoreApp'
 import { YinlangApp } from './apps/YinlangApp'
 import { InstallSequence } from './InstallSequence'
+import { PhoneToast } from './PhoneToast'
 import { Assistant, InstallPet } from './Assistant'
 import { playSe } from '../../core/audio'
 import { useSceneAudio } from '../../core/useSceneAudio'
@@ -148,6 +149,7 @@ export function PhoneScene() {
   const activeThread = useGame((s) => s.thread)
   const installing = useGame((s) => s.installing)
   const thread = activeThread
+  const openReq = useGame((s) => s.openReq)
   const logs = useGame((s) => s.logs)
   const cursorNow = useGame((s) => s.cursor)
 
@@ -177,6 +179,11 @@ export function PhoneScene() {
   useEffect(() => {
     if (phoneApp) setOpenId(phoneApp)
   }, [phoneApp, activeThread])
+
+  // 点了通知条：不管当前在哪个应用，先把 SCP-Link 打开
+  useEffect(() => {
+    if (openReq) setOpenId('link')
+  }, [openReq])
 
   // 通知排队：先一条无关的推送，再滑入报到邮件
   useEffect(() => {
@@ -241,6 +248,8 @@ export function PhoneScene() {
   const closeApp = useCallback(() => {
     playSe('close')
     setOpenId(null)
+    // 关掉应用时把「剧本要求打开的应用」也清掉，否则下次点通知时值没变、界面不动
+    if (useGame.getState().phoneApp) useGame.setState({ phoneApp: null })
   }, [])
 
   const openMail = () => {
@@ -269,6 +278,8 @@ export function PhoneScene() {
       <div className="phone__wall" style={{ backgroundImage: `url(${wallpaper})` }} />
       <div className="phone__scrim" />
       <div className="phone__vignette" />
+
+      <PhoneToast />
 
       <div className="statusbar">
         <span className="statusbar__time">{time}</span>

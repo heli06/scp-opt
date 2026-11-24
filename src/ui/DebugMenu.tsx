@@ -33,17 +33,17 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
   },
   {
     label: '第三幕 · 模因疫苗',
-    step: 91,
+    step: 94,
     flags: { ...WITH_TASK, stage: 'vax', 'oa.dtest.submitted': true, 'notice.read': true },
   },
   {
     label: '第三幕 · 下载音浪',
-    step: 92,
+    step: 96,
     flags: { ...WITH_TASK, stage: 'vax', 'oa.dtest.submitted': true, 'notice.read': true },
   },
   {
     label: '第三幕 · 看广告',
-    step: 93,
+    step: 97,
     flags: {
       ...WITH_TASK,
       stage: 'vax',
@@ -54,7 +54,7 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
   },
   {
     label: '第三幕 · 收尾',
-    step: 95,
+    step: 99,
     flags: {
       ...WITH_TASK,
       stage: 'after',

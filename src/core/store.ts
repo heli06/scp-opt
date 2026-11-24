@@ -36,7 +36,7 @@ interface View {
   hint: string | null
   map: { sceneId: string; spawn: string } | null
   bubble: { text: string; comm: boolean; narr: boolean; who?: string } | null
-  waiting: { event: MapEvent; zone?: string } | null
+  waiting: { event: MapEvent; zone?: string; thread?: string } | null
   phoneApp: string | null
   linkTab: LinkTab
   linkForm: string | null
@@ -142,6 +142,12 @@ function collectLogs(idx: number, flags: Flags): ChatLogs {
       i += 1
       continue
     }
+    // 「等玩家来找我」之后说的话，都属于那个会话
+    if (s.t === 'waitTalk') {
+      current = s.thread
+      i += 1
+      continue
+    }
     if (s.t === 'chat') {
       push({ who: s.who, text: s.text })
       i += 1
@@ -207,7 +213,8 @@ function baseView(idx: number): View {
     step.t === 'install' ||
     step.t === 'waitFlag' ||
     step.t === 'push' ||
-    step.t === 'file'
+    step.t === 'file' ||
+    step.t === 'waitTalk'
   ) {
     const base = phoneBase(idx)
     return {
@@ -215,6 +222,7 @@ function baseView(idx: number): View {
       logs: collectLogs(idx, {}),
       installing: step.t === 'install',
       waitingFlag: step.t === 'waitFlag' ? step.key : null,
+      waiting: step.t === 'waitTalk' ? { event: 'talk' as const, thread: step.thread } : null,
     }
   }
 
@@ -246,12 +254,17 @@ interface GameStore extends View {
   flags: Flags
   /** 任务报告详情是否打开，大肥鱼靠它判断玩家在第几层 */
   uiOpenTask: boolean
+  /** 玩家此刻正在看哪个会话（没有就是 null）；通知条靠它判断要不要弹 */
+  viewThread: string | null
+  /** 通知条被点开时，请求 SCP-Link 直接打开这个会话 */
+  openReq: string | null
   /** 正在等待投递的消息（不改界面） */
   pushing: { thread: string; delay: number } | null
   /** 投递进行中：消息会自己进会话，不要求玩家打开 */
   delivering: boolean
   /** 下一次自动推进的时间点；不存定时器，只存时间 */
-  pending: Pending | null
+  /** 待执行的推进一步（队列） */
+  pending: Pending[]
   ready: boolean
   saveable: boolean
   bootNote: string
@@ -262,6 +275,8 @@ interface GameStore extends View {
   restart(): void
   setFlag(key: string, value: FlagValue): void
   setUiOpenTask(v: boolean): void
+  setViewThread(v: string | null): void
+  setOpenReq(v: string | null): void
   /** 某个「标记点」在剧本里的位置；从剧本里找，不依赖玩家是怎么走到这儿的 */
   markOf(key: string): number
   /** 推进一格审讯子流程（只在下一步是对话时有效） */
@@ -295,6 +310,7 @@ const CHANGES_SCREEN: Record<Step['t'], boolean> = {
   setFlag: false,
   mark: false,
   waitFlag: false,
+  waitTalk: false,
   openWall: false,
   label: false,
   jump: false,
@@ -303,10 +319,17 @@ const CHANGES_SCREEN: Record<Step['t'], boolean> = {
 /**
  * 「什么时候走下一步」也是一种状态，存成时间点，不存定时器。
  * 好处：关页面、切后台、刷新都不会丢；测试里把 at 调到过去就能瞬间快进。
+ *
+ * 用队列而不是单个槽位：投递、审讯、对话三处都会排期，
+ * 单槽位会被后写的人覆盖（「有结果了没」就是这么丢的）。
  */
 export interface Pending {
+  /** 同一个 owner 重排时替换，不同 owner 各自排队 */
+  owner: string
   kind: 'advance' | 'sub'
   thread?: string
+  /** 排期时的光标；光标变了说明这条已过期 */
+  cursor: number
   at: number
   /** 到点之前要不要显示「正在输入」 */
   speaks: boolean
@@ -328,21 +351,38 @@ function speechDelay(text: string): number {
   return text ? 900 + Math.min(700, text.length * 20) : 520
 }
 
-let pendingTimeout: ReturnType<typeof setTimeout> | undefined
+let timerSlot: ReturnType<typeof setTimeout> | undefined
 
-function setPending(p: Pending | null): void {
-  if (pendingTimeout) {
-    clearTimeout(pendingTimeout)
-    pendingTimeout = undefined
+function clearTimeoutSlot(): void {
+  if (timerSlot) {
+    clearTimeout(timerSlot)
+    timerSlot = undefined
   }
-  useGame.setState({ pending: p })
-  if (!p) return
-  // 双重保险：定时器可能被浏览器节流，interval 是兜底；两个都会调同一个检查
-  const ms = Math.max(0, p.at - Date.now())
-  pendingTimeout = setTimeout(() => {
-    pendingTimeout = undefined
+}
+
+/** 排一条等待；同 owner 覆盖，不同 owner 排队 */
+function setPending(p: Omit<Pending, 'cursor'> & { cursor?: number }): void {
+  const st = useGame.getState()
+  const entry: Pending = { ...p, cursor: p.cursor ?? st.cursor }
+  const rest = st.pending.filter((x) => x.owner !== entry.owner)
+  useGame.setState({ pending: [...rest, entry] })
+
+  // 只保留最早那条的定时器，到点由 tickPending 统一处理
+  clearTimeoutSlot()
+  const next = [...rest, entry].sort((a, b) => a.at - b.at)[0]
+  const ms = Math.max(0, next.at - Date.now())
+  timerSlot = setTimeout(() => {
+    timerSlot = undefined
     tickPending()
   }, ms + 12)
+}
+
+/** 清掉某类等待；不传就全清 */
+function clearPending(owner?: string): void {
+  const st = useGame.getState()
+  const left = owner ? st.pending.filter((p) => !p.owner.startsWith(owner)) : []
+  if (left.length !== st.pending.length) useGame.setState({ pending: left })
+  if (left.length === 0) clearTimeoutSlot()
 }
 
 /**
@@ -352,16 +392,13 @@ function setPending(p: Pending | null): void {
  */
 function scheduleNext(idx: number): void {
   const s = SCRIPT[idx]
-  if (!s || s.t !== 'chat') {
-    setPending(null)
-    return
-  }
-  if (s.hold === 'click') {
-    setPending(null)
+  if (!s || s.t !== 'chat' || s.hold === 'click') {
+    clearPending('chat')
     return
   }
   const upcoming = peekChat(idx + 1)
   setPending({
+    owner: 'chat',
     kind: 'advance',
     at: Date.now() + speechDelay(upcoming),
     speaks: upcoming.length > 0,
@@ -371,10 +408,35 @@ function scheduleNext(idx: number): void {
 /** 唯一的推进器：只认时间，不认谁挂的定时器 */
 function tickPending(): void {
   const st = useGame.getState()
-  const p = st.pending
-  if (!p || Date.now() < p.at) return
-  useGame.setState({ pending: null })
-  if (p.kind === 'sub' && p.thread) st.tickSub(p.thread)
+  const now = Date.now()
+
+  // 光标停在投递步却没有任何排期（被谁清掉了）：补一条，不能一直空着
+  const step = SCRIPT[st.cursor]
+  if (step?.t === 'push' && !st.pending.some((p) => p.owner === 'push')) {
+    setPending({
+      owner: 'push',
+      kind: 'advance',
+      at: now + (step.delay ?? 2000),
+      speaks: true,
+    })
+    return
+  }
+
+  const due = st.pending.filter((p) => p.at <= now)
+  if (due.length === 0) return
+
+  // 一次只推一格：取最早的那条
+  const first = due.sort((a, b) => a.at - b.at)[0]
+  const rest = st.pending.filter((p) => p !== first)
+
+  // 光标已经变了 → 这条是过期排期，丢掉
+  if (first.cursor !== st.cursor) {
+    useGame.setState({ pending: rest })
+    return
+  }
+
+  useGame.setState({ pending: rest })
+  if (first.kind === 'sub' && first.thread) st.tickSub(first.thread)
   else st.advance()
 }
 
@@ -467,9 +529,11 @@ export const useGame = create<GameStore>((set, get) => ({
   cursor: 0,
   flags: {},
   uiOpenTask: false,
+  viewThread: null,
+  openReq: null,
   pushing: null,
   delivering: false,
-  pending: null,
+  pending: [],
   ready: false,
   saveable: false,
   bootNote: '正在连接 SCP-LINK',
@@ -518,9 +582,7 @@ export const useGame = create<GameStore>((set, get) => ({
 
     const bootPush = pushOf(resolved.idx)
     set({
-      pending: bootPush
-        ? { kind: 'advance', at: Date.now() + bootPush.delay, speaks: true }
-        : null,
+      pending: [],
       ...viewForIndex(resolved.idx, resolved.flags),
       cursor: resolved.idx,
       flags: resolved.flags,
@@ -531,7 +593,16 @@ export const useGame = create<GameStore>((set, get) => ({
       bootNote: saveable ? '' : '存档不可用，本局进度不会保存',
     })
     // 读档停在一句话中间（比如关页面前刚发生一句），也要接着播
-    if (!bootPush) scheduleNext(resolved.idx)
+    if (bootPush) {
+      setPending({
+        owner: 'push',
+        kind: 'advance',
+        at: Date.now() + bootPush.delay,
+        speaks: true,
+      })
+    } else {
+      scheduleNext(resolved.idx)
+    }
 
     if (wantReset && saveable) {
       clearLocal()
@@ -567,6 +638,7 @@ export const useGame = create<GameStore>((set, get) => ({
         delivering: true,
       })
       setPending({
+        owner: 'push',
         kind: 'advance',
         at: Date.now() + (next.delay ?? 2000),
         speaks: true,
@@ -584,8 +656,10 @@ export const useGame = create<GameStore>((set, get) => ({
         choice: choiceOf(resolved.idx, resolved.flags),
         pushing: null,
         delivering: get().delivering && next.t === 'chat',
-        // 等待标记也要在这里挂上：这条路径不改画面，但必须有人听标记
+        // 等待也要在这里挂上：这条路径不改画面，但必须有人听着
         waitingFlag: next.t === 'waitFlag' ? next.key : null,
+        waiting:
+          next.t === 'waitTalk' ? { event: 'talk' as const, thread: next.thread } : null,
       })
       // 每一句对话都排下一拍，玩家看不看都一样；
       // 例外是 hold:'click'（坏结局最后几句），等玩家点了才走。
@@ -656,6 +730,7 @@ export const useGame = create<GameStore>((set, get) => ({
       delivering: false,
     })
     setPending({
+      owner: 'choice',
       kind: 'advance',
       at: Date.now() + speechDelay(peekChat(cursor + 1)),
       speaks: peekChat(cursor + 1).length > 0,
@@ -678,12 +753,20 @@ export const useGame = create<GameStore>((set, get) => ({
       flags: resolved.flags,
       pushing: null,
       delivering: false,
-      pending: null,
+      pending: [],
     })
   },
 
   setUiOpenTask(v) {
     set({ uiOpenTask: v })
+  },
+
+  setViewThread(v) {
+    if (get().viewThread !== v) set({ viewThread: v })
+  },
+
+  setOpenReq(v) {
+    set({ openReq: v })
   },
 
   markOf(key) {
@@ -717,6 +800,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const after = subState(thread, next)
     if (after && !after.done) {
       setPending({
+        owner: `sub:${thread}`,
         kind: 'sub',
         thread,
         at: Date.now() + speechDelay(after.nextText ?? ''),
@@ -734,8 +818,9 @@ export const useGame = create<GameStore>((set, get) => ({
     const walked = walkTo(withPick, thread, st.cur)
     set({ flags: walked })
     const after = subState(thread, walked)
-    if (after) {
+    if (after && !after.done) {
       setPending({
+        owner: `sub:${thread}`,
         kind: 'sub',
         thread,
         at: Date.now() + speechDelay(after.nextText ?? ''),
@@ -776,12 +861,19 @@ export const useGame = create<GameStore>((set, get) => ({
       flags,
       pushing: jumpPush,
       delivering: jumpPush !== null,
-      pending: jumpPush
-        ? { kind: 'advance', at: Date.now() + jumpPush.delay, speaks: true }
-        : null,
+      pending: [],
     })
     // 落在某句对话上就接着往下播，不然跳过来会停在半句
-    if (!jumpPush) scheduleNext(resolved.idx)
+    if (jumpPush) {
+      setPending({
+        owner: 'push',
+        kind: 'advance',
+        at: Date.now() + jumpPush.delay,
+        speaks: true,
+      })
+    } else {
+      scheduleNext(resolved.idx)
+    }
 
     if (get().saveable) {
       void persistNow({ v: SAVE_VERSION, cursor: resolved.idx, flags })
@@ -791,7 +883,9 @@ export const useGame = create<GameStore>((set, get) => ({
   notify(event, arg) {
     const w = get().waiting
     if (!w || w.event !== event) return
-    if (event !== 'bump' && w.zone && arg !== w.zone) return
+    if (event === 'talk') {
+      if (w.thread !== arg) return
+    } else if (event !== 'bump' && w.zone && arg !== w.zone) return
     get().advance()
   },
 }))

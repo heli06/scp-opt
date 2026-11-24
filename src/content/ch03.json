@@ -146,18 +146,27 @@
       "text": "【OA 审批】李原（HZ-0417）提交的 D 级人员测试申请 OA-20261125-0087 已被自动审批系统驳回。\n理由：降本增效期间，D 级人员配额不足。"
     },
     {
+      "t": "setFlag",
+      "key": "oa.rejected",
+      "value": true
+    },
+    {
       "t": "waitFlag",
       "key": "notice.read"
     },
     {
-      "t": "push",
-      "thread": "sylvia",
-      "delay": 800
+      "t": "waitTalk",
+      "thread": "sylvia"
+    },
+    {
+      "t": "chat",
+      "who": "me",
+      "text": "OA 把我打回来了。"
     },
     {
       "t": "chat",
       "who": "sylvia",
-      "text": "OA 那边打回来了？"
+      "text": "意料之中。自动审批系统只认格式，不认你在现场看到了什么。"
     },
     {
       "t": "choice",
@@ -286,19 +295,23 @@
       "key": "ad.done"
     },
     {
-      "t": "push",
-      "thread": "sylvia",
-      "delay": 1200
-    },
-    {
       "t": "setFlag",
       "key": "stage",
       "value": "after"
     },
     {
+      "t": "waitTalk",
+      "thread": "sylvia"
+    },
+    {
+      "t": "chat",
+      "who": "me",
+      "text": "刚才那个广告……我的手自己抽了一下。"
+    },
+    {
       "t": "chat",
       "who": "sylvia",
-      "text": "手抖了？"
+      "text": "既然你能复现，那是真的有问题。"
     },
     {
       "t": "choice",

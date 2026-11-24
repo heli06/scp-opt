@@ -200,6 +200,60 @@ async function main() {
 
   const cur = await evaluate(`window.__game.getState().cursor`)
   console.log('当前进度：', cur)
+
+  // 先看通知（剧本要求看过通知才继续）
+  await click('.link__tabs .link-tab', '通讯页签')
+  await evaluate(`(() => {
+    const rows = [...document.querySelectorAll('.link-thread')];
+    const r = rows.find((x) => x.textContent.includes('系统通知'));
+    r?.setAttribute('data-e2e', 'sys');
+  })()`)
+  await click('[data-e2e="sys"]', '系统通知')
+  await sleep(800)
+  await click('.link-chat__back', '返回通讯')
+
+  // 玩家主动去汇报：Sylvia → 「汇报情况」
+  await evaluate(`(() => {
+    const rows = [...document.querySelectorAll('.link-thread')];
+    const r = rows.find((x) => x.textContent.includes('Sylvia'));
+    r?.setAttribute('data-e2e', 'sylvia');
+  })()`)
+  await click('[data-e2e="sylvia"]', 'Sylvia 会话')
+  await sleep(600)
+
+  const hasReport = await evaluate(
+    `[...document.querySelectorAll('.link-choice__btn')].some((b) => b.textContent.includes('汇报'))`,
+  )
+  if (!hasReport) throw new Error('进了 Sylvia 的会话，却没有「汇报情况」按钮')
+  await evaluate(`(() => {
+    const b = [...document.querySelectorAll('.link-choice__btn')].find((x) => x.textContent.includes('汇报'));
+    b?.setAttribute('data-e2e', 'report');
+  })()`)
+  console.log(
+    '点汇报前：',
+    JSON.stringify(await evaluate(`(() => {
+      const g = window.__game.getState()
+      return { cur: g.cursor, waiting: g.waiting, sylvia: (g.logs.sylvia ?? []).length }
+    })()`)),
+  )
+  await click('[data-e2e="report"]', '汇报情况')
+  await sleep(1200)
+  console.log(
+    '点汇报后：',
+    JSON.stringify(await evaluate(`(() => {
+      const g = window.__game.getState()
+      return { cur: g.cursor, waiting: g.waiting, sylvia: (g.logs.sylvia ?? []).length }
+    })()`)),
+  )
+
+  const said = await evaluate(
+    `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('OA 把我打回来了'))`,
+  )
+  const replied = await evaluate(
+    `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('意料之中'))`,
+  )
+  console.log('李原说了：', said ? '是' : '否', '｜兔兔回了：', replied ? '是' : '否')
+  if (!said || !replied) throw new Error('汇报之后对话没有继续')
   console.log('通过')
 }
 

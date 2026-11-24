@@ -49,9 +49,10 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const thread = useGame((s) => s.thread)
   const logs = useGame((s) => s.logs)
   const choice = useGame((s) => s.choice)
+  const waiting = useGame((s) => s.waiting)
   const flags = useGame((s) => s.flags)
   const cursor = useGame((s) => s.cursor)
-  const pendingState = useGame((s) => s.pending)
+  const pendingList = useGame((s) => s.pending)
 
   const devParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null
   // OA 首页永远是入口列表；点哪一项才进哪个表单
@@ -158,7 +159,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     const id = requestAnimationFrame(stickBottom)
     return () => cancelAnimationFrame(id)
-  }, [lines.length, pendingState])
+  }, [lines.length, pendingList.length])
 
   useEffect(() => {
     if (!openThread) return
@@ -170,30 +171,19 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     }
   }, [openThread, logs, lines.length, flags])
 
-  // 有新消息进来、而且玩家没在看那个会话：闪一条横幅，点它才进（和微信一样）
-  const [banner, setBanner] = useState<{ thread: string; text: string } | null>(null)
-  const lenRef = useRef<Record<string, number>>({})
-  const lenInited = useRef(false)
+  // 告诉通知层「玩家现在看着哪个会话」；退出应用时清空
   useEffect(() => {
-    if (!lenInited.current) {
-      lenInited.current = true
-      for (const k of Object.keys(logs)) lenRef.current[k] = logs[k].length
-      return
-    }
-    let fresh: { thread: string; text: string } | null = null
-    for (const k of Object.keys(logs)) {
-      const n = logs[k].length
-      const prev = lenRef.current[k] ?? 0
-      if (n > prev && k !== openThread && k !== 'sys') {
-        fresh = { thread: k, text: logs[k][n - 1].text }
-      }
-      lenRef.current[k] = n
-    }
-    if (!fresh) return
-    setBanner(fresh)
-    const t = window.setTimeout(() => setBanner(null), 4200)
-    return () => window.clearTimeout(t)
-  }, [logs, openThread])
+    useGame.getState().setViewThread(openThread)
+    return () => useGame.getState().setViewThread(null)
+  }, [openThread])
+
+  // 通知条被点开：直接进对应会话
+  const openReq = useGame((s) => s.openReq)
+  useEffect(() => {
+    if (!openReq) return
+    setOpenThread(openReq)
+    useGame.getState().setOpenReq(null)
+  }, [openReq])
 
   const added = {
     d8832: flags['ch02.added.d8832'] === true,
@@ -288,25 +278,6 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
         <span className="link__lv">LV.2 · C级</span>
         <span className="link__dot" />
       </div>
-
-      {banner && openThread !== banner.thread ? (
-        <button
-          className="toast"
-          type="button"
-          onClick={() => {
-            playSe('open')
-            setOpenThread(banner.thread)
-            setBanner(null)
-          }}
-        >
-          <span className="toast__avatar">{PEOPLE[banner.thread]?.name[0] ?? '?'}</span>
-          <span className="toast__main">
-            <span className="toast__from">{PEOPLE[banner.thread]?.name ?? banner.thread}</span>
-            <span className="toast__text">{banner.text}</span>
-          </span>
-          <span className="toast__time">现在</span>
-        </button>
-      ) : null}
 
       <div className="link__body">
         {tab === 'chat' && !openThread ? (
@@ -454,8 +425,11 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 ),
               )}
 
-              {pendingState?.speaks &&
-              (pendingState.thread ? pendingState.thread === openThread : thread === openThread) ? (
+              {pendingList.some(
+                (p) =>
+                  p.speaks &&
+                  (p.thread ? p.thread === openThread : Boolean(openThread) && thread === openThread),
+              ) ? (
                 <div className="link-msg link-typing">
                   <span />
                   <span />
@@ -667,7 +641,11 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 {flags['oa.dtest.submitted'] === true ? (
                   <div className="oa__done">
                     <p className="oa__doneid">OA-20261125-0087</p>
-                    <p className="oa__donestate">D 级人员测试申请 · 已提交，等待自动审批</p>
+                    <p className="oa__donestate">
+                      {flags['oa.rejected'] === true
+                        ? 'D 级人员测试申请 · 已被驳回，详见系统通知'
+                        : 'D 级人员测试申请 · 审批中'}
+                    </p>
                   </div>
                 ) : null}
                 <div className="link-oa">
@@ -759,6 +737,24 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 {o.label}
               </button>
             ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* 剧本在等玩家「主动来汇报」：人已经在这个会话里，就给他一个按钮 */}
+      {waiting?.event === 'talk' && waiting.thread === openThread ? (
+        <div className="link-choice">
+          <div className="link-choice__row">
+            <button
+              className="link-choice__btn"
+              type="button"
+              onClick={() => {
+                playSe('click')
+                useGame.getState().notify('talk', openThread ?? undefined)
+              }}
+            >
+              汇报情况
+            </button>
           </div>
         </div>
       ) : null}
