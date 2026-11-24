@@ -16,7 +16,16 @@ export interface ChoiceOption {
 
 export type Step =
   | { t: 'cinematic'; text?: string; lines?: string[]; sub?: string; style?: CinematicStyle }
-  | { t: 'phone'; hint?: string; app?: string; tab?: LinkTab; thread?: string; form?: string }
+  | {
+      t: 'phone'
+      hint?: string
+      app?: string
+      tab?: LinkTab
+      thread?: string
+      form?: string
+      /** 别人主动发来消息：直接进入这个会话，不用玩家点 */
+      auto?: boolean
+    }
   | { t: 'map'; scene: string; spawn: string }
   | { t: 'bubble'; text: string; comm?: boolean; narr?: boolean; who?: string }
   | { t: 'wait'; event: MapEvent; zone?: string }

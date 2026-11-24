@@ -77,6 +77,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const [typing, setTyping] = useState(false)
   const alive = useRef(true)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const msgsRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     alive.current = true
@@ -146,12 +147,17 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
   const replyDelay = 900 + Math.min(700, upcoming.length * 20)
 
-  // 正看着某个会话时，如果又来了别人的消息，就切过去；
-  // 停在列表上则不抢，让红点提示玩家自己点。
+  // 别人主动发消息（剧本标了 auto）：直接进会话并播放；
+  // 没标的话就停在列表，让玩家自己点。
+  const stepAuto = SCRIPT[cursor]?.t === 'phone' ? SCRIPT[cursor].auto === true : false
   useEffect(() => {
     if (stepType !== 'phone' || !stepThread) return
+    if (stepAuto) {
+      setOpenThread(stepThread)
+      return
+    }
     setOpenThread((cur) => (cur && cur !== stepThread ? stepThread : cur))
-  }, [stepThread, stepType])
+  }, [stepThread, stepType, stepAuto])
 
   // 剧本停在某个会话上、玩家也看着它：先亮一下「正在输入」，再让第一条进来
   useEffect(() => {
@@ -201,10 +207,12 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     }
   }, [cursor, stepType, answered, choice, openThread, thread, replyDelay, upcoming, sub])
 
-  // 滚动：末尾放一个锚点，谁在滚都能贴到底
+  // 滚动：布局完成后再贴到底。
+  // 不用 scrollIntoView —— 锚点下面还有内边距，它会让滚动停在差一截的位置。
   useEffect(() => {
     const id = requestAnimationFrame(() => {
-      bottomRef.current?.scrollIntoView({ block: 'end' })
+      const el = msgsRef.current
+      if (el) el.scrollTop = el.scrollHeight
     })
     return () => cancelAnimationFrame(id)
   }, [openThread, lines.length, typing])
@@ -348,7 +356,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 )}
               </span>
             </div>
-            <div className="link-chat__msgs">
+            <div className="link-chat__msgs" ref={msgsRef}>
               {lines.length === 0 && !showSubCard ? (
                 <p className="link-empty">{stepThread === openThread ? '正在接通…' : '还没有记录'}</p>
               ) : null}

@@ -325,7 +325,7 @@ export function PhoneScene() {
         </button>
       ) : null}
 
-      {hint ? <div className={petReady ? 'home__hint is-high' : 'home__hint'}>{hint}</div> : null}
+      {hint && !petReady ? <div className="home__hint">{hint}</div> : null}
 
       {petReady && !installing ? <Assistant ball={openId !== null} /> : null}
 

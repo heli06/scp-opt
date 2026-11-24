@@ -195,35 +195,43 @@ async function main() {
     if (now.includes(who)) await click('.link-chat__back', '返回通讯')
   }
 
-  // 审讯都完了：Sylvia 应该带着新消息出现
-  await sleep(1600)
-  let head = await evaluate(`document.querySelector('.link-chat__who')?.textContent ?? ''`)
-  if (!head.includes('Sylvia')) {
-    const ok = await evaluate(`(() => {
-      const rows = [...document.querySelectorAll('.link-thread')];
-      const row = rows.find((r) => r.textContent.includes('Sylvia'));
-      if (!row) return false;
-      row.setAttribute('data-e2e', 'sylvia');
-      return true;
-    })()`)
-    if (!ok) throw new Error('通讯列表里没有 Sylvia')
-    await click('[data-e2e="sylvia"]', 'Sylvia 会话')
-    await sleep(1800)
+  // 审讯都完了：Sylvia 必须自己找上来，不许测试替玩家点
+  let arrived = false
+  let head = ''
+  for (let i = 0; i < 14; i++) {
+    await sleep(600)
     head = await evaluate(`document.querySelector('.link-chat__who')?.textContent ?? ''`)
+    arrived = await evaluate(
+      `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('有结果了没'))`,
+    )
+    if (arrived) break
   }
   if (!head.includes('Sylvia')) {
     await shot('04-no-sylvia')
-    throw new Error(`审讯结束后没有回到 Sylvia，当前会话是「${head}」`)
+    throw new Error(`审讯结束后没有自动进入 Sylvia，当前会话是「${head || '列表'}」`)
   }
-
-  const arrived = await evaluate(
-    `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('有结果了没'))`,
-  )
   if (!arrived) {
     await shot('04-no-message')
-    throw new Error('Sylvia 没有发来「有结果了没？」')
+    throw new Error('Sylvia 没有主动发来「有结果了没？」')
   }
   await shot('04-sylvia')
+
+  // 最后一条消息不能被选项条盖住
+  await sleep(500)
+  const overlap = await evaluate(`(() => {
+    const msgs = [...document.querySelectorAll('.link-msg')];
+    const last = msgs[msgs.length - 1];
+    const bar = document.querySelector('.link-choice');
+    if (!last) return { ok: false, why: '没有消息' };
+    if (!bar) return { ok: true };
+    const a = last.getBoundingClientRect();
+    const b = bar.getBoundingClientRect();
+    return { ok: a.bottom <= b.top + 1, lastBottom: Math.round(a.bottom), barTop: Math.round(b.top) };
+  })()`)
+  if (!overlap.ok) {
+    await shot('04-overlap')
+    throw new Error(`最后一条消息被选项条遮住：${JSON.stringify(overlap)}`)
+  }
 
   // 时序断言：点完选项，李原的话立刻出现，对面的话必须等
   const before = await counts()
