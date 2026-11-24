@@ -2,6 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const CONTENT_DIR = 'src/content'
+const MAP_FILE = 'src/map/alley.ts'
+
 const ALLOWED = new Set([
   'cinematic',
   'phone',
@@ -23,9 +25,27 @@ const ALLOWED = new Set([
   'end',
 ])
 
+/** 这些标记由界面/代码在运行时写入，剧本里不会出现 setFlag */
+const RUNTIME_FLAGS = [
+  /^ch02\.done(\.d\d+)?$/,
+  /^ch02\.added(\.d\d+)?$/,
+  /^oa\.dtest\.submitted$/,
+  /^oa\.vax\.done$/,
+  /^notice\.read$/,
+  /^app\.[a-z]+$/,
+  /^ad\.done$/,
+  /^pet\.installed$/,
+  /^link\.installed$/,
+  /^mail\.[a-z]+$/,
+  /^seen\..+$/,
+]
+
+const THREADS = new Set(['sylvia', 'd8832', 'd9104', 'sys'])
+
 let errors = 0
 let files = 0
 let steps = 0
+const records = []
 
 function fail(file, index, message) {
   errors += 1
@@ -33,7 +53,9 @@ function fail(file, index, message) {
   console.error(`  ✗ ${at} ${message}`)
 }
 
-const entries = readdirSync(CONTENT_DIR).filter((f) => f.endsWith('.json'))
+const entries = readdirSync(CONTENT_DIR)
+  .filter((f) => f.endsWith('.json'))
+  .sort()
 if (entries.length === 0) {
   console.error(`内容目录里没有 json：${CONTENT_DIR}`)
   process.exit(1)
@@ -58,6 +80,7 @@ for (const file of entries) {
 
   data.steps.forEach((step, i) => {
     steps += 1
+    records.push({ file, i, step })
     if (!step || typeof step !== 'object') {
       fail(file, i, '不是对象')
       return
@@ -86,6 +109,9 @@ for (const file of entries) {
       if (typeof step.who !== 'string' || !step.who.trim()) fail(file, i, 'chat 缺少 who')
       if (typeof step.text !== 'string' || !step.text.trim()) fail(file, i, 'chat 缺少 text')
     }
+    if (step.t === 'bubble' && (typeof step.text !== 'string' || !step.text.trim())) {
+      fail(file, i, 'bubble 缺少 text')
+    }
     if (step.t === 'choice') {
       if (!Array.isArray(step.options) || step.options.length === 0) {
         fail(file, i, 'choice 缺少非空的 options')
@@ -107,7 +133,78 @@ for (const file of entries) {
       const tabs = ['chat', 'task', 'notice', 'oa', 'me']
       if (!tabs.includes(step.tab)) fail(file, i, `phone 的 tab 不认识：${step.tab}`)
     }
+    if (step.t === 'label' && (typeof step.id !== 'string' || !step.id.trim())) {
+      fail(file, i, 'label 缺少 id')
+    }
+    if (step.t === 'jump' && (typeof step.to !== 'string' || !step.to.trim())) {
+      fail(file, i, 'jump 缺少 to')
+    }
   })
+}
+
+/* ---------- 跨文件的流程连通性 ---------- */
+
+const labels = new Map()
+const usedLabels = new Set()
+const setKeys = new Set()
+const waitFlags = []
+const waitZones = []
+
+for (const { file, i, step } of records) {
+  if (step.t === 'label') {
+    if (labels.has(step.id)) fail(file, i, `标签重复：${step.id}`)
+    labels.set(step.id, i)
+  }
+  if (step.t === 'setFlag') setKeys.add(step.key)
+  if (step.t === 'openWall') setKeys.add(`wall.${step.wall}`)
+  if (step.t === 'waitFlag') waitFlags.push({ file, i, key: step.key })
+  if (step.t === 'wait' && step.zone) waitZones.push({ file, i, zone: step.zone })
+  if (step.t === 'jump') usedLabels.add(step.to)
+  if (step.t === 'choice') {
+    for (const o of step.options ?? []) if (o?.goto) usedLabels.add(o.goto)
+  }
+}
+
+// 跳转目标必须存在
+for (const { file, i, step } of records) {
+  if (step.t === 'jump' && !labels.has(step.to)) {
+    fail(file, i, `jump 指向不存在的标签：${step.to}`)
+  }
+  if (step.t === 'choice') {
+    for (const o of step.options ?? []) {
+      if (o?.goto && !labels.has(o.goto)) {
+        fail(file, i, `选项跳转到不存在的标签：${o.goto}`)
+      }
+    }
+  }
+  if (step.t === 'push' && !THREADS.has(step.thread)) {
+    fail(file, i, `push 的会话不存在：${step.thread}`)
+  }
+}
+
+// 等待的标记必须有人写
+for (const { file, i, key } of waitFlags) {
+  const fromScript = setKeys.has(key)
+  const fromRuntime = RUNTIME_FLAGS.some((re) => re.test(key))
+  if (!fromScript && !fromRuntime) {
+    fail(file, i, `等待的标记 ${key} 没有任何地方会写它，流程会卡死`)
+  }
+}
+
+// 等待的区域必须在实际地图里
+const mapSrc = readFileSync(MAP_FILE, 'utf8')
+const zones = new Set([...mapSrc.matchAll(/\b(z_[a-z_0-9]+)\s*:/g)].map((m) => m[1]))
+for (const { file, i, zone } of waitZones) {
+  if (!zones.has(zone)) {
+    fail(file, i, `等待的区域在地图里不存在：${zone}（现有 ${[...zones].join(' / ')}）`)
+  }
+}
+
+// 死标签：定义了但没人跳过去（可能是漏了跳转）
+for (const [id, at] of labels) {
+  if (!usedLabels.has(id)) {
+    fail(join(CONTENT_DIR, '…'), at, `标签 ${id} 没有任何跳转指向它，那段剧情永远走不到`)
+  }
 }
 
 if (errors > 0) {
@@ -115,4 +212,7 @@ if (errors > 0) {
   process.exit(1)
 }
 
-console.log(`内容校验通过：${files} 个文件 / ${steps} 条指令`)
+console.log(
+  `内容校验通过：${files} 个文件 / ${steps} 条指令 / ${labels.size} 个标签 / ` +
+    `${waitFlags.length} 个等待标记 / ${waitZones.length} 个等待区域`,
+)
