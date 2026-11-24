@@ -121,8 +121,11 @@ export interface SubState {
   steps: SubStep[]
   cur: number
   done: boolean
-  kind: 'chat' | 'options' | 'done'
+  /** answered = 玩家刚说完，对面还没开口 */
+  kind: 'chat' | 'options' | 'answered' | 'done'
   step?: SubStep
+  /** 下一步要出现的那句话，用来决定「正在输入」停多久 */
+  nextText?: string
 }
 
 function pathOf(thread: string, flags: Flags): number[] {
@@ -140,9 +143,28 @@ export function subState(thread: string, flags: Flags): SubState | null {
   const path = pathOf(thread, flags)
   const cur = path.length ? path[path.length - 1] : land(steps, 0, LABELS[thread])
   if (cur >= steps.length) return { steps, cur, done: true, kind: 'done' }
+
   const step = steps[cur]
-  const kind = 'options' in step ? 'options' : 'chat'
-  return { steps, cur, done: false, kind, step }
+  const textOf = (idx: number) => {
+    const s = steps[idx]
+    return s && 'text' in s ? s.text : ''
+  }
+
+  if ('options' in step) {
+    const pick = flags[`sub.${thread}.pick.${cur}`]
+    const picked = typeof pick === 'number'
+    const next = picked ? nextOf(thread, cur, step.options[pick]?.goto) : cur
+    return {
+      steps,
+      cur,
+      done: false,
+      kind: picked ? 'answered' : 'options',
+      step,
+      nextText: picked ? textOf(next) : '',
+    }
+  }
+
+  return { steps, cur, done: false, kind: 'chat', step, nextText: textOf(nextOf(thread, cur)) }
 }
 
 type Line = { who: string; text: string; file?: { name: string; size: string; tag?: string } }

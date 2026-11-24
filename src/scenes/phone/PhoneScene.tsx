@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
 import { useGame } from '../../core/store'
 import { SCRIPT } from '../../core/script'
-import { unreadOf } from '../../core/unread'
+import { getSeen } from '../../core/unread'
+import { inboxCount, totalUnread } from '../../core/inbox'
 import {
   AnimeIcon,
   CameraIcon,
@@ -226,11 +227,11 @@ export function PhoneScene() {
   })()
   // 角标数所有会话的未读之和；还没开始对话时，给剧本等着的那条留一个
   const linkUnread = (() => {
-    const total = Object.keys(logs).reduce((n, id) => n + unreadOf(id, logs[id]?.length ?? 0), 0)
+    const total = totalUnread(logs, flags, getSeen)
     if (total > 0) return total
     const t = thread ?? nextThread
     if (!t) return 0
-    return (logs[t]?.length ?? 0) === 0 ? 1 : 0
+    return inboxCount(t, logs, flags) === 0 ? 1 : 0
   })()
 
   const extras = [

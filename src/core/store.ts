@@ -546,8 +546,18 @@ export const useGame = create<GameStore>((set, get) => ({
   tickSub(thread) {
     const flags = get().flags
     const st = subState(thread, flags)
-    if (!st || st.kind !== 'chat') return
-    const walked = appendPath(walkTo(flags, thread, st.cur), thread, nextOf(thread, st.cur))
+    // 停着等玩家选的时候不推进；其余两种（他说完 / 我说完）才往下走
+    if (!st || st.kind === 'done' || st.kind === 'options') return
+
+    let nextIdx: number
+    if (st.kind === 'answered' && st.step && 'options' in st.step) {
+      const pick = Number(flags[`sub.${thread}.pick.${st.cur}`])
+      nextIdx = nextOf(thread, st.cur, st.step.options[pick]?.goto)
+    } else {
+      nextIdx = nextOf(thread, st.cur)
+    }
+
+    const walked = appendPath(walkTo(flags, thread, st.cur), thread, nextIdx)
     const next = settle(walked, thread)
     set({ flags: next })
     if (next['ch02.done'] === true && flags['ch02.done'] !== true) get().setFlag('ch02.done', true)
@@ -557,16 +567,9 @@ export const useGame = create<GameStore>((set, get) => ({
     const flags = get().flags
     const st = subState(thread, flags)
     if (!st || st.kind !== 'options' || !st.step || !('options' in st.step)) return
-    const opt = st.step.options[index]
+    // 只记下选了哪句；对面什么时候回，交给界面上的计时器
     const withPick: Flags = { ...flags, [`sub.${thread}.pick.${st.cur}`]: index }
-    const walked = appendPath(
-      walkTo(withPick, thread, st.cur),
-      thread,
-      nextOf(thread, st.cur, opt?.goto),
-    )
-    const next = settle(walked, thread)
-    set({ flags: next })
-    if (next['ch02.done'] === true && flags['ch02.done'] !== true) get().setFlag('ch02.done', true)
+    set({ flags: walkTo(withPick, thread, st.cur) })
   },
 
   setFlag(key, value) {

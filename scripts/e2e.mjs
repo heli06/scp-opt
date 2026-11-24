@@ -189,6 +189,15 @@ async function main() {
     if (first) await click('.subcard__btn', `${who} 发起审讯`)
     else await click('.link-choice__btn', `${who} 继续`)
 
+    // 我说完，对面不能立刻回
+    const said = await counts()
+    await sleep(350)
+    const beforeReply = await counts()
+    if (beforeReply.other > said.other) {
+      await shot(`${who}-instant-reply`)
+      throw new Error(`${who} 的审讯里对面秒回了（自己说完 ${said.me} 条时对面已有 ${beforeReply.other} 条）`)
+    }
+
     await sleep(1500)
     await finishThread(who)
 
@@ -213,35 +222,62 @@ async function main() {
     throw new Error(`会话列表里有空预览：${JSON.stringify(previews)}`)
   }
 
-  // 审讯都完了：应该只弹一条横幅，不抢当前页面
-  let banner = false
-  let seenToast = 0
-  let headTrace = ''
-  for (let i = 0; i < 20 && !banner; i++) {
-    await sleep(400)
-    const snap = await evaluate(`({
-      toast: !!document.querySelector('.toast'),
-      head: document.querySelector('.link-chat__who')?.textContent ?? '',
-      rows: document.querySelectorAll('.link-thread').length,
-    })`)
-    if (snap.toast) seenToast++
-    banner = snap.toast
-    headTrace += `${snap.head || '(列表)'}/${snap.rows} `
-  }
-  if (!banner) {
-    await shot('04-no-banner')
-    throw new Error(`审讯结束后没有弹出新消息横幅（出现过 ${seenToast} 次；轨迹：${headTrace}）`)
-  }
-  const atList = await evaluate(`!document.querySelector('.link-chat__who')`)
-  if (!atList) {
-    await shot('04-hijacked')
-    throw new Error('来消息时被强行切进了会话，应该停在原页面')
-  }
-  await shot('04-banner')
-
-  // 点横幅才进会话
-  await click('.toast', '消息横幅')
+  // 玩家此时的真实操作：退出 SCP-Link，回到桌面，等一会儿再回来
+  await click('.link__back', '退出 SCP-Link')
   await sleep(600)
+  const onDesktop = await evaluate(`!document.querySelector('.link-chat') && !!document.querySelector('.app__label')`)
+  if (!onDesktop) {
+    await shot('04-stuck-in-app')
+    throw new Error('没能退出 SCP-Link')
+  }
+
+  // 投递是 2 秒，加上后续几拍
+  await sleep(3600)
+
+  const badge = await evaluate(`(() => {
+    const app = [...document.querySelectorAll('.app')].find((a) => a.textContent.includes('SCP-Link'))
+    const b = app?.querySelector('.app__badge')
+    return b ? Number(b.textContent) : 0
+  })()`)
+  console.log(`退出应用后的图标角标：${badge}`)
+  if (!badge) {
+    await shot('04-no-badge')
+    throw new Error('退出 SCP-Link 之后消息没有送达（图标无角标）')
+  }
+  await shot('04-badge')
+
+  // 重新打开应用：列表里应该已经有她的新消息
+  await evaluate(`(() => {
+    const app = [...document.querySelectorAll('.app')].find((a) => a.textContent.includes('SCP-Link'))
+    app?.click()
+    return !!app
+  })()`)
+  await sleep(900)
+
+  const row = await evaluate(`(() => {
+    const rows = [...document.querySelectorAll('.link-thread')]
+    const r = rows.find((x) => x.textContent.includes('Sylvia'))
+    if (!r) return null
+    return {
+      text: r.querySelector('.link-thread__last')?.textContent ?? '',
+      badge: r.querySelector('.link-thread__badge')?.textContent ?? '',
+    }
+  })()`)
+  console.log('Sylvia 那一行：', JSON.stringify(row))
+  if (!row || !row.text.includes('有结果了没')) {
+    await shot('04-no-row')
+    throw new Error(`Sylvia 那行没有新消息：${JSON.stringify(row)}`)
+  }
+  if (!row.badge) throw new Error('Sylvia 那行没有未读角标')
+
+  await evaluate(`(() => {
+    const rows = [...document.querySelectorAll('.link-thread')]
+    const r = rows.find((x) => x.textContent.includes('Sylvia'))
+    r?.setAttribute('data-e2e', 'sylvia')
+  })()`)
+  await click('[data-e2e="sylvia"]', 'Sylvia 会话')
+  await sleep(600)
+
   const arrived = await evaluate(
     `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('有结果了没'))`,
   )
@@ -250,7 +286,7 @@ async function main() {
     throw new Error('点进会话后没有看到 Sylvia 的消息')
   }
   const who = await evaluate(`document.querySelector('.link-chat__who')?.textContent ?? ''`)
-  if (!who.includes('Sylvia')) throw new Error(`点横幅后进错了会话：${who}`)
+  if (!who.includes('Sylvia')) throw new Error(`进错了会话：${who}`)
   await shot('04-sylvia')
 
   // 最后一条消息不能被选项条盖住

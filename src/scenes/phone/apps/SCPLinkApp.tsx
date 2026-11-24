@@ -3,6 +3,8 @@ import { playSe } from '../../../core/audio'
 import { SCRIPT } from '../../../core/script'
 import { useGame } from '../../../core/store'
 import { markSeen, unreadOf } from '../../../core/unread'
+import { inboxCount, inboxLines } from '../../../core/inbox'
+import { SYS_NOTICES } from '../../../data/sys'
 import { MANUAL, NOTICES, PROFILE } from '../../../data/link'
 import { BRIEF } from '../../../data/ch02'
 import { replaySub, subState } from '../../../data/interrogation'
@@ -25,25 +27,7 @@ const PEOPLE: Record<string, { name: string; role?: string; time: string; voice?
   sys: { name: '系统通知', role: '系统', time: '07:30' },
 }
 
-/** 系统通知里的常驻条目 */
-const SYS_NOTICES = [
-  {
-    id: 'anchor',
-    from: '设施管理',
-    time: '今日 07:30',
-    title: '4 号稳定锚例行检修',
-    body: '明日 10:00-12:00 期间，本站现实稳定度下调至最低保障水平。请勿在此期间进行异常操作。',
-    warn: true,
-  },
-  {
-    id: 'door',
-    from: '安保处',
-    time: '今日 08:12',
-    title: 'B3 区门禁系统升级',
-    body: '今晚 22:00 升级，期间请走侧门，刷卡无效。',
-    warn: false,
-  },
-]
+
 
 let seenTask = false
 let seenNotice = false
@@ -183,12 +167,15 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     }
   }, [stepType, stepThread, openThread])
 
-  // 审讯子流程：下一步是对话就等一会儿再放出来
-  const subNext = sub && sub.kind === 'chat' && sub.step && 'text' in sub.step ? sub.step.text : ''
+  // 审讯：我说完 → 先「正在输入」→ 对面才开口。
+  // 只有下一步真的是对话才打点，否则（轮到我选）直接放出来。
+  const subNext = sub?.nextText ?? ''
   useEffect(() => {
-    if (!openThread || !sub || sub.kind !== 'chat') return
-    setTyping(true)
-    const ms = 900 + Math.min(700, subNext.length * 20)
+    if (!openThread || !sub) return
+    if (sub.kind === 'options' || sub.kind === 'done') return
+    const willSpeak = subNext.length > 0
+    setTyping(willSpeak)
+    const ms = willSpeak ? 900 + Math.min(700, subNext.length * 20) : 520
     const t = window.setTimeout(() => {
       setTyping(false)
       if (alive.current) useGame.getState().tickSub(openThread)
@@ -291,18 +278,14 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const threads = ['sylvia', ...(added.d8832 ? ['d8832'] : []), ...(added.d9104 ? ['d9104'] : []), 'sys']
   const meta = openThread ? PEOPLE[openThread] : null
 
-  /** 会话内容：D 级审讯的记录在子流程里，不能只查主记录 */
-  const linesOf = (id: string) => {
-    const sub = replaySub(id, flags)
-    return sub.length ? sub : logs[id] ?? []
+  // 未读只保留一套算法：和桌面图标共用 core/inbox
+  const unreadOfThread = (id: string) => {
+    const total = inboxCount(id, logs, flags)
+    const pending = id === thread && inboxLines(id, logs, flags).length === 0 ? 1 : 0
+    return unreadOf(id, total + pending)
   }
 
-  const chatUnread = threads.some((id) => {
-    const msgs = linesOf(id)
-    const base = msgs.length + (id === 'sys' ? SYS_NOTICES.length : 0)
-    const pending = id === thread && !msgs.length ? nextLine(cursor) : null
-    return unreadOf(id, base + (pending ? 1 : 0)) > 0
-  })
+  const chatUnread = threads.some((id) => unreadOfThread(id) > 0)
   const taskUnread = !seenTask
   const noticeUnread = !seenNotice
 
@@ -394,11 +377,10 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
             {threads.map((id) => {
               const p = PEOPLE[id]
               if (!p) return null
-              const msgs = linesOf(id)
+              const msgs = inboxLines(id, logs, flags)
               const last = msgs[msgs.length - 1]
               const pending = id === thread && !last ? nextLine(cursor) : null
-              const base = msgs.length + (id === 'sys' ? SYS_NOTICES.length : 0)
-              const unreadCount = unreadOf(id, base + (pending ? 1 : 0))
+              const unreadCount = unreadOfThread(id)
               const unread = unreadCount > 0
               return (
                 <button key={id} className="link-thread" type="button" onClick={() => enterThread(id)}>
