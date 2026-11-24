@@ -335,6 +335,10 @@ export function MapScene() {
             )?.length ?? 0,
           }),
           moveTo: (x: number, y: number) => tryMoveTo(x * CELL + CELL / 2, y * CELL + CELL / 2),
+          /** 所有区域，供自动通关找落脚点 */
+          zones: () => def.zones,
+          /** 墙的位置，供自动通关点墙 */
+          phantom: () => def.phantom ?? null,
           /** 格子中心在屏幕上的位置，测试用它发真实鼠标事件 */
           screen: (x: number, y: number) => {
             const r = canvas.getBoundingClientRect()

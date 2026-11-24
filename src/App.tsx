@@ -10,9 +10,12 @@ import { PhoneScene } from './scenes/phone/PhoneScene'
 import { MapScene } from './scenes/map/MapScene'
 import { EndScene } from './scenes/EndScene'
 import { DebugMenu } from './ui/DebugMenu'
+import { SCRIPT } from './core/script'
 
 if (import.meta.env.DEV) {
-  ;(window as unknown as Record<string, unknown>).__game = useGame
+  const w = window as unknown as Record<string, unknown>
+  w.__game = useGame
+  w.__script = SCRIPT
 }
 
 export default function App() {

@@ -1,0 +1,737 @@
+/**
+ * 自动通关：从 reset 开始，一路点到结局。不用任何跳转。
+ *
+ * 它只认「屏幕上有什么」和「剧本这一刻要求什么」，不认我写的台词，
+ * 所以不会像分片测试那样绕过真正会坏的那段代码。
+ *
+ *   node scripts/play.mjs            完整跑，输出里程碑
+ *   node scripts/play.mjs --verbose  每一步都打印
+ */
+import { spawn } from 'node:child_process'
+import { rmSync, mkdirSync } from 'node:fs'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+const PORT = 9352
+const PROFILE = `${process.env.TEMP}/edge-play`
+const VERBOSE = process.argv.includes('--verbose')
+rmSync(PROFILE, { recursive: true, force: true })
+mkdirSync('prototype/e2e', { recursive: true })
+
+const browser = spawn(
+  EDGE,
+  [
+    '--headless=new',
+    '--disable-gpu',
+    '--no-first-run',
+    `--remote-debugging-port=${PORT}`,
+    `--user-data-dir=${PROFILE}`,
+    '--window-size=800,1400',
+    'about:blank',
+  ],
+  { stdio: 'ignore' },
+)
+
+let ws
+let seq = 0
+const inbox = new Map()
+const send = (method, params = {}) => {
+  const id = ++seq
+  ws.send(JSON.stringify({ id, method, params }))
+  return new Promise((res, rej) => inbox.set(id, { res, rej }))
+}
+const evaluate = async (expr) => {
+  const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true })
+  if (r.exceptionDetails) return undefined
+  return r.result?.value
+}
+async function shot(name) {
+  const { data } = await send('Page.captureScreenshot', { format: 'png' })
+  const { writeFileSync } = await import('node:fs')
+  writeFileSync(`prototype/e2e/${name}.png`, Buffer.from(data, 'base64'))
+}
+
+/* ---------- 基本动作 ---------- */
+
+async function clickSel(sel, nth = 0) {
+  const box = await evaluate(`(() => {
+    const els = document.querySelectorAll(${JSON.stringify(sel)});
+    const el = els[${nth}];
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
+    if (r.top < 0 || r.left < 0 || r.top > innerHeight || r.left > innerWidth) return null;
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  })()`)
+  if (!box) return false
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await send('Input.dispatchMouseEvent', {
+      type,
+      x: Math.round(box.x),
+      y: Math.round(box.y),
+      button: 'left',
+      clickCount: 1,
+    })
+    await sleep(4)
+  }
+  return true
+}
+
+async function clickText(sel, text) {
+  const box = await evaluate(`(() => {
+    const el = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.textContent.includes(${JSON.stringify(text)}));
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  })()`)
+  if (!box) return false
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await send('Input.dispatchMouseEvent', {
+      type,
+      x: Math.round(box.x),
+      y: Math.round(box.y),
+      button: 'left',
+      clickCount: 1,
+    })
+    await sleep(4)
+  }
+  return true
+}
+
+/* ---------- 读状态 ---------- */
+
+const snapshot = () =>
+  evaluate(`(() => {
+    const g = window.__game.getState();
+    const st = (window.__script || [])[g.cursor] || {};
+    const logs = g.logs || {};
+    return {
+      cursor: g.cursor,
+      scene: g.scene,
+      thread: g.thread,
+      step: st.t,
+      event: st.event || null,
+      zone: st.zone || null,
+      key: st.key || null,
+      app: st.app || null,
+      tab: st.tab || null,
+      hint: st.hint || null,
+      waiting: g.waiting || null,
+      installing: !!g.installing,
+      pushing: g.pushing || null,
+      choice: g.choice
+        ? g.choice.options.map((o) => ({ label: o.label, bad: !!o.badEnd, goto: o.goto || null }))
+        : null,
+      flags: g.flags || {},
+      counts: Object.fromEntries(Object.entries(logs).map(([k, v]) => [k, v.length])),
+      texts: Object.fromEntries(Object.entries(logs).map(([k, v]) => [k, v.map((l) => l.text).join('\\n')])),
+    };
+  })()`)
+
+const ui = () =>
+  evaluate(`(() => {
+    const has = (s) => {
+      const el = document.querySelector(s);
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 2 && r.height > 2;
+    };
+    return {
+      cine: has('.cine'),
+      end: has('.end'),
+      badEnd: has('.end--bad'),
+      bubble: has('.link-msg') ? false : has('.map') && !!document.querySelector('.bub'),
+      map: has('.map__canvas'),
+      phone: has('.phone'),
+      home: has('.home'),
+      app: has('.appwin'),
+      tabs: has('.link__tabs'),
+      choices: document.querySelectorAll('.link-choice__btn').length,
+      subStart: has('.subcard__btn'),
+      cont: has('.link-continue'),
+      file: has('.filecard'),
+      threads: document.querySelectorAll('.link-thread').length,
+      oaForm: has('.oa__title'),
+      oaItems: document.querySelectorAll('.link-oa__item').length,
+      selBtns: document.querySelectorAll('.oa__selbtn').length,
+      submit: has('.oa__submit'),
+      store: has('.store'),
+      again: has('.yl__again'),
+      endTitle: document.querySelector('.end__title')?.textContent ?? '',
+    };
+  })()`)
+
+/* ---------- 手机操作 ---------- */
+
+const TABS = { chat: 0, task: 1, notice: 2, oa: 3, me: 4 }
+
+const TAB_LABEL = { chat: '通讯', task: '任务', notice: '通知', oa: 'OA', me: '我的' }
+
+async function openTab(name) {
+  const label = TAB_LABEL[name]
+  if (!label) return false
+  const on = await evaluate(
+    `([...document.querySelectorAll('.link-tab')].find((t) => t.classList.contains('is-on'))?.textContent ?? '').includes(${JSON.stringify(label)})`,
+  )
+  if (on) return false
+  const ok = await clickText('.link-tab', label)
+  await sleep(350)
+  return ok
+}
+
+async function openLinkApp() {
+  if (await evaluate(`!!document.querySelector('.link__tabs')`)) return
+  // 别的应用开着：先关掉
+  if (await evaluate(`!!document.querySelector('.appwin')`)) {
+    await clickSel('.appwin__back')
+    await sleep(400)
+  }
+  if (await evaluate(`!!document.querySelector('.home')`)) {
+    await clickText('.app', 'SCP-Link')
+    await sleep(700)
+  }
+}
+
+async function openThread(name) {
+  await openLinkApp()
+  await openTab('chat')
+  await sleep(260)
+  const already = await evaluate(
+    `(document.querySelector('.link-chat__who')?.textContent ?? '').includes(${JSON.stringify(name)})`,
+  )
+  if (already) return false
+  // 已经在别的会话里：先退回列表
+  if (await evaluate(`!!document.querySelector('.link-chat__who')`)) {
+    await clickSel('.link-chat__back')
+    await sleep(360)
+  }
+  const ok = await clickText('.link-thread', name)
+  await sleep(600)
+  return ok
+}
+
+async function addContact(name) {
+  const key = name === 'D-8832' ? 'd8832' : 'd9104'
+  if (await evaluate(`window.__game.getState().flags['ch02.added.${key}'] === true`)) return false
+  await openLinkApp()
+  await openTab('chat')
+  if (await evaluate(`!!document.querySelector('.link-chat__who')`)) {
+    await clickSel('.link-chat__back')
+    await sleep(300)
+  }
+  const typed = await evaluate(`(() => {
+    const el = document.querySelector('.link-search__input');
+    if (!el) return false;
+    const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    set.call(el, ${JSON.stringify(name)});
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`)
+  if (!typed) return false
+  await sleep(400)
+  await clickText('.link-hit__btn', '加入通讯')
+  await sleep(500)
+  return true
+}
+
+async function interrogate(who, key) {
+  const done = await evaluate(`window.__game.getState().flags['ch02.done.${key}'] === true`)
+  if (done) return true
+  await openThread(who)
+  if (await evaluate(`!!document.querySelector('.subcard__btn')`)) {
+    await clickSel('.subcard__btn')
+    await sleep(1200)
+  }
+  for (let i = 0; i < 60; i++) {
+    if (await evaluate(`window.__game.getState().flags['ch02.done.${key}'] === true`)) break
+    const inThread = await evaluate(`!!document.querySelector('.link-chat__who')`)
+    if (!inThread) break
+    if ((await evaluate(`document.querySelectorAll('.link-choice__btn').length`)) > 0) {
+      await clickSel('.link-choice__btn')
+      await sleep(900)
+    } else {
+      await sleep(700)
+    }
+  }
+  if (await evaluate(`!!document.querySelector('.link-chat__head') || !!document.querySelector('.link-chat__back')`)) {
+    await clickSel('.link-chat__back')
+    await sleep(400)
+  }
+  return evaluate(`window.__game.getState().flags['ch02.done.${key}'] === true`)
+}
+
+async function pickSelect(index, match) {
+  await clickSel('.oa__selbtn', index)
+  await sleep(240)
+  const ok = await clickText('.oa__opt', match)
+  await sleep(240)
+  return ok
+}
+
+let oaLogged = false
+async function oaDtest() {
+  if (await evaluate(`window.__game.getState().flags['oa.dtest.submitted'] === true`)) return true
+  await openLinkApp()
+  const switched = await openTab('oa')
+  if (!oaLogged) {
+    oaLogged = true
+    console.log(
+      '  [OA] 切页签 =',
+      switched,
+      '｜linkTab =',
+      await evaluate(`window.__game.getState().linkTab`),
+      '｜入口数 =',
+      await evaluate(`document.querySelectorAll('.link-oa__item').length`),
+    )
+  }
+  const inForm = await evaluate(`!!document.querySelector('.oa__title')`)
+  if (!inForm) {
+    await clickText('.link-oa__item', 'D 级人员测试申请')
+    await sleep(500)
+  }
+  await pickSelect(0, '音浪')
+  await pickSelect(1, '1 小时')
+  await pickSelect(2, '验证模因载体')
+  await clickSel('.oa__submit')
+  await sleep(700)
+  return evaluate(`window.__game.getState().flags['oa.dtest.submitted'] === true`)
+}
+
+async function oaVax() {
+  if (await evaluate(`window.__game.getState().flags['oa.vax.done'] === true`)) return true
+  await openLinkApp()
+  await openTab('oa')
+  if (!(await evaluate(`!!document.querySelector('.oa__title')`))) {
+    await clickText('.link-oa__item', '模因疫苗')
+    await sleep(500)
+  }
+  await clickSel('.oa__submit')
+  for (let i = 0; i < 12; i++) {
+    await sleep(400)
+    const ready = await evaluate(`[...document.querySelectorAll('.oa__submit')].some((b) => b.textContent.includes('完成'))`)
+    if (ready) break
+  }
+  await clickSel('.oa__submit')
+  await sleep(600)
+  return evaluate(`window.__game.getState().flags['oa.vax.done'] === true`)
+}
+
+async function installYinlang() {
+  if (await evaluate(`window.__game.getState().flags['app.yinlang'] === true`)) return true
+  if (await evaluate(`!!document.querySelector('.appwin')`)) {
+    await clickSel('.link__back, .appwin__back')
+    await sleep(400)
+  }
+  await clickText('.app', '应用商店')
+  await sleep(600)
+  await clickSel('.store__btn')
+  for (let i = 0; i < 20; i++) {
+    await sleep(400)
+    if (await evaluate(`window.__game.getState().flags['app.yinlang'] === true`)) break
+  }
+  await clickSel('.appwin__back')
+  await sleep(400)
+  return evaluate(`window.__game.getState().flags['app.yinlang'] === true`)
+}
+
+async function watchAd() {
+  if (await evaluate(`window.__game.getState().flags['ad.done'] === true`)) return true
+  await clickText('.app', '音浪')
+  await sleep(800)
+  for (let i = 0; i < 30; i++) {
+    if (await evaluate(`window.__game.getState().flags['ad.done'] === true`)) break
+    if (await evaluate(`!!document.querySelector('.yl__again')`)) {
+      await clickSel('.yl__again')
+      await sleep(400)
+    } else {
+      await sleep(500)
+    }
+  }
+  return evaluate(`window.__game.getState().flags['ad.done'] === true`)
+}
+
+/* ---------- 地图操作 ---------- */
+
+async function walkZone(zone) {
+  const cell = await evaluate(`(() => {
+    const m = window.__map;
+    if (!m) return null;
+    const r = (m.zones()[${JSON.stringify(zone)}]);
+    if (!r) return null;
+    for (let y = r.y; y < r.y + r.h; y++) {
+      for (let x = r.x; x < r.x + r.w; x++) {
+        const c = m.probeCell(x, y);
+        if (!c.solid && c.path > 0) return { x, y };
+      }
+    }
+    return null;
+  })()`)
+  if (!cell) return false
+  await evaluate(`window.__map.moveTo(${cell.x}, ${cell.y})`)
+  return true
+}
+
+async function bumpWall() {
+  const ph = await evaluate(`(() => { const m = window.__map; if (!m) return null; const p = m.phantom(); return p ? p.rect : null })()`)
+  if (!ph) return false
+  await evaluate(`window.__map.moveTo(${ph.x + Math.floor(ph.w / 2)}, ${ph.y})`)
+  return true
+}
+
+/* ---------- 里程碑 ---------- */
+
+const MILESTONES = [
+  ['装好 SCP-Link', (s) => s.flags['link.installed'] === true],
+  ['大肥鱼装好', (s) => s.flags['pet.installed'] === true],
+  ['撞墙穿过去', (s) => s.flags['wall.north'] === true],
+  ['到达基金会楼层', (s) => (s.texts.sylvia ?? '').includes('又见面了')],
+  ['两段审讯完成', (s) => s.flags['ch02.done'] === true],
+  ['Sylvia 来消息', (s) => (s.texts.sylvia ?? '').includes('有结果了没')],
+  ['定性完成', (s) => (s.texts.sylvia ?? '').includes('给我说说你的推理')],
+  ['OA 驳回送达', (s) => s.flags['oa.rejected'] === true],
+  ['主动汇报', (s) => (s.texts.sylvia ?? '').includes('站点不给批')],
+  ['疫苗完成', (s) => s.flags['oa.vax.done'] === true],
+  ['音浪装好', (s) => s.flags['app.yinlang'] === true],
+  ['广告看完', (s) => s.flags['ad.done'] === true],
+  ['走到结局', (s) => s.scene === 'end'],
+]
+
+function reached(s) {
+  return MILESTONES.filter(([, f]) => f(s)).map(([n]) => n)
+}
+
+/* ---------- 主循环 ---------- */
+
+async function main() {
+  let url
+  for (let i = 0; i < 40 && !url; i++) {
+    try {
+      const list = await fetch(`http://127.0.0.1:${PORT}/json/list`).then((r) => r.json())
+      url = list.find((t) => t.type === 'page')?.webSocketDebuggerUrl
+    } catch {
+      /* 等 */
+    }
+    if (!url) await sleep(250)
+  }
+  ws = new WebSocket(url)
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data)
+    const w = inbox.get(m.id)
+    if (!w) return
+    inbox.delete(m.id)
+    m.error ? w.rej(new Error(m.error.message)) : w.res(m.result)
+  }
+  await new Promise((r) => (ws.onopen = r))
+  await send('Page.enable')
+  await send('Runtime.enable')
+
+  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1' })
+  await sleep(2600)
+
+  const t0 = Date.now()
+  let lastSig = ''
+  let still = 0
+  let lastCursor = -1
+  const log = []
+  let marked = new Set()
+
+  for (let step = 0; step < 900; step++) {
+    const s = await snapshot()
+    const d = await ui()
+    if (!s) {
+      await sleep(400)
+      continue
+    }
+
+    for (const name of reached(s)) {
+      if (!marked.has(name)) {
+        marked.add(name)
+        const at = ((Date.now() - t0) / 1000).toFixed(1)
+        console.log(`  ✓ ${at}s  ${name}`)
+      }
+    }
+
+    if (d.end && !d.badEnd) {
+      await shot('play-end')
+      const miss = MILESTONES.filter(([n]) => !marked.has(n)).map(([n]) => n)
+      console.log(`\n通关，用时 ${((Date.now() - t0) / 1000).toFixed(1)}s，进度 ${s.cursor}`)
+      if (miss.length) {
+        console.log(`未经过的里程碑：${miss.join(' / ')}`)
+        process.exitCode = 1
+      } else {
+        console.log('所有里程碑都经过了')
+      }
+      return
+    }
+    if (d.badEnd) {
+      await shot('play-badend')
+      throw new Error(`走到了坏结局（进度 ${s.cursor}）`)
+    }
+
+    // 进度守卫：状态长时间不变就是卡住了
+    const sig = [
+      s.cursor,
+      s.scene,
+      s.counts.sylvia,
+      s.counts.d8832,
+      s.counts.d9104,
+      Object.keys(s.flags).length,
+      d.choices,
+      s.waiting?.event ?? '',
+    ].join('|')
+    if (sig === lastSig) still += 1
+    else {
+      still = 0
+      lastSig = sig
+    }
+    if (still > 55) {
+      await shot('play-stuck')
+      const view = await evaluate(`(() => ({
+        home: !!document.querySelector('.home'),
+        appwin: !!document.querySelector('.appwin'),
+        term: !!document.querySelector('.term'),
+        pet: !!document.querySelector('.pet-install'),
+        link: !!document.querySelector('.link__tabs'),
+        apps: [...document.querySelectorAll('.app')].map((a) => a.textContent.trim()),
+        title: document.querySelector('.appwin__title')?.textContent ?? '',
+        tabOn: [...document.querySelectorAll('.link-tab')].findIndex((t) => t.classList.contains('is-on')),
+        tabs: [...document.querySelectorAll('.link-tab')].map((t) => {
+          const r = t.getBoundingClientRect();
+          return { t: t.textContent.trim().slice(0, 4), y: Math.round(r.top), h: Math.round(r.height), w: Math.round(r.width) };
+        }),
+        atOA: (() => {
+          const t = [...document.querySelectorAll('.link-tab')][3];
+          if (!t) return 'no-tab';
+          const r = t.getBoundingClientRect();
+          const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return el ? el.tagName + '.' + el.className : 'none';
+        })(),
+        oaItems: [...document.querySelectorAll('.link-oa__item')].map((x) => x.textContent.trim()),
+        linkTab: window.__game?.getState?.().linkTab ?? '?',
+        oaForm: !!document.querySelector('.oa__title'),
+        sels: [...document.querySelectorAll('.oa__selbtn')].map((x) => x.textContent.trim()),
+        submit: document.querySelector('.oa__submit')?.textContent ?? '',
+      }))()`)
+      console.log('现场：', JSON.stringify(view))
+      throw new Error(
+        `卡住了：进度 ${s.cursor}（${s.step}${s.key ? '/' + s.key : ''}）场景 ${s.scene} 等待 ${JSON.stringify(s.waiting)} 选项中 ${d.choices} flag=${JSON.stringify(
+          Object.fromEntries(Object.entries(s.flags).filter(([k]) => k.startsWith('oa.') || k === 'ch02.done')),
+        )}`,
+      )
+    }
+
+    if (s.cursor !== lastCursor) {
+      lastCursor = s.cursor
+      if (VERBOSE) console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] 进度 ${s.cursor} ${s.step ?? ''}`)
+    }
+
+    // 0) 安装动画挡着屏幕：等它演完，别在底下乱点
+    if (await evaluate(`!!document.querySelector('.term') || !!document.querySelector('.pet-install')`)) {
+      await sleep(700)
+      continue
+    }
+
+    // 1) 任何「继续」类按钮
+    if (d.cont) {
+      await clickSel('.link-continue')
+      await sleep(400)
+      continue
+    }
+
+    // 2) 选项（避开坏结局）
+    if (d.choices > 0) {
+      const opts = s.choice ?? []
+      // 走主线：优先选不跳转的（带 goto 的分支是坏结局或岔路）
+      let pick = opts.findIndex((o) => !o.bad && !o.goto)
+      if (pick < 0) pick = opts.findIndex((o) => !o.bad)
+      if (pick < 0) pick = 0
+      await clickSel('.link-choice__btn', pick)
+      await sleep(500)
+      continue
+    }
+
+    // 2.5) 聊天里的文件卡片（安装包）——只有此刻剧本在等它被点才点
+    if (d.file && s.step === 'file') {
+      await clickSel('.filecard')
+      await sleep(600)
+      continue
+    }
+
+    // 3) 审讯开场卡
+    if (d.subStart) {
+      await clickSel('.subcard__btn')
+      await sleep(900)
+      continue
+    }
+
+    // 4) 过场字幕
+    if (d.cine) {
+      await clickSel('.cine')
+      await sleep(500)
+      continue
+    }
+
+    // 5) 地图
+    if (s.scene === 'map') {
+      if (s.waiting?.event === 'arrive' && s.waiting.zone) {
+        await walkZone(s.waiting.zone)
+        await sleep(500)
+        continue
+      }
+      if (s.waiting?.event === 'bump') {
+        await bumpWall()
+        await sleep(500)
+        continue
+      }
+      if (d.bubble) {
+        await clickSel('.map__canvas')
+        await sleep(400)
+        continue
+      }
+      // 没有等待也没有气泡：可能是还没走到目标，先点一下墙/地面
+      await clickSel('.map__canvas')
+      await sleep(400)
+      continue
+    }
+
+    // 6) 手机：等标记的几种情况
+    if (s.scene === 'phone') {
+      // 剧本要求打开某个应用（或停在桌面等玩家去点）
+      if (s.step === 'phone') {
+        const inApp = await evaluate(`!!document.querySelector('.appwin')`)
+        // 剧本只说「点开某个应用」：该应用没开着就点图标；开着就继续用（邮件还要点开信件、下载）
+        if (!s.app && !s.tab && !s.thread) {
+          const fromHint = s.hint ? (s.hint.match(/「(.+?)」/) ?? [])[1] : null
+          const want = fromHint || 'SCP-Link'
+          const cur = await evaluate(`(() => {
+            if (document.querySelector('.link__tabs')) return 'SCP-Link'
+            if (document.querySelector('.mailapp')) return '邮件'
+            if (document.querySelector('.store')) return '应用商店'
+            if (document.querySelector('.yl')) return '音浪'
+            return ''
+          })()`)
+          if (inApp && cur && !want.includes(cur)) {
+            await clickSel('.appwin__back')
+            await sleep(400)
+            continue
+          }
+          if (!inApp) {
+            await clickText('.app', want)
+            await sleep(800)
+            continue
+          }
+          // 应用已经对了：往下走，处理信件、下载这些
+        }
+        if (!inApp) {
+          // 提示里写了「点某应用」，就点那个
+          const fromHint = s.hint ? (s.hint.match(/「(.+?)」/) ?? [])[1] : null
+          const name =
+            s.app === 'wechat'
+              ? '微信'
+              : s.app === 'store'
+                ? '应用商店'
+                : fromHint || 'SCP-Link'
+          await clickText('.app', name)
+          await sleep(800)
+          continue
+        }
+        // 页签和会话一起处理，不能只切页签就进入下一轮（会一直停在页签上）
+        let acted = false
+        if (s.tab) acted = (await openTab(s.tab)) || acted
+        if (s.thread) acted = (await openThread(s.thread === 'sylvia' ? 'Sylvia' : s.thread)) || acted
+        if (acted) {
+          await sleep(600)
+          continue
+        }
+        // 已经在该在的地方了，往下走：应用里可能还有邮件、下载等操作
+
+      }
+
+      if (s.step === 'waitFlag') {
+        if (s.key === 'ch02.done') {
+          await addContact('D-8832')
+          await addContact('D-9104')
+          await interrogate('D-8832', 'd8832')
+          await interrogate('D-9104', 'd9104')
+          continue
+        }
+        if (s.key === 'oa.dtest.submitted') {
+          await oaDtest()
+          continue
+        }
+        if (s.key === 'notice.read') {
+          await openThread('系统通知')
+          await sleep(700)
+          continue
+        }
+        if (s.key === 'oa.vax.done') {
+          await oaVax()
+          continue
+        }
+        if (s.key === 'app.yinlang') {
+          await installYinlang()
+          continue
+        }
+        if (s.key === 'ad.done') {
+          await watchAd()
+          continue
+        }
+      }
+
+      // 选项在别的会话里：打开它（会话名以 store 里的当前会话为准）
+      if (s.step === 'choice' && d.choices === 0) {
+        if (s.thread) {
+          const name = s.thread === 'sylvia' ? 'Sylvia' : s.thread
+          const opened = await openThread(name)
+          await sleep(opened ? 600 : 400)
+          continue
+        }
+        await openLinkApp()
+        await sleep(500)
+        continue
+      }
+
+      // 应用里的常规操作：收件箱 → 邮件 → 下载
+      if (await evaluate(`document.querySelectorAll('.mailitem').length > 0 && !document.querySelector('.maildetail')`)) {
+        await clickSel('.mailitem')
+        await sleep(500)
+        continue
+      }
+      if (await evaluate(`!!document.querySelector('.attach__btn')`)) {
+        await clickSel('.attach__btn')
+        await sleep(600)
+        continue
+      }
+      if (await evaluate(`!!document.querySelector('.store__btn')`)) {
+        await clickSel('.store__btn')
+        await sleep(600)
+        continue
+      }
+
+      // 普通对话 / 投递 / 安装动画：等着
+      await sleep(500)
+      continue
+    }
+
+    await sleep(400)
+  }
+  throw new Error('超过最大步数仍未通关')
+}
+
+main()
+  .catch(async (e) => {
+    console.error('失败：', e.message)
+    try {
+      const s = await snapshot()
+      console.error('最后状态：', JSON.stringify({ cursor: s?.cursor, step: s?.step, scene: s?.scene, waiting: s?.waiting, flags: s?.flags && Object.keys(s.flags).length }))
+    } catch {
+      /* ignore */
+    }
+    process.exitCode = 1
+  })
+  .finally(async () => {
+    await sleep(200)
+    ws?.close()
+    browser.kill()
+  })

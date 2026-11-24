@@ -180,6 +180,14 @@ export function PhoneScene() {
     if (phoneApp) setOpenId(phoneApp)
   }, [phoneApp, activeThread])
 
+  // 剧本停在「桌面」这一步（没有指定应用）：把当前应用收起来，
+  // 否则玩家明明在应用里，剧本却要他「点开应用」，两边对不上就卡住了
+  useEffect(() => {
+    const st = SCRIPT[cursorNow]
+    if (!st || st.t !== 'phone') return
+    if (!st.app && !st.tab && !st.thread) setOpenId((id) => (id === null ? id : null))
+  }, [cursorNow])
+
   // 点了通知条：不管当前在哪个应用，先把 SCP-Link 打开
   useEffect(() => {
     if (openReq) setOpenId('link')
@@ -386,7 +394,16 @@ export function PhoneScene() {
 
       {phase === 'terminal' ? <InstallSequence onDone={() => setPhase('wipe')} /> : null}
 
-      {installing ? <InstallPet onDone={() => useGame.getState().finishInstall()} /> : null}
+      {/* 装完退回桌面：下一步剧本是「点开 SCP-Link 看任务」，
+          应用还开着的话玩家没有图标可点，就卡在这儿了 */}
+      {installing ? (
+        <InstallPet
+          onDone={() => {
+            setOpenId(null)
+            useGame.getState().finishInstall()
+          }}
+        />
+      ) : null}
     </div>
   )
 }
