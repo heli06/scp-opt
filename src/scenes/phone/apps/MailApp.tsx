@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { INBOX, type Mail } from '../../../data/mails'
 
 interface MailAppProps {
   onBack: () => void
+  /** 附件下载完成，进入安装流程 */
   onDownload: () => void
-  /** 正文正在被擦除（安装完成后的过渡） */
+  /** 正文正在被擦除 */
   wiping: boolean
-  /** 已销毁，之后再次打开只看到系统提示 */
+  /** 已销毁，再次打开只剩空壳 */
   destroyed: boolean
 }
 
@@ -17,6 +18,7 @@ export function MailApp({ onBack, onDownload, wiping, destroyed }: MailAppProps)
     return id && INBOX.some((m) => m.id === id) ? id : null
   })
   const open = openId ? INBOX.find((m) => m.id === openId) : undefined
+  const unread = INBOX.filter((m) => m.unread).length
 
   return (
     <div className="mailapp">
@@ -28,25 +30,15 @@ export function MailApp({ onBack, onDownload, wiping, destroyed }: MailAppProps)
         </button>
         <span className="appwin__title">{open ? '邮件' : '收件箱'}</span>
         <span className="appwin__spacer" />
-        {!open ? <span className="mailapp__count">{INBOX.filter((m) => m.unread).length} 封未读</span> : null}
+        {!open && unread > 0 ? <span className="mailapp__count">{unread} 封未读</span> : null}
       </div>
 
       {open ? (
-        <MailDetail
-          mail={open}
-          wiping={wiping}
-          destroyed={destroyed}
-          onDownload={onDownload}
-        />
+        <MailDetail mail={open} wiping={wiping} destroyed={destroyed} onDownload={onDownload} />
       ) : (
         <div className="mailapp__list">
           {INBOX.map((mail) => (
-            <button
-              key={mail.id}
-              className="mailitem"
-              type="button"
-              onClick={() => setOpenId(mail.id)}
-            >
+            <button key={mail.id} className="mailitem" type="button" onClick={() => setOpenId(mail.id)}>
               <span className={mail.unread ? 'mailitem__dot is-on' : 'mailitem__dot'} />
               <span className="mailitem__main">
                 <span className="mailitem__row">
@@ -76,14 +68,30 @@ function MailDetail({
   onDownload: () => void
 }) {
   const gone = destroyed || wiping
+  const [progress, setProgress] = useState<number | null>(null)
 
-  // 擦除动画只是视觉，真正的移除由计时器保证，避免动画被禁用时残留
+  // 擦除动画只是视觉，真正的移除由计时器保证
   const [cleared, setCleared] = useState(false)
   useEffect(() => {
     if (!wiping) return
     const t = window.setTimeout(() => setCleared(true), 950)
     return () => window.clearTimeout(t)
   }, [wiping])
+
+  // 下载进度：走到 100% 后只触发一次安装，重渲染不再重复触发
+  const fired = useRef(false)
+  useEffect(() => {
+    if (progress === null || fired.current) return
+    if (progress >= 100) {
+      fired.current = true
+      onDownload()
+      return
+    }
+    const t = window.setTimeout(() => {
+      setProgress((p) => Math.min(100, (p ?? 0) + 3 + Math.random() * 8))
+    }, 80)
+    return () => window.clearTimeout(t)
+  }, [progress, onDownload])
 
   return (
     <div className="maildetail">
@@ -126,20 +134,25 @@ function MailDetail({
                 </span>
                 <span className="attach__meta">
                   <span className="attach__name">{mail.attachments[0].name}</span>
-                  <span className="attach__size">{mail.attachments[0].size}</span>
+                  <span className="attach__size">
+                    {progress === null ? mail.attachments[0].size : '正在下载'}
+                  </span>
                 </span>
-                <button className="attach__btn" type="button" onClick={onDownload}>
-                  下载
-                </button>
+                {progress === null ? (
+                  <button className="attach__btn" type="button" onClick={() => setProgress(0)}>
+                    下载
+                  </button>
+                ) : (
+                  <span className="attach__pct">{Math.round(progress)}%</span>
+                )}
+                {progress !== null ? (
+                  <span className="attach__fill" style={{ width: `${progress}%` }} />
+                ) : null}
               </div>
             ) : null}
           </>
         ) : null}
       </div>
-
-      {destroyed || cleared ? (
-        <p className="maildetail__sys">该邮件已被发件人远程销毁。</p>
-      ) : null}
     </div>
   )
 }

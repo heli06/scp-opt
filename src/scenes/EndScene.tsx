@@ -2,6 +2,7 @@ import { useGame } from '../core/store'
 
 export function EndScene() {
   const ending = useGame((s) => s.ending)
+  const restart = useGame((s) => s.restart)
 
   return (
     <div className="end">
@@ -11,6 +12,9 @@ export function EndScene() {
           <p key={i}>{line}</p>
         ))}
       </div>
+      <button className="end__btn" type="button" onClick={restart}>
+        重新开始
+      </button>
     </div>
   )
 }

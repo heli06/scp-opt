@@ -1,21 +1,23 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
 import { useGame } from '../../core/store'
 import {
-  CalendarIcon,
+  AnimeIcon,
   CameraIcon,
   ChatIcon,
-  FileIcon,
+  FoodIcon,
+  GachaIcon,
   GearIcon,
   GlobeIcon,
   LinkIcon,
   MailIcon,
+  MapIcon,
   PhoneIcon,
   PhotoIcon,
-  PlayIcon,
-  WaveIcon,
 } from './icons'
 import { MailApp } from './apps/MailApp'
+import { SCPLinkApp } from './apps/SCPLinkApp'
 import { InstallSequence } from './InstallSequence'
+import wallpaper from '../../assets/wallpaper/bg.jpg'
 
 interface AppDef {
   id: string
@@ -30,7 +32,7 @@ const MAIL_APP: AppDef = {
   id: 'mail',
   label: '邮件',
   Icon: MailIcon,
-  tint: 'linear-gradient(160deg,#3a83a6,#16323f)',
+  tint: 'linear-gradient(160deg,#5aa9e6,#1d4e6e)',
 }
 
 const LINK_APP: AppDef = {
@@ -43,19 +45,46 @@ const LINK_APP: AppDef = {
 
 const GRID_BASE: AppDef[] = [
   MAIL_APP,
-  { id: 'chat', label: '微信', Icon: ChatIcon, tint: 'linear-gradient(160deg,#2fa06a,#0d4a30)' },
-  { id: 'yinlang', label: '音浪', Icon: WaveIcon, tint: 'linear-gradient(160deg,#a83a7c,#33102b)' },
-  { id: 'calendar', label: '日历', Icon: CalendarIcon, tint: 'linear-gradient(160deg,#38424f,#151a20)' },
-  { id: 'files', label: '文件', Icon: FileIcon, tint: 'linear-gradient(160deg,#4a4638,#1d1b15)' },
-  { id: 'phone', label: '电话', Icon: PhoneIcon, tint: 'linear-gradient(160deg,#3d4a52,#151b1f)' },
-  { id: 'camera', label: '相机', Icon: CameraIcon, tint: 'linear-gradient(160deg,#414852,#161a1f)' },
+  { id: 'anime', label: '追番', Icon: AnimeIcon, tint: 'linear-gradient(160deg,#f0709c,#7a1f42)', badge: 3 },
+  { id: 'gacha', label: '原神', Icon: GachaIcon, tint: 'linear-gradient(160deg,#f0b64a,#6b4410)' },
+  { id: 'food', label: '外卖', Icon: FoodIcon, tint: 'linear-gradient(160deg,#f2c14e,#8a5c10)' },
+  { id: 'photo', label: '相册', Icon: PhotoIcon, tint: 'linear-gradient(160deg,#8794f0,#2a3170)' },
+  { id: 'map', label: '地图', Icon: MapIcon, tint: 'linear-gradient(160deg,#5fc98a,#1b5c3a)' },
+  { id: 'chat', label: '微信', Icon: ChatIcon, tint: 'linear-gradient(160deg,#3fc27a,#0d4a30)', badge: 12 },
 ]
 
 const DOCK_APPS: AppDef[] = [
-  { id: 'douyin', label: '抖音', Icon: PlayIcon, tint: 'linear-gradient(160deg,#2b313c,#101319)' },
-  { id: 'photo', label: '相册', Icon: PhotoIcon, tint: 'linear-gradient(160deg,#4b5c70,#1a222c)' },
-  { id: 'browser', label: '浏览器', Icon: GlobeIcon, tint: 'linear-gradient(160deg,#32719f,#122430)' },
-  { id: 'settings', label: '设置', Icon: GearIcon, tint: 'linear-gradient(160deg,#3b424a,#14171b)' },
+  { id: 'call', label: '电话', Icon: PhoneIcon, tint: 'linear-gradient(160deg,#5fd0a0,#14523a)' },
+  { id: 'browser', label: '浏览器', Icon: GlobeIcon, tint: 'linear-gradient(160deg,#5aa9e6,#123246)' },
+  { id: 'camera', label: '相机', Icon: CameraIcon, tint: 'linear-gradient(160deg,#9aa6b8,#252b34)' },
+  { id: 'settings', label: '设置', Icon: GearIcon, tint: 'linear-gradient(160deg,#8a93a0,#1b1f25)' },
+]
+
+interface Notice {
+  id: string
+  app: string
+  title: string
+  body: string
+  tint: string
+  mail?: boolean
+}
+
+const NOTICES: Notice[] = [
+  {
+    id: 'game',
+    app: '原神',
+    title: '体力已回满',
+    body: '当前体力：160/160',
+    tint: 'linear-gradient(160deg,#f0b64a,#6b4410)',
+  },
+  {
+    id: 'mail',
+    app: '邮件',
+    title: '人员调令 — 李原 / 杭州分站报到',
+    body: '▓▒░ 0x7F3A ░▒▓',
+    tint: 'linear-gradient(160deg,#5aa9e6,#1d4e6e)',
+    mail: true,
+  },
 ]
 
 type Phase = 'idle' | 'terminal' | 'wipe' | 'closing'
@@ -103,21 +132,22 @@ export function PhoneScene() {
     const p = new URLSearchParams(window.location.search).get('phase')
     return p === 'terminal' || p === 'wipe' ? (p as Phase) : 'idle'
   })
-  const [notice, setNotice] = useState(false)
+  const [noticeIdx, setNoticeIdx] = useState(-1)
   const installedAtMount = useRef(installed)
 
-  // 首次进入桌面：邮件通知从顶部滑入
+  // 通知排队：先一条无关的推送，再滑入报到邮件
   useEffect(() => {
     if (installed || flags['mail.opened'] === true) return
-    const show = window.setTimeout(() => setNotice(true), 900)
-    const hide = window.setTimeout(() => setNotice(false), 6400)
+    const a = window.setTimeout(() => setNoticeIdx(0), 900)
+    const b = window.setTimeout(() => setNoticeIdx(1), 4400)
+    const c = window.setTimeout(() => setNoticeIdx(-1), 13000)
     return () => {
-      window.clearTimeout(show)
-      window.clearTimeout(hide)
+      window.clearTimeout(a)
+      window.clearTimeout(b)
+      window.clearTimeout(c)
     }
   }, [installed, flags])
 
-  // 安装后续：擦除正文 → 上滑关窗 → 写入状态并推进剧情
   useEffect(() => {
     if (phase === 'wipe') {
       const t = window.setTimeout(() => setPhase('closing'), 2100)
@@ -136,11 +166,14 @@ export function PhoneScene() {
     return undefined
   }, [phase, advance, setFlag])
 
+  const handleDownload = useCallback(() => setPhase('terminal'), [])
+
   const grid = installed ? [...GRID_BASE, LINK_APP] : GRID_BASE
   const openApp = openId ? [...GRID_BASE, LINK_APP, ...DOCK_APPS].find((a) => a.id === openId) : undefined
+  const notice = noticeIdx >= 0 ? NOTICES[noticeIdx] : undefined
 
   const openMail = () => {
-    setNotice(false)
+    setNoticeIdx(-1)
     setOpenId('mail')
     if (flags['mail.opened'] !== true) setFlag('mail.opened', true)
   }
@@ -155,7 +188,8 @@ export function PhoneScene() {
 
   return (
     <div className="phone">
-      <div className="phone__wall" />
+      <div className="phone__wall" style={{ backgroundImage: `url(${wallpaper})` }} />
+      <div className="phone__scrim" />
       <div className="phone__vignette" />
 
       <div className="statusbar">
@@ -193,13 +227,20 @@ export function PhoneScene() {
       </div>
 
       {notice ? (
-        <button className="notice" type="button" onClick={openMail}>
-          <span className="notice__icon">
-            <MailIcon />
+        <button
+          key={notice.id}
+          className={notice.mail ? 'notice is-mail' : 'notice'}
+          type="button"
+          onClick={notice.mail ? openMail : () => setNoticeIdx(-1)}
+        >
+          <span className="notice__icon" style={{ backgroundImage: notice.tint }}>
+            {notice.app}
           </span>
           <span className="notice__text">
-            <span className="notice__from">邮件 · ▓▒░ 0x7F3A ░▒▓</span>
-            <span className="notice__subject">人员调令 — 李原 / 杭州分站报到</span>
+            <span className="notice__from">
+              {notice.app} · {notice.body}
+            </span>
+            <span className="notice__subject">{notice.title}</span>
           </span>
         </button>
       ) : null}
@@ -217,10 +258,12 @@ export function PhoneScene() {
           {openApp.id === 'mail' ? (
             <MailApp
               onBack={() => setOpenId(null)}
-              onDownload={() => setPhase('terminal')}
+              onDownload={handleDownload}
               wiping={phase === 'wipe' || phase === 'closing'}
               destroyed={destroyed}
             />
+          ) : openApp.id === 'link' ? (
+            <SCPLinkApp onBack={() => setOpenId(null)} />
           ) : (
             <>
               <div className="appwin__bar">

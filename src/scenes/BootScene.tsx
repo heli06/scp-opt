@@ -11,7 +11,7 @@ export function BootScene() {
           {[0, 120, 240].map((deg) => (
             <path
               key={deg}
-              d="M50 8 L60 36 L40 36 Z"
+              d="M50 6 L58 30 L42 30 Z"
               fill="currentColor"
               transform={`rotate(${deg} 50 50)`}
             />

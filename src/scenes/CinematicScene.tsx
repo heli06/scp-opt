@@ -1,11 +1,69 @@
 import { useEffect, useState } from 'react'
 import { useGame } from '../core/store'
 
+/** 每行字幕之间的间隔 */
+const LINE_INTERVAL = 1500
+
 export function CinematicScene() {
   const cinematic = useGame((s) => s.cinematic)
   const advance = useGame((s) => s.advance)
 
-  const text = cinematic?.text ?? ''
+  if (!cinematic) return null
+
+  if ((cinematic.style ?? 'subtitle') === 'type') {
+    return <TypeCinematic text={cinematic.lines.join('\n')} sub={cinematic.sub} onNext={advance} />
+  }
+  return <SubtitleCinematic lines={cinematic.lines} onNext={advance} />
+}
+
+/** 片头字幕：从上方起逐行自动出现，全部出完后点一下继续 */
+function SubtitleCinematic({ lines, onNext }: { lines: string[]; onNext: () => void }) {
+  const key = lines.join('\u0001')
+  const total = lines.length
+  const [shown, setShown] = useState(1)
+
+  useEffect(() => {
+    setShown(1)
+    if (total <= 1) return
+    const id = window.setInterval(() => {
+      setShown((n) => {
+        if (n >= total) {
+          window.clearInterval(id)
+          return n
+        }
+        return n + 1
+      })
+    }, LINE_INTERVAL)
+    return () => window.clearInterval(id)
+  }, [key, total])
+
+  const complete = shown >= total
+
+  const tap = () => {
+    if (!complete) {
+      setShown(total)
+      return
+    }
+    onNext()
+  }
+
+  return (
+    <div className="cine cine--sub" onClick={tap}>
+      <div className="cine__lines">
+        {lines.slice(0, shown).map((line, i) => (
+          <p key={i} className="cine__subline">
+            {line}
+          </p>
+        ))}
+      </div>
+      <div className="cine__foot">
+        <span className={complete ? 'cine__hint is-on' : 'cine__hint'}>点击继续</span>
+      </div>
+    </div>
+  )
+}
+
+function TypeCinematic({ text, sub, onNext }: { text: string; sub?: string; onNext: () => void }) {
   const [shown, setShown] = useState(0)
 
   useEffect(() => {
@@ -30,7 +88,7 @@ export function CinematicScene() {
       setShown(text.length)
       return
     }
-    advance()
+    onNext()
   }
 
   return (
@@ -44,7 +102,7 @@ export function CinematicScene() {
           {text.slice(0, shown)}
           <span className="cine__caret" />
         </p>
-        {done && cinematic?.sub ? <p className="cine__sub">{cinematic.sub}</p> : null}
+        {done && sub ? <p className="cine__sub">{sub}</p> : null}
       </div>
 
       <div className="cine__foot">

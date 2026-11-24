@@ -93,3 +93,10 @@ export function schedulePersist(data: SaveData): void {
   if (timer) clearTimeout(timer)
   timer = setTimeout(() => void flush(), 400)
 }
+
+/** 立即写入（重置进度时用，避免被后续合并覆盖）。 */
+export async function persistNow(data: SaveData): Promise<void> {
+  pending = JSON.stringify(data)
+  if (timer) clearTimeout(timer)
+  await flush()
+}

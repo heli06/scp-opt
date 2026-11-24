@@ -3,13 +3,13 @@
   "steps": [
     {
       "t": "cinematic",
-      "text": "你按照地址前往 SCP 基金会杭州分站。",
-      "sub": "杭州市西湖区 栖霞岭路 117 号"
-    },
-    {
-      "t": "cinematic",
-      "text": "出发前，你先看了眼手机。",
-      "sub": "有一封邮件，发件人是一串乱码。"
+      "style": "subtitle",
+      "lines": [
+        "你是李原，曾是一名私家侦探。",
+        "之前一场无法用常理解释的意外，将你推入了一个隐秘的世界——SCP基金会，一个专门处理超自然异常的秘密组织。",
+        "今天，你将以新成员的身份，前往SCP基金会·杭州分站报到。",
+        "和你的旧生活告别吧。祝你好运。"
+      ]
     },
     {
       "t": "phone",
@@ -17,13 +17,121 @@
     },
     {
       "t": "cinematic",
-      "text": "安装完成。你按照地址前往 SCP 基金会……",
-      "sub": "栖霞岭路 117 号，一条看上去很普通的小巷。"
+      "style": "subtitle",
+      "text": "你按照地址前往SCP基金会……"
+    },
+    {
+      "t": "map",
+      "scene": "alley",
+      "spawn": "entry"
+    },
+    {
+      "t": "bubble",
+      "comm": false,
+      "text": "怎么是个小巷子？我没来错地方吧。"
+    },
+    {
+      "t": "bubble",
+      "comm": true,
+      "text": "你没走错。接下来听我指引。"
+    },
+    {
+      "t": "bubble",
+      "comm": false,
+      "text": "声音好熟悉？是兔兔吗？"
+    },
+    {
+      "t": "bubble",
+      "comm": true,
+      "text": "工作的时候称职务，叫我组长。"
+    },
+    {
+      "t": "bubble",
+      "comm": true,
+      "text": "往南走到第二个路口。"
+    },
+    {
+      "t": "wait",
+      "event": "arrive",
+      "zone": "z_south_2"
+    },
+    {
+      "t": "bubble",
+      "comm": true,
+      "text": "再往西走到底。"
+    },
+    {
+      "t": "wait",
+      "event": "arrive",
+      "zone": "z_west_end"
+    },
+    {
+      "t": "bubble",
+      "comm": true,
+      "text": "再往北走到底。"
+    },
+    {
+      "t": "wait",
+      "event": "arrive",
+      "zone": "z_north_wall"
+    },
+    {
+      "t": "bubble",
+      "comm": false,
+      "text": "可北边是墙啊？"
+    },
+    {
+      "t": "bubble",
+      "comm": true,
+      "text": "那就撞一下墙。"
+    },
+    {
+      "t": "wait",
+      "event": "bump"
+    },
+    {
+      "t": "openWall",
+      "wall": "north"
+    },
+    {
+      "t": "setFlag",
+      "key": "map.shifted",
+      "value": true
+    },
+    {
+      "t": "bubble",
+      "comm": false,
+      "text": "？！我竟然过来了？！"
+    },
+    {
+      "t": "bubble",
+      "comm": true,
+      "text": "往北走到第一个路口，再往东走到底。"
+    },
+    {
+      "t": "wait",
+      "event": "arrive",
+      "zone": "z_building"
+    },
+    {
+      "t": "setFlag",
+      "key": "building.shown",
+      "value": true
+    },
+    {
+      "t": "bubble",
+      "narr": true,
+      "text": "一栋大楼突然出现在眼前。"
+    },
+    {
+      "t": "bubble",
+      "comm": true,
+      "text": "欢迎来到SCP基金会-杭州分站。"
     },
     {
       "t": "end",
       "title": "第一幕 · 完",
-      "lines": ["下一幕：小巷"]
+      "lines": ["下一幕：报到"]
     }
   ]
 }

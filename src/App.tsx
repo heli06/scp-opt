@@ -6,6 +6,7 @@ import { SAVE_VERSION } from './core/types'
 import { BootScene } from './scenes/BootScene'
 import { CinematicScene } from './scenes/CinematicScene'
 import { PhoneScene } from './scenes/phone/PhoneScene'
+import { MapScene } from './scenes/map/MapScene'
 import { EndScene } from './scenes/EndScene'
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
       {scene === 'boot' && <BootScene />}
       {scene === 'cinematic' && <CinematicScene />}
       {scene === 'phone' && <PhoneScene />}
+      {scene === 'map' && <MapScene />}
       {scene === 'end' && <EndScene />}
     </Stage>
   )

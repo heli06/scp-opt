@@ -3,10 +3,18 @@ export type SceneId = 'boot' | 'cinematic' | 'phone' | 'map' | 'end'
 export type FlagValue = string | number | boolean
 export type Flags = Record<string, FlagValue>
 
-/** 剧情指令。M0 只有三种，后续按需扩展。 */
+export type CinematicStyle = 'subtitle' | 'type'
+
+export type MapEvent = 'arrive' | 'bump'
+
 export type Step =
-  | { t: 'cinematic'; text: string; sub?: string }
+  | { t: 'cinematic'; text?: string; lines?: string[]; sub?: string; style?: CinematicStyle }
   | { t: 'phone'; hint?: string }
+  | { t: 'map'; scene: string; spawn: string }
+  | { t: 'bubble'; text: string; comm?: boolean; narr?: boolean; who?: string }
+  | { t: 'wait'; event: MapEvent; zone?: string }
+  | { t: 'openWall'; wall: string }
+  | { t: 'setFlag'; key: string; value: FlagValue }
   | { t: 'end'; title: string; lines?: string[] }
 
 export interface SaveData {

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const CONTENT_DIR = 'src/content'
-const ALLOWED = new Set(['cinematic', 'phone', 'end'])
+const ALLOWED = new Set(['cinematic', 'phone', 'map', 'bubble', 'wait', 'openWall', 'setFlag', 'end'])
 
 let errors = 0
 let files = 0
@@ -47,8 +47,18 @@ for (const file of entries) {
       fail(file, i, `未知指令类型 t=${step.t}`)
       return
     }
-    if (step.t === 'cinematic' && (typeof step.text !== 'string' || !step.text.trim())) {
-      fail(file, i, 'cinematic 缺少 text')
+    if (step.t === 'cinematic') {
+      const hasText = typeof step.text === 'string' && step.text.trim().length > 0
+      const hasLines =
+        Array.isArray(step.lines) &&
+        step.lines.length > 0 &&
+        step.lines.every((l) => typeof l === 'string' && l.trim().length > 0)
+      if (!hasText && !hasLines) {
+        fail(file, i, 'cinematic 需要 text 或非空的 lines')
+      }
+      if (step.style != null && step.style !== 'subtitle' && step.style !== 'type') {
+        fail(file, i, `cinematic 的 style 只能是 subtitle 或 type，收到 ${step.style}`)
+      }
     }
     if (step.t === 'end' && (typeof step.title !== 'string' || !step.title.trim())) {
       fail(file, i, 'end 缺少 title')

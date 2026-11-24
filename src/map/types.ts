@@ -1,0 +1,57 @@
+export interface Rect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export type MapTheme = 'cold' | 'yellow'
+
+export type DecorKind =
+  | 'ac'
+  | 'pipe'
+  | 'box'
+  | 'hydrant'
+  | 'poster'
+  | 'trash'
+  | 'carton'
+  | 'stool'
+  | 'bike'
+  | 'manhole'
+  | 'puddle'
+  | 'crack'
+  | 'wire'
+  | 'laundry'
+  | 'lightpool'
+
+export interface DecorItem {
+  kind: DecorKind
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export interface MapDef {
+  id: string
+  name: string
+  cols: number
+  rows: number
+  /** 格坐标下的实心块，其余为空地 */
+  solid: Rect[]
+  /** 只有碰撞、不渲染的实心块（用来让巷子看起来延伸进黑暗） */
+  invisible?: Rect[]
+  /** 撞一下才能通过的墙 */
+  phantom?: { id: string; rect: Rect }
+  spawn: Record<string, { x: number; y: number }>
+  zones: Record<string, Rect>
+  props: { x: number; y: number; w: number; h: number }[]
+  decor?: DecorItem[]
+  labels: { text: string; x: number; y: number }[]
+  /** 建筑体，剧情触发后才亮起 */
+  landmark?: { rect: Rect; label: string; flag: string }
+  follow: 'both' | 'y'
+  theme?: MapTheme
+}
+
+export const CELL = 48

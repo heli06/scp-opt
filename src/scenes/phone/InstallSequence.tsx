@@ -1,28 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 
 /** 安装序列的完整时长，单位毫秒 */
-const LINE_DELAY = 190
-const LINE_START = 320
+const LINE_DELAY = 480
+const LINE_START = 500
 const LINES = [
   '> 正在建立加密信道 ...',
   '> 校验设备指纹 ... OK',
   '> 正在注入安全许可等级：2级（受限）...',
   '> 正在注入人员编级：C级 ...',
   '> 写入行为监控模块 ... OK',
-  '> 覆写系统字体与状态栏 ... OK',
   '> 注册不可卸载服务 ... OK',
-  '> 清除安装痕迹 ... OK',
 ]
 
 const NOISE = ['0x7f3a  e9 4b 2c  d1 00', 'AUTH  0x2F-C   C级', 'MEM  0x0012ac00', 'SIG  9c:41:7f:03']
 
 const LINES_END = LINE_START + LINES.length * LINE_DELAY
-const LOGO_AT = LINES_END + 620
+const LOGO_AT = LINES_END + 1300
 const LINE1 = 'SCP-Link 安装成功。'
 const LINE2 = '欢迎加入我们，李原。'
-const TYPE_MS = 62
-const LINE1_AT = LOGO_AT + 420
-const LINE2_AT = LINE1_AT + LINE1.length * TYPE_MS + 320
+const TYPE_MS = 50
+const LINE1_AT = LOGO_AT + 350
+const LINE2_AT = LINE1_AT + LINE1.length * TYPE_MS + 300
 const TOTAL = LINE2_AT + LINE2.length * TYPE_MS + 900
 
 export function InstallSequence({ onDone }: { onDone: () => void }) {
@@ -46,7 +44,7 @@ export function InstallSequence({ onDone }: { onDone: () => void }) {
   const showLogo = elapsed >= LOGO_AT
   const typed1 = LINE1.slice(0, Math.max(0, Math.floor((elapsed - LINE1_AT) / TYPE_MS)))
   const typed2 = LINE2.slice(0, Math.max(0, Math.floor((elapsed - LINE2_AT) / TYPE_MS)))
-  const flash = elapsed > LINES_END + 260 && elapsed < LINES_END + 420
+  const flash = elapsed > LINES_END + 340 && elapsed < LINES_END + 620
 
   return (
     <div className={flash ? 'term is-flash' : 'term'}>
@@ -77,7 +75,7 @@ export function InstallSequence({ onDone }: { onDone: () => void }) {
               {[0, 120, 240].map((deg) => (
                 <path
                   key={deg}
-                  d="M50 8 L60 36 L40 36 Z"
+                  d="M50 6 L58 30 L42 30 Z"
                   fill="currentColor"
                   transform={`rotate(${deg} 50 50)`}
                 />

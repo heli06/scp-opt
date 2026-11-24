@@ -1,0 +1,701 @@
+import { useEffect, useRef, useState } from 'react'
+import { useGame } from '../../core/store'
+import { SCRIPT } from '../../core/script'
+import { ALLEY, ALLEY_SHIFTED } from '../../map/alley'
+import { findPath, inRect, isSolid } from '../../map/astar'
+import { CELL, type DecorItem, type MapDef, type Rect } from '../../map/types'
+
+const BASE: Record<string, MapDef> = { alley: ALLEY }
+const SHIFTED: Record<string, MapDef> = { alley: ALLEY_SHIFTED }
+
+const VIEW_W = 750
+const VIEW_H = 1334
+const ZOOM = 1.7
+const SPEED = 250 // px/s
+const BUBBLE_GUARD = 800 // 气泡出现后多久内忽略点击（毫秒）
+
+interface Runtime {
+  mapId: string
+  px: number
+  py: number
+  dir: number
+  path: { x: number; y: number }[]
+  camX: number
+  camY: number
+  shake: number
+  enter: { t: number; fx: number; fy: number; tx: number; ty: number } | null
+  pendingBump: boolean
+  lastZone: string | null
+  ripples: { x: number; y: number; t: number }[]
+}
+
+/** 撞墙时找一个“玩家这一侧”的可达落点，避免穿到墙的另一边去 */
+function findApproach(
+  map: MapDef,
+  from: { x: number; y: number },
+  rect: Rect,
+  open: Set<string>,
+): { x: number; y: number }[] | null {
+  const list: { x: number; y: number; d: number }[] = []
+  for (let y = rect.y - 2; y < rect.y + rect.h + 2; y++) {
+    for (let x = rect.x - 2; x < rect.x + rect.w + 2; x++) {
+      if (isSolid(map, x, y, open)) continue
+      if (inRect(x, y, rect)) continue
+      list.push({ x, y, d: Math.hypot(x + 0.5 - from.x, y + 0.5 - from.y) })
+    }
+  }
+  list.sort((a, b) => a.d - b.d)
+  for (const c of list) {
+    const path = findPath(map, from, c, open)
+    if (path) return path
+  }
+  return null
+}
+
+export function MapScene() {
+  const map = useGame((s) => s.map)
+  const bubble = useGame((s) => s.bubble)
+  const flags = useGame((s) => s.flags)
+
+  const shifted = flags['map.shifted'] === true
+  const def = map ? (shifted ? SHIFTED[map.sceneId] ?? BASE[map.sceneId] : BASE[map.sceneId]) : undefined
+
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const bubbleRef = useRef<HTMLDivElement>(null)
+  const bubbleAt = useRef(0)
+  const rt = useRef<Runtime | null>(null)
+  const wallsRef = useRef<Set<string>>(new Set())
+  const [flash, setFlash] = useState(false)
+
+  useEffect(() => {
+    if (!shifted) return
+    setFlash(true)
+    const t = window.setTimeout(() => setFlash(false), 280)
+    return () => window.clearTimeout(t)
+  }, [shifted])
+
+  useEffect(() => {
+    if (!bubble) return
+    bubbleAt.current = performance.now()
+    // 到时间自动推进，玩家点一下可以提前跳过
+    const ms = Math.min(6500, 2000 + bubble.text.length * 70)
+    const t = window.setTimeout(() => {
+      const st = useGame.getState()
+      if (st.bubble) st.advance()
+    }, ms)
+    return () => window.clearTimeout(t)
+  }, [bubble])
+
+  useEffect(() => {
+    const set = new Set<string>()
+    for (const [k, v] of Object.entries(flags)) {
+      if (k.startsWith('wall.') && v === true) set.add(k.slice(5))
+    }
+    wallsRef.current = set
+  }, [flags])
+
+  useEffect(() => {
+    if (!def || !map) return
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    canvas.width = VIEW_W * dpr
+    canvas.height = VIEW_H * dpr
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+    const mapW = def.cols * CELL
+    const mapH = def.rows * CELL
+    const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+
+    // 只有剧情停在「等待撞墙」这一步，点墙才算数
+    const bumpReady = () => {
+      const step = SCRIPT[useGame.getState().cursor]
+      return step?.t === 'wait' && step.event === 'bump'
+    }
+
+    // 同一个地图 id 的换肤（穿墙后的变体）不重置位置
+    if (!rt.current || rt.current.mapId !== def.id) {
+      const spawn = def.spawn[map.spawn] ?? { x: 1, y: 1 }
+      rt.current = {
+        mapId: def.id,
+        px: (spawn.x + 0.5) * CELL,
+        py: (spawn.y + 0.5) * CELL,
+        dir: 90,
+        path: [],
+        camX: 0,
+        camY: 0,
+        shake: 0,
+        enter: null,
+        pendingBump: false,
+        lastZone: null,
+        ripples: [],
+      }
+    }
+
+    const tryMoveTo = (wx: number, wy: number) => {
+      const s = rt.current!
+      const open = wallsRef.current
+      const from = { x: s.px / CELL, y: s.py / CELL }
+      const cell = { x: Math.floor(wx / CELL), y: Math.floor(wy / CELL) }
+      s.pendingBump = false
+
+      let path: { x: number; y: number }[] | null = null
+
+      if (isSolid(def, cell.x, cell.y, open)) {
+        const ph = def.phantom
+        if (ph && inRect(cell.x, cell.y, ph.rect) && !open.has(ph.id)) {
+          const centerX = (ph.rect.x + ph.rect.w / 2) * CELL
+          const centerY = (ph.rect.y + ph.rect.h / 2) * CELL
+          if (bumpReady() && Math.hypot(centerX - s.px, centerY - s.py) < CELL * 4) {
+            s.pendingBump = true
+            path = findApproach(def, from, ph.rect, open)
+          }
+        }
+        if (!path) {
+          path = findApproach(def, from, { x: cell.x, y: cell.y, w: 1, h: 1 }, open)
+        }
+      } else {
+        path = findPath(def, from, cell, open)
+      }
+
+      if (path && path.length) {
+        s.path = path.slice(1).map((p) => ({ x: p.x, y: p.y }))
+        s.ripples.push({ x: (cell.x + 0.5) * CELL, y: (cell.y + 0.5) * CELL, t: performance.now() })
+      }
+    }
+
+    const onPointer = (e: PointerEvent) => {
+      const s = rt.current
+      if (!s || s.enter) return
+
+      const st = useGame.getState()
+      if (st.bubble) {
+        // 气泡刚弹出的一小段时间内不吃点击，避免走路时误触跳过台词
+        if (performance.now() - bubbleAt.current < BUBBLE_GUARD) return
+        st.advance()
+        return
+      }
+
+      const rect = canvas.getBoundingClientRect()
+      const sx = ((e.clientX - rect.left) / rect.width) * VIEW_W
+      const sy = ((e.clientY - rect.top) / rect.height) * VIEW_H
+      tryMoveTo(sx / ZOOM + s.camX, sy / ZOOM + s.camY)
+    }
+
+    canvas.addEventListener('pointerdown', onPointer)
+
+    let raf = 0
+    let last = performance.now()
+
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const s = rt.current!
+      const st = useGame.getState()
+
+      // 走进墙里：保持原样平移，进入墙体后被墙盖住
+      if (s.enter) {
+        const e = s.enter
+        e.t = Math.min(1, e.t + dt / 0.45)
+        const k = e.t < 0.5 ? 2 * e.t * e.t : 1 - Math.pow(-2 * e.t + 2, 2) / 2
+        s.px = e.fx + (e.tx - e.fx) * k
+        s.py = e.fy + (e.ty - e.fy) * k
+        if (e.t >= 1) {
+          s.enter = null
+          const ph = def.phantom
+          if (bumpReady()) {
+            // 推进剧情：脚本会开墙、切到穿墙后的地图
+            st.advance()
+            if (ph) {
+              const cx = (ph.rect.x + ph.rect.w / 2) * CELL
+              const cy = (ph.rect.y + ph.rect.h / 2) * CELL
+              const dx = cx - e.fx
+              const dy = cy - e.fy
+              if (Math.abs(dx) > Math.abs(dy)) {
+                const dir = Math.sign(dx) || 1
+                s.px = (dir > 0 ? ph.rect.x + ph.rect.w + 0.5 : ph.rect.x - 0.5) * CELL
+                s.py = cy
+              } else {
+                const dir = Math.sign(dy) || 1
+                s.py = (dir > 0 ? ph.rect.y + ph.rect.h + 0.5 : ph.rect.y - 0.5) * CELL
+                s.px = cx
+              }
+            }
+            s.shake = 1
+          }
+        }
+      } else if (s.path.length) {
+        let remain = SPEED * dt
+        while (remain > 0 && s.path.length) {
+          const wp = s.path[0]
+          const tx = (wp.x + 0.5) * CELL
+          const ty = (wp.y + 0.5) * CELL
+          const dx = tx - s.px
+          const dy = ty - s.py
+          const dist = Math.hypot(dx, dy)
+          if (dist < 0.5) {
+            s.path.shift()
+            continue
+          }
+          s.dir = (Math.atan2(dy, dx) * 180) / Math.PI
+          const step = Math.min(dist, remain)
+          s.px += (dx / dist) * step
+          s.py += (dy / dist) * step
+          remain -= step
+          if (step >= dist - 0.01) s.path.shift()
+        }
+      }
+
+      // 区域事件
+      const cx = Math.floor(s.px / CELL)
+      const cy = Math.floor(s.py / CELL)
+      let zone: string | null = null
+      for (const [id, r] of Object.entries(def.zones)) {
+        if (inRect(cx, cy, r)) zone = id
+      }
+      if (zone && zone !== s.lastZone) {
+        s.lastZone = zone
+        if (st.waiting?.event === 'arrive' && (!st.waiting.zone || st.waiting.zone === zone)) {
+          st.notify('arrive', zone)
+        }
+      } else if (!zone) {
+        s.lastZone = null
+      }
+
+      // 撞墙：先走进墙里，完全没入后才穿过去
+      if (s.pendingBump && s.path.length === 0 && !s.enter) {
+        s.pendingBump = false
+        const ph = def.phantom
+        if (ph) {
+          s.enter = {
+            t: 0,
+            fx: s.px,
+            fy: s.py,
+            tx: (ph.rect.x + ph.rect.w / 2) * CELL,
+            ty: (ph.rect.y + ph.rect.h / 2) * CELL,
+          }
+        }
+      }
+
+      // 相机
+      const halfW = VIEW_W / ZOOM / 2
+      const halfH = VIEW_H / ZOOM / 2
+      const targetX = mapW <= halfW * 2 ? (mapW - halfW * 2) / 2 : clamp(s.px - halfW, 0, mapW - halfW * 2)
+      const targetY = mapH <= halfH * 2 ? (mapH - halfH * 2) / 2 : clamp(s.py - halfH, 0, mapH - halfH * 2)
+      const ease = s.enter ? Math.min(1, dt * 18) : Math.min(1, dt * 7)
+      s.camX += (targetX - s.camX) * ease
+      s.camY += (targetY - s.camY) * ease
+      s.shake *= 0.9
+
+      const el = bubbleRef.current
+      if (el) {
+        const bx = (s.px - s.camX) * ZOOM
+        const by = (s.py - s.camY) * ZOOM - 30
+        el.style.transform = `translate(${bx}px, ${by}px) translate(-50%, -100%)`
+      }
+
+      render(ctx, def, s)
+      raf = requestAnimationFrame(frame)
+    }
+
+    raf = requestAnimationFrame(frame)
+
+    // 地图指令本身不产生停留，进场后立刻接上第一条气泡/等待
+    const kick = window.setTimeout(() => {
+      const st2 = useGame.getState()
+      if (!st2.bubble && !st2.waiting) st2.advance()
+    }, 60)
+
+    return () => {
+      window.clearTimeout(kick)
+      cancelAnimationFrame(raf)
+      canvas.removeEventListener('pointerdown', onPointer)
+    }
+  }, [def, map])
+
+  return (
+    <div className="map">
+      <canvas ref={canvasRef} className="map__canvas" />
+      {bubble && bubble.narr ? <div className="map__narr">{bubble.text}</div> : null}
+      {bubble && !bubble.narr ? (
+        <div ref={bubbleRef} className={bubble.comm ? 'bub bub--comm' : 'bub bub--self'}>
+          {bubble.comm ? <span className="bub__who">外部通讯</span> : null}
+          <span className="bub__text">{bubble.text}</span>
+        </div>
+      ) : null}
+      <div className="map__hint">{bubble ? '点击可跳过' : '点击地面移动'}</div>
+      <div className={flash ? 'map__flash is-on' : 'map__flash'} />
+    </div>
+  )
+}
+
+function drawDecor(ctx: CanvasRenderingContext2D, d: DecorItem, warm: boolean) {
+  const x = d.x * CELL
+  const y = d.y * CELL
+  const w = d.w * CELL
+  const h = d.h * CELL
+  const edge = warm ? 'rgba(255,236,180,0.30)' : 'rgba(255,255,255,0.24)'
+  const dim = warm ? 'rgba(255,236,180,0.15)' : 'rgba(255,255,255,0.11)'
+  const fill = warm ? '#201b10' : '#0c0f14'
+
+  ctx.save()
+  ctx.lineWidth = 1.3
+  ctx.strokeStyle = edge
+
+  switch (d.kind) {
+    case 'puddle': {
+      ctx.beginPath()
+      ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2)
+      ctx.fillStyle = 'rgba(120,155,190,0.07)'
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(170,205,235,0.12)'
+      ctx.lineWidth = 1
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.ellipse(x + w * 0.38, y + h * 0.42, w * 0.16, h * 0.1, 0, 0, Math.PI * 2)
+      ctx.fillStyle = 'rgba(200,230,255,0.10)'
+      ctx.fill()
+      break
+    }
+    case 'manhole': {
+      const r = Math.min(w, h) / 2
+      ctx.beginPath()
+      ctx.arc(x + w / 2, y + h / 2, r * 0.92, 0, Math.PI * 2)
+      ctx.fillStyle = fill
+      ctx.fill()
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(x + w / 2, y + h / 2, r * 0.6, 0, Math.PI * 2)
+      ctx.strokeStyle = dim
+      ctx.stroke()
+      break
+    }
+    case 'crack': {
+      ctx.strokeStyle = dim
+      ctx.beginPath()
+      ctx.moveTo(x, y + h * 0.5)
+      ctx.lineTo(x + w * 0.28, y + h * 0.28)
+      ctx.lineTo(x + w * 0.52, y + h * 0.62)
+      ctx.lineTo(x + w * 0.76, y + h * 0.34)
+      ctx.lineTo(x + w, y + h * 0.55)
+      ctx.stroke()
+      break
+    }
+    case 'ac': {
+      ctx.fillStyle = fill
+      ctx.fillRect(x, y, w, h)
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
+      ctx.strokeStyle = dim
+      for (let i = 1; i <= 3; i++) {
+        ctx.beginPath()
+        ctx.moveTo(x + 4, y + (h * i) / 4)
+        ctx.lineTo(x + w - 4, y + (h * i) / 4)
+        ctx.stroke()
+      }
+      break
+    }
+    case 'pipe': {
+      ctx.beginPath()
+      ctx.moveTo(x + w * 0.3, y)
+      ctx.lineTo(x + w * 0.3, y + h)
+      ctx.moveTo(x + w * 0.7, y)
+      ctx.lineTo(x + w * 0.7, y + h)
+      ctx.stroke()
+      ctx.strokeStyle = dim
+      for (const t of [0.2, 0.55, 0.85]) {
+        ctx.beginPath()
+        ctx.moveTo(x, y + h * t)
+        ctx.lineTo(x + w, y + h * t)
+        ctx.stroke()
+      }
+      break
+    }
+    case 'box': {
+      ctx.fillStyle = fill
+      ctx.fillRect(x, y, w, h)
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
+      ctx.strokeStyle = dim
+      ctx.beginPath()
+      ctx.moveTo(x + w * 0.64, y + 3)
+      ctx.lineTo(x + w * 0.64, y + h - 3)
+      ctx.stroke()
+      break
+    }
+    case 'hydrant': {
+      ctx.beginPath()
+      ctx.moveTo(x + w * 0.5, y + h * 0.16)
+      ctx.lineTo(x + w * 0.5, y + h * 0.3)
+      ctx.stroke()
+      ctx.fillStyle = fill
+      ctx.fillRect(x + w * 0.2, y + h * 0.3, w * 0.6, h * 0.55)
+      ctx.strokeRect(x + w * 0.2, y + h * 0.3, w * 0.6, h * 0.55)
+      break
+    }
+    case 'poster': {
+      ctx.translate(x + w / 2, y + h / 2)
+      ctx.rotate(-0.06)
+      ctx.fillStyle = warm ? 'rgba(255,239,196,0.10)' : 'rgba(235,240,248,0.08)'
+      ctx.fillRect(-w / 2, -h / 2, w, h)
+      ctx.strokeStyle = dim
+      ctx.lineWidth = 1
+      ctx.strokeRect(-w / 2, -h / 2, w, h)
+      break
+    }
+    case 'trash': {
+      ctx.beginPath()
+      if (ctx.roundRect) ctx.roundRect(x + w * 0.12, y + h * 0.14, w * 0.76, h * 0.8, 3)
+      else ctx.rect(x + w * 0.12, y + h * 0.14, w * 0.76, h * 0.8)
+      ctx.fillStyle = fill
+      ctx.fill()
+      ctx.stroke()
+      ctx.strokeStyle = dim
+      ctx.beginPath()
+      ctx.moveTo(x + w * 0.06, y + h * 0.17)
+      ctx.lineTo(x + w * 0.94, y + h * 0.17)
+      ctx.stroke()
+      break
+    }
+    case 'carton': {
+      ctx.fillStyle = fill
+      ctx.fillRect(x, y, w, h)
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
+      ctx.strokeStyle = dim
+      ctx.beginPath()
+      ctx.moveTo(x + w / 2, y + 1)
+      ctx.lineTo(x + w / 2, y + h - 1)
+      ctx.stroke()
+      break
+    }
+    case 'stool': {
+      ctx.beginPath()
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h * 0.45, 2)
+      else ctx.rect(x, y, w, h * 0.45)
+      ctx.stroke()
+      ctx.strokeStyle = dim
+      ctx.beginPath()
+      ctx.moveTo(x + 2, y + h * 0.45)
+      ctx.lineTo(x + 2, y + h)
+      ctx.moveTo(x + w - 2, y + h * 0.45)
+      ctx.lineTo(x + w - 2, y + h)
+      ctx.stroke()
+      break
+    }
+    case 'bike': {
+      const r = h * 0.3
+      ctx.beginPath()
+      ctx.arc(x + r + 2, y + h * 0.62, r, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(x + w - r - 2, y + h * 0.62, r, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.strokeStyle = dim
+      ctx.beginPath()
+      ctx.moveTo(x + r + 2, y + h * 0.62)
+      ctx.lineTo(x + w * 0.5, y + h * 0.26)
+      ctx.lineTo(x + w - r - 2, y + h * 0.62)
+      ctx.moveTo(x + w * 0.5, y + h * 0.26)
+      ctx.lineTo(x + w * 0.46, y + h * 0.62)
+      ctx.stroke()
+      break
+    }
+    case 'wire': {
+      ctx.strokeStyle = dim
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.quadraticCurveTo(x + w / 2, y + h * 1.6, x + w, y)
+      ctx.stroke()
+      break
+    }
+    case 'laundry': {
+      ctx.strokeStyle = dim
+      ctx.beginPath()
+      ctx.moveTo(x, y + 2)
+      ctx.lineTo(x + w, y + 2)
+      ctx.stroke()
+      ctx.strokeStyle = warm ? 'rgba(255,236,180,0.18)' : 'rgba(235,240,248,0.14)'
+      for (let i = 0; i < 3; i++) {
+        const lx = x + w * (0.18 + i * 0.28)
+        ctx.strokeRect(lx, y + 3, w * 0.14, h * 0.8)
+      }
+      break
+    }
+    case 'lightpool': {
+      const g = ctx.createRadialGradient(x + w / 2, y + h / 2, 2, x + w / 2, y + h / 2, Math.max(w, h) / 2)
+      g.addColorStop(0, warm ? 'rgba(255,226,150,0.16)' : 'rgba(240,225,190,0.12)')
+      g.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = g
+      ctx.fillRect(x, y, w, h)
+      break
+    }
+  }
+  ctx.restore()
+}
+
+function render(ctx: CanvasRenderingContext2D, def: MapDef, s: Runtime) {
+  const warm = def.theme === 'yellow'
+  const mapW = def.cols * CELL
+  const mapH = def.rows * CELL
+  const shake = s.shake > 0.02 ? s.shake : 0
+  const ox = shake ? (Math.random() - 0.5) * 7 * shake : 0
+  const oy = shake ? (Math.random() - 0.5) * 7 * shake : 0
+
+  ctx.fillStyle = '#06070a'
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H)
+
+  ctx.save()
+  ctx.translate(ox, oy)
+  ctx.scale(ZOOM, ZOOM)
+  ctx.translate(-s.camX, -s.camY)
+
+  ctx.fillStyle = warm ? '#322c1a' : '#0e1218'
+  ctx.fillRect(0, 0, mapW, mapH)
+
+  ctx.strokeStyle = warm ? 'rgba(255,238,190,0.035)' : 'rgba(255,255,255,0.022)'
+  ctx.lineWidth = 1 / ZOOM
+  for (let x = 0; x <= def.cols; x++) {
+    ctx.beginPath()
+    ctx.moveTo(x * CELL, 0)
+    ctx.lineTo(x * CELL, mapH)
+    ctx.stroke()
+  }
+  for (let y = 0; y <= def.rows; y++) {
+    ctx.beginPath()
+    ctx.moveTo(0, y * CELL)
+    ctx.lineTo(mapW, y * CELL)
+    ctx.stroke()
+  }
+
+  // 隐形碰撞区做成“巷子伸进黑暗”
+  if (def.invisible) {
+    for (const r of def.invisible) {
+      const top = (r.y - 7) * CELL
+      const bottom = (r.y + r.h) * CELL
+      const g = ctx.createLinearGradient(0, top, 0, bottom)
+      g.addColorStop(0, 'rgba(3,4,6,1)')
+      g.addColorStop(0.55, 'rgba(3,4,6,0.86)')
+      g.addColorStop(1, 'rgba(3,4,6,0)')
+      ctx.fillStyle = g
+      ctx.fillRect(r.x * CELL - 26, top, r.w * CELL + 52, bottom - top)
+    }
+  }
+
+  const drawBlock = (r: Rect, phantom = false) => {
+    ctx.fillStyle = phantom ? (warm ? '#3d3620' : '#161a21') : warm ? '#16130a' : '#080a0d'
+    ctx.fillRect(r.x * CELL, r.y * CELL, r.w * CELL, r.h * CELL)
+    ctx.strokeStyle = warm ? 'rgba(255,240,200,0.42)' : 'rgba(255,255,255,0.34)'
+    ctx.lineWidth = 1.4
+    ctx.strokeRect(r.x * CELL + 0.7, r.y * CELL + 0.7, r.w * CELL - 1.4, r.h * CELL - 1.4)
+    if (phantom) {
+      ctx.setLineDash([9, 7])
+      ctx.strokeStyle = warm ? 'rgba(255,240,200,0.3)' : 'rgba(255,255,255,0.28)'
+      ctx.strokeRect(r.x * CELL + 4, r.y * CELL + 4, r.w * CELL - 8, r.h * CELL - 8)
+      ctx.setLineDash([])
+    }
+  }
+
+  for (const r of def.solid) drawBlock(r)
+
+  const flags = useGame.getState().flags
+  const open = new Set<string>()
+  for (const [k, v] of Object.entries(flags)) {
+    if (k.startsWith('wall.') && v === true) open.add(k.slice(5))
+  }
+  ctx.strokeStyle = warm ? 'rgba(255,236,180,0.32)' : 'rgba(255,255,255,0.26)'
+  ctx.lineWidth = 1.5
+  for (const p of def.props) {
+    ctx.beginPath()
+    ctx.roundRect(p.x * CELL, p.y * CELL, p.w * CELL, p.h * CELL, 5)
+    ctx.stroke()
+  }
+
+  if (def.decor) {
+    for (const d of def.decor) drawDecor(ctx, d, warm)
+  }
+
+  ctx.fillStyle = warm ? 'rgba(255,238,190,0.28)' : 'rgba(255,255,255,0.26)'
+  ctx.font = '13px -apple-system, "PingFang SC", sans-serif'
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'top'
+  for (const l of def.labels) {
+    if (!l.text) continue
+    ctx.fillText(l.text, l.x * CELL, l.y * CELL)
+  }
+
+  const lm = def.landmark
+  if (lm && flags[lm.flag] === true) {
+    const r = lm.rect
+    ctx.fillStyle = 'rgba(63,169,201,0.10)'
+    ctx.fillRect(r.x * CELL, r.y * CELL, r.w * CELL, r.h * CELL)
+    ctx.strokeStyle = 'rgba(63,169,201,0.65)'
+    ctx.lineWidth = 2
+    ctx.strokeRect(r.x * CELL + 1, r.y * CELL + 1, r.w * CELL - 2, r.h * CELL - 2)
+    ctx.fillStyle = 'rgba(127,208,232,0.9)'
+    ctx.font = '13px -apple-system, "PingFang SC", sans-serif'
+    ctx.fillText(lm.label, r.x * CELL + 8, r.y * CELL + 8)
+  }
+
+  // 手电光锥
+  const tint = warm ? '250,235,180' : '238,228,204'
+  const g = ctx.createRadialGradient(s.px, s.py, 10, s.px, s.py, 300)
+  g.addColorStop(0, `rgba(${tint},${warm ? 0.16 : 0.2})`)
+  g.addColorStop(0.45, `rgba(${tint},${warm ? 0.06 : 0.07})`)
+  g.addColorStop(1, `rgba(${tint},0)`)
+  const a0 = ((s.dir - 27) * Math.PI) / 180
+  const a1 = ((s.dir + 27) * Math.PI) / 180
+  ctx.beginPath()
+  ctx.moveTo(s.px, s.py)
+  ctx.arc(s.px, s.py, 300, a0, a1)
+  ctx.closePath()
+  ctx.fillStyle = g
+  ctx.fill()
+
+  const now = performance.now()
+  s.ripples = s.ripples.filter((r) => now - r.t < 600)
+  for (const r of s.ripples) {
+    const p = (now - r.t) / 600
+    ctx.beginPath()
+    ctx.arc(r.x, r.y, 6 + p * 18, 0, Math.PI * 2)
+    ctx.strokeStyle = `rgba(63,169,201,${0.55 * (1 - p)})`
+    ctx.lineWidth = 2
+    ctx.stroke()
+  }
+
+  // 角色：尺寸始终不变，走进墙里时被后画的墙盖住
+  ctx.beginPath()
+  ctx.arc(s.px, s.py, 15, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(14,16,20,0.97)'
+  ctx.fill()
+  ctx.lineWidth = 2
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)'
+  ctx.stroke()
+
+  const a = (s.dir * Math.PI) / 180
+  ctx.beginPath()
+  ctx.moveTo(s.px + Math.cos(a) * 10, s.py + Math.sin(a) * 10)
+  ctx.lineTo(s.px + Math.cos(a + 2.5) * 7, s.py + Math.sin(a + 2.5) * 7)
+  ctx.lineTo(s.px + Math.cos(a - 2.5) * 7, s.py + Math.sin(a - 2.5) * 7)
+  ctx.closePath()
+  ctx.fillStyle = 'rgba(255,255,255,0.94)'
+  ctx.fill()
+
+  ctx.font = '12px -apple-system, "PingFang SC", sans-serif'
+  ctx.fillStyle = 'rgba(255,255,255,0.8)'
+  ctx.fillText('李原', s.px + 22, s.py - 8)
+
+  // 幻墙最后画：角色走进去会被它遮住，看起来像被墙吞掉
+  if (def.phantom && !open.has(def.phantom.id)) drawBlock(def.phantom.rect, true)
+
+  ctx.restore()
+
+  const vg = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 320, VIEW_W / 2, VIEW_H / 2, 840)
+  vg.addColorStop(0, 'rgba(0,0,0,0)')
+  vg.addColorStop(1, warm ? 'rgba(28,20,4,0.62)' : 'rgba(0,0,0,0.55)')
+  ctx.fillStyle = vg
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H)
+
+  ctx.fillStyle = 'rgba(255,255,255,0.012)'
+  for (let y = 0; y < VIEW_H; y += 3) ctx.fillRect(0, y, VIEW_W, 1)
+}

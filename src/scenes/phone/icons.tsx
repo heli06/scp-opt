@@ -87,6 +87,43 @@ export function GearIcon() {
   )
 }
 
+export function AnimeIcon() {
+  return (
+    <svg {...base}>
+      <rect x="6" y="9" width="36" height="26" rx="4" />
+      <path d="M20 17l9 5.5-9 5.5z" fill="currentColor" stroke="none" />
+      <path d="M15 41h18" />
+    </svg>
+  )
+}
+
+export function GachaIcon() {
+  return (
+    <svg {...base}>
+      <path d="M24 7l4.6 9.6 10.4 1.5-7.6 7.3 1.8 10.5L24 31.4 14.8 36l1.8-10.5-7.6-7.3 10.4-1.5z" />
+    </svg>
+  )
+}
+
+export function FoodIcon() {
+  return (
+    <svg {...base}>
+      <path d="M8 25h32a16 16 0 0 1-32 0z" />
+      <path d="M6 38h36" />
+      <path d="M30 8l-3 11M36 10l-4 9" />
+    </svg>
+  )
+}
+
+export function MapIcon() {
+  return (
+    <svg {...base}>
+      <path d="M24 42s12-12 12-21a12 12 0 1 0-24 0c0 9 12 21 12 21z" />
+      <circle cx="24" cy="21" r="4.5" />
+    </svg>
+  )
+}
+
 export function CalendarIcon() {
   return (
     <svg {...base}>
