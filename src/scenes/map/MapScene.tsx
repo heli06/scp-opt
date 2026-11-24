@@ -341,6 +341,13 @@ export function MapScene() {
           <span className="bub__text">{bubble.text}</span>
         </div>
       ) : null}
+      <div className="map__compass" aria-hidden>
+        <svg viewBox="0 0 56 56" className="map__compass-svg">
+          <circle cx="28" cy="28" r="24" />
+          <path d="M28 9 L35 32 L28 27.5 L21 32 Z" />
+        </svg>
+        <span className="map__compass-n">北</span>
+      </div>
       <div className="map__hint">{bubble ? '点击可跳过' : '点击地面移动'}</div>
       <div className={flash ? 'map__flash is-on' : 'map__flash'} />
     </div>

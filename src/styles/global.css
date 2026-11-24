@@ -1128,6 +1128,39 @@ button {
   touch-action: none;
 }
 
+.map__compass {
+  position: absolute;
+  right: 22px;
+  top: 22px;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  background: rgba(8, 11, 15, 0.55);
+  pointer-events: none;
+}
+.map__compass-svg {
+  width: 46px;
+  height: 46px;
+}
+.map__compass-svg circle {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.18);
+  stroke-width: 1.5;
+}
+.map__compass-svg path {
+  fill: rgba(127, 208, 232, 0.85);
+}
+.map__compass-n {
+  position: absolute;
+  bottom: 6px;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  color: rgba(233, 239, 246, 0.7);
+}
+
 .map__hint {
   position: absolute;
   left: 0;

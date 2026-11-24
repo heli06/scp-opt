@@ -192,9 +192,25 @@ async function main() {
     await sleep(1500)
     await finishThread(who)
 
+    // 开场那句不能丢
+    const opening = await evaluate(
+      `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('我是调查员李原'))`,
+    )
+    if (!opening) throw new Error(`${who} 的审讯记录里没有李原的开场提问`)
+
     // 还在他的话里就退回列表，准备下一个
     const now = await header()
     if (now.includes(who)) await click('.link-chat__back', '返回通讯')
+  }
+
+  // 列表里每一行都要有预览，不能出现「暂无消息」
+  const previews = await evaluate(
+    `[...document.querySelectorAll('.link-thread__last')].map((e) => e.textContent.trim())`,
+  )
+  console.log('列表预览', previews)
+  if (previews.some((p) => p.includes('暂无消息'))) {
+    await shot('04-empty-preview')
+    throw new Error(`会话列表里有空预览：${JSON.stringify(previews)}`)
   }
 
   // 审讯都完了：应该只弹一条横幅，不抢当前页面

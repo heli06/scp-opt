@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { SCRIPT } from './script'
 import { canPersist, clearLocal, loadBest, persistNow } from './save'
 import { resetSeen } from './unread'
-import { appendPath, nextOf, subState } from '../data/interrogation'
+import { appendPath, nextOf, subState, walkTo } from '../data/interrogation'
 import {
   SAVE_VERSION,
   type ChoiceOption,
@@ -238,6 +238,39 @@ interface GameStore extends View {
 
 let bootStarted = false
 
+/**
+ * 投递计时器放在数据层，不挂在任何页面上。
+ * 玩家关掉 SCP-Link、切到别的应用，消息照常送达。
+ */
+let pushTimer: ReturnType<typeof setTimeout> | undefined
+let deliverTimer: ReturnType<typeof setTimeout> | undefined
+
+function armPush(idx: number, delay: number): void {
+  if (pushTimer) clearTimeout(pushTimer)
+  pushTimer = setTimeout(() => {
+    pushTimer = undefined
+    const st = useGame.getState()
+    if (st.cursor === idx) st.advance()
+  }, delay)
+}
+
+/** 后续几条消息的兜底推进：界面自己会走，这里只防「没人看着就断了」 */
+function armDeliver(idx: number): void {
+  if (deliverTimer) clearTimeout(deliverTimer)
+  deliverTimer = setTimeout(() => {
+    deliverTimer = undefined
+    const st = useGame.getState()
+    if (st.cursor === idx) st.advance()
+  }, 2200)
+}
+
+function clearTimers(): void {
+  if (pushTimer) clearTimeout(pushTimer)
+  if (deliverTimer) clearTimeout(deliverTimer)
+  pushTimer = undefined
+  deliverTimer = undefined
+}
+
 function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
   let i = idx
   let f = flags
@@ -344,7 +377,9 @@ export const useGame = create<GameStore>((set, get) => ({
     // 只要浏览器能写本地，就算能存档；云端不可用也不影响本机续玩
     const saveable = canPersist() || result.status === 'ok' || result.status === 'new'
 
+    clearTimers()
     const bootPush = pushOf(resolved.idx)
+    if (bootPush) armPush(resolved.idx, bootPush.delay)
     set({
       ...viewForIndex(resolved.idx, resolved.flags),
       cursor: resolved.idx,
@@ -381,6 +416,10 @@ export const useGame = create<GameStore>((set, get) => ({
 
     // 投递：只挂一个计时器，界面完全不动
     if (next.t === 'push') {
+      if (deliverTimer) {
+        clearTimeout(deliverTimer)
+        deliverTimer = undefined
+      }
       set({
         cursor: resolved.idx,
         flags: resolved.flags,
@@ -389,20 +428,28 @@ export const useGame = create<GameStore>((set, get) => ({
         pushing: { thread: next.thread, delay: next.delay ?? 2000 },
         delivering: true,
       })
+      armPush(resolved.idx, next.delay ?? 2000)
       return
     }
 
     // 对话和选项本身不决定界面：界面由最近一条 phone 指令定，
     // 这里保持不动，免得玩家正看着聊天页却被切回任务页
     if (next.t === 'chat' || next.t === 'choice' || next.t === 'file') {
+      const stillDelivering = get().delivering && next.t === 'chat'
       set({
         cursor: resolved.idx,
         flags: resolved.flags,
         logs: collectLogs(resolved.idx, resolved.flags),
         choice: choiceOf(resolved.idx, resolved.flags),
         pushing: null,
-        delivering: get().delivering && next.t === 'chat',
+        delivering: stillDelivering,
       })
+      // 玩家没在看的时候，后续几条也得自己往下走
+      if (stillDelivering) armDeliver(resolved.idx)
+      else if (deliverTimer) {
+        clearTimeout(deliverTimer)
+        deliverTimer = undefined
+      }
       return
     }
 
@@ -458,6 +505,10 @@ export const useGame = create<GameStore>((set, get) => ({
     }
 
     // 回答之后只更新记录与选项，屏幕保持原样
+    if (deliverTimer) {
+      clearTimeout(deliverTimer)
+      deliverTimer = undefined
+    }
     set({
       cursor,
       flags: next,
@@ -477,6 +528,7 @@ export const useGame = create<GameStore>((set, get) => ({
 
   restart() {
     clearLocal()
+    clearTimers()
     const resolved = resolve(0, {})
     set({
       ...viewForIndex(resolved.idx, resolved.flags),
@@ -495,7 +547,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const flags = get().flags
     const st = subState(thread, flags)
     if (!st || st.kind !== 'chat') return
-    const walked = appendPath(flags, thread, nextOf(thread, st.cur))
+    const walked = appendPath(walkTo(flags, thread, st.cur), thread, nextOf(thread, st.cur))
     const next = settle(walked, thread)
     set({ flags: next })
     if (next['ch02.done'] === true && flags['ch02.done'] !== true) get().setFlag('ch02.done', true)
@@ -507,7 +559,11 @@ export const useGame = create<GameStore>((set, get) => ({
     if (!st || st.kind !== 'options' || !st.step || !('options' in st.step)) return
     const opt = st.step.options[index]
     const withPick: Flags = { ...flags, [`sub.${thread}.pick.${st.cur}`]: index }
-    const walked = appendPath(withPick, thread, nextOf(thread, st.cur, opt?.goto))
+    const walked = appendPath(
+      walkTo(withPick, thread, st.cur),
+      thread,
+      nextOf(thread, st.cur, opt?.goto),
+    )
     const next = settle(walked, thread)
     set({ flags: next })
     if (next['ch02.done'] === true && flags['ch02.done'] !== true) get().setFlag('ch02.done', true)
@@ -534,7 +590,9 @@ export const useGame = create<GameStore>((set, get) => ({
 
     if (mode === 'reset') resetSeen()
 
+    clearTimers()
     const jumpPush = pushOf(resolved.idx)
+    if (jumpPush) armPush(resolved.idx, jumpPush.delay)
     set({
       ...viewForIndex(resolved.idx, resolved.flags),
       cursor: resolved.idx,

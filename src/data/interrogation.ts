@@ -187,6 +187,13 @@ export function appendPath(flags: Flags, thread: string, idx: number): Flags {
   return { ...flags, [`sub.${thread}.path`]: [...path, idx].join(',') }
 }
 
+/** 把「当前停的这一步」也写进路径，否则重放时会漏掉这一步 */
+export function walkTo(flags: Flags, thread: string, idx: number): Flags {
+  const path = pathOf(thread, flags)
+  if (path[path.length - 1] === idx) return flags
+  return { ...flags, [`sub.${thread}.path`]: [...path, idx].join(',') }
+}
+
 export function pathOfThread(thread: string, flags: Flags): number[] {
   return pathOf(thread, flags)
 }

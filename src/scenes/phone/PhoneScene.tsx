@@ -224,11 +224,13 @@ export function PhoneScene() {
     }
     return null
   })()
-  const badgeThread = thread ?? nextThread
+  // 角标数所有会话的未读之和；还没开始对话时，给剧本等着的那条留一个
   const linkUnread = (() => {
-    if (!badgeThread) return 0
-    const total = logs[badgeThread]?.length ?? 0
-    return Math.max(unreadOf(badgeThread, total), total === 0 ? 1 : 0)
+    const total = Object.keys(logs).reduce((n, id) => n + unreadOf(id, logs[id]?.length ?? 0), 0)
+    if (total > 0) return total
+    const t = thread ?? nextThread
+    if (!t) return 0
+    return (logs[t]?.length ?? 0) === 0 ? 1 : 0
   })()
 
   const extras = [

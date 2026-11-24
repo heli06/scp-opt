@@ -166,27 +166,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
   const replyDelay = 900 + Math.min(700, upcoming.length * 20)
 
-  // 有人发消息：只投递，不切界面。谁想什么时候看，由玩家自己决定。
-  const pushing = useGame((s) => s.pushing)
-  const delivering = useGame((s) => s.delivering)
-
-  useEffect(() => {
-    if (!pushing) return
-    const t = window.setTimeout(() => {
-      if (alive.current) useGame.getState().advance()
-    }, pushing.delay)
-    return () => window.clearTimeout(t)
-  }, [pushing])
-
-  // 投递中：玩家没在看这个会话，消息也照常进未读，一条一条来
-  useEffect(() => {
-    if (!delivering || !openThread || openThread === thread) return
-    if (stepType !== 'chat') return
-    const t = window.setTimeout(() => {
-      if (alive.current) useGame.getState().advance()
-    }, 1200)
-    return () => window.clearTimeout(t)
-  }, [delivering, stepType, openThread, thread, cursor])
+  // 投递由 store 负责计时，页面关掉也照常送达；这里只把「还没送达的那条」当预览显示
 
   // 剧本停在某个会话上、玩家也看着它：先亮一下「正在输入」，再让第一条进来。
   // 别人主动发消息的那种，多等两秒，像是对面真的在打字。
@@ -311,8 +291,14 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const threads = ['sylvia', ...(added.d8832 ? ['d8832'] : []), ...(added.d9104 ? ['d9104'] : []), 'sys']
   const meta = openThread ? PEOPLE[openThread] : null
 
+  /** 会话内容：D 级审讯的记录在子流程里，不能只查主记录 */
+  const linesOf = (id: string) => {
+    const sub = replaySub(id, flags)
+    return sub.length ? sub : logs[id] ?? []
+  }
+
   const chatUnread = threads.some((id) => {
-    const msgs = logs[id] ?? []
+    const msgs = linesOf(id)
     const base = msgs.length + (id === 'sys' ? SYS_NOTICES.length : 0)
     const pending = id === thread && !msgs.length ? nextLine(cursor) : null
     return unreadOf(id, base + (pending ? 1 : 0)) > 0
@@ -408,7 +394,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
             {threads.map((id) => {
               const p = PEOPLE[id]
               if (!p) return null
-              const msgs = logs[id] ?? []
+              const msgs = linesOf(id)
               const last = msgs[msgs.length - 1]
               const pending = id === thread && !last ? nextLine(cursor) : null
               const base = msgs.length + (id === 'sys' ? SYS_NOTICES.length : 0)
