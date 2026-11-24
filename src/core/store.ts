@@ -346,7 +346,8 @@ export const useGame = create<GameStore>((set, get) => ({
 
   finishInstall() {
     const { flags } = get()
-    set({ installing: false, flags: { ...flags, 'pet.installed': true } })
+    // 装完立刻切到「看简报」阶段，否则大肥鱼还在教玩家怎么装自己
+    set({ installing: false, flags: { ...flags, 'pet.installed': true, stage: 'brief' } })
     get().advance()
   },
 

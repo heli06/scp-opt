@@ -471,13 +471,25 @@ export function drawHume(canvas: HTMLCanvasElement) {
     ctx.stroke()
     ctx.fillText(String(v), 30, y + 5)
   }
-  for (const s of [0, 15, 30, 45, 60]) {
+  // 横轴用绝对时间，不用 +30s 这种相对刻度
+  const clock = (sec: number) => {
+    const base = 15 * 3600 + 29 * 60
+    const t = base + sec
+    const hh = String(Math.floor(t / 3600) % 24).padStart(2, '0')
+    const mm = String(Math.floor(t / 60) % 60).padStart(2, '0')
+    const ss = String(t % 60).padStart(2, '0')
+    return `${hh}:${mm}:${ss}`
+  }
+  for (const s of [0, 15, 30, 45, 60, 70]) {
     const x = xOf(s)
     ctx.beginPath()
     ctx.moveTo(x, padT)
     ctx.lineTo(x, h - padB)
     ctx.stroke()
-    ctx.fillText(s === 0 ? '15:29:00' : `+${s}s`, x - (s === 0 ? 28 : 12), h - 26)
+    const label = clock(s)
+    const tw = ctx.measureText(label).width
+    const lx = Math.min(Math.max(x - tw / 2, 6), w - tw - 6)
+    ctx.fillText(label, lx, h - 26)
   }
 
   ctx.strokeStyle = 'rgba(110,231,168,0.45)'
@@ -492,7 +504,7 @@ export function drawHume(canvas: HTMLCanvasElement) {
   const pts: [number, number][] = []
   for (let s = 0; s <= 70; s += 1) {
     let v = 100
-    if (s < 59) v = 100 + Math.sin(s * 1.7) * 0.18 + (rnd() - 0.5) * 0.1
+    if (s < 59) v = 100 + Math.sin(s * 0.55) * 0.12 + (rnd() - 0.5) * 0.05
     else if (s === 59) v = 99.9
     else if (s === 60) v = 98.6
     else if (s === 61) v = 98.0

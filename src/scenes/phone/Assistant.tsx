@@ -33,7 +33,10 @@ export function Assistant({ ball }: { ball: boolean }) {
     setText('主人，有事叫我～')
   }, [stage])
 
-  const guide = GUIDE[stage] ?? GUIDE.intro
+  // 已经装过就不再提示安装（读档回到安装阶段时也一样）
+  const petInstalled = useGame((s) => s.flags['pet.installed'] === true)
+  const shown = stage === 'install' && petInstalled ? 'brief' : stage
+  const guide = GUIDE[shown] ?? GUIDE.intro
   const stageIdx = Math.max(0, ORDER.indexOf(stage))
   const unlocked = TERMS.filter((t) => !t.need || ORDER.indexOf(t.need) <= stageIdx)
 

@@ -2215,9 +2215,21 @@ button {
   font-size: 16px;
 }
 .link-tab {
+  position: relative;
   font-size: 24px;
   padding: 20px 0;
   letter-spacing: 0.02em;
+}
+.link-tab__dot {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  margin-left: 22px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #e05252;
+  box-shadow: 0 0 8px rgba(224, 82, 82, 0.6);
 }
 .link-empty {
   font-size: 19px;

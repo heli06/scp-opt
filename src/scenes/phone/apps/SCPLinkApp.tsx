@@ -27,6 +27,11 @@ const SYS_LINES = [
   { who: 'sys', text: '【安保处】B3 区门禁系统今晚 22:00 升级，升级期间请走侧门，刷卡无效。' },
 ]
 
+// 已读状态放在组件外：切页签、重开应用都不丢，刷新页面才重置
+const seenCounts: Record<string, number> = {}
+let seenTask = false
+let seenNotice = false
+
 /** 找当前这一段里还没送达的第一句，用来做列表预览 */
 function nextLine(from: number): string | null {
   for (let i = from + 1; i < SCRIPT.length; i++) {
@@ -60,7 +65,9 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const devParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null
   const [openThread, setOpenThread] = useState<string | null>(() => devParams?.get('thread') ?? null)
   const [openTask, setOpenTask] = useState(() => devParams?.get('task') === '1')
-  const [zoom, setZoom] = useState<'f1' | 'f2' | 'f3' | 'hume' | null>(null)
+  const [zoom, setZoom] = useState<'f1' | 'f2' | 'f3' | 'hume' | null>(() =>
+    devParams?.get('hume') === '1' ? 'hume' : null,
+  )
   const [toast, setToast] = useState<string | null>(null)
   const [openEntry, setOpenEntry] = useState<string | null>(null)
   const alive = useRef(true)
@@ -93,25 +100,45 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     if (choice && tab === 'task') setOpenTask(true)
   }, [choice, tab])
 
+  // 打开过就算已读
+  useEffect(() => {
+    if (openTask) seenTask = true
+  }, [openTask])
+  useEffect(() => {
+    if (tab === 'notice') seenNotice = true
+  }, [tab])
+
   const stepType = SCRIPT[cursor]?.t
   const stepThread = SCRIPT[cursor]?.t === 'phone' ? SCRIPT[cursor].thread : undefined
 
-  // 玩家点开剧本指定的那个会话，对话才开始往下走
   const enterThread = (id: string) => {
     playSe('open')
     setOpenThread(id)
-    if (stepType === 'phone' && stepThread === id) {
-      window.setTimeout(() => {
-        if (alive.current) useGame.getState().advance()
-      }, 420)
-    }
   }
 
-  // 对话自动推进；停在选项或退回列表时暂停
-  const isChatStep = stepType === 'chat'
-  const lines = openThread ? logs[openThread] ?? [] : []
+  // 开发期模拟「点了某个会话」，用来验证自动接通
   useEffect(() => {
-    if (!isChatStep || choice || !openThread || openThread !== thread) return
+    const target = devParams?.get('tap')
+    if (!target) return
+    const id = window.setTimeout(() => setOpenThread(target), 260)
+    return () => window.clearTimeout(id)
+  }, [])
+
+  // 剧本停在这个会话上、玩家也确实看着它 —— 对话就开始往下走。
+  // 这样「先点进去、脚本后到」也能接上，不会卡在空白会话里。
+  const isChatStep = stepType === 'chat'
+  useEffect(() => {
+    if (stepType !== 'phone' || !stepThread || openThread !== stepThread) return
+    const t = window.setTimeout(() => {
+      if (alive.current) useGame.getState().advance()
+    }, 460)
+    return () => window.clearTimeout(t)
+  }, [stepType, stepThread, openThread])
+
+  const lines = openThread === 'sys' ? SYS_LINES : openThread ? logs[openThread] ?? [] : []
+
+  useEffect(() => {
+    if (!isChatStep || choice || !openThread || openThread !== thread || openThread === 'sys') return
     const last = lines[lines.length - 1]
     const ms = 520 + Math.min(1250, (last?.text.length ?? 0) * 32)
     const t = window.setTimeout(() => {
@@ -120,13 +147,22 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     return () => window.clearTimeout(t)
   }, [cursor, isChatStep, choice, openThread, thread, lines.length])
 
-  // 新消息进来滚到底；玩家往上翻历史时不打断
+  // 打开会话先落到底部，之后来新消息跟随；玩家往上翻历史时不打断
+  const openedRef = useRef<string | null>(null)
   useEffect(() => {
     const el = msgsRef.current
     if (!el) return
+    const fresh = openedRef.current !== openThread
+    openedRef.current = openThread
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160
-    if (lines.length <= 1 || nearBottom) el.scrollTop = el.scrollHeight
-  }, [lines.length, openThread])
+    if (fresh || nearBottom) el.scrollTop = el.scrollHeight
+  }, [openThread, lines.length])
+
+  // 已读计数：只有真正看过的条数才算已读
+  useEffect(() => {
+    if (!openThread) return
+    seenCounts[openThread] = openThread === 'sys' ? SYS_LINES.length : logs[openThread]?.length ?? 0
+  }, [openThread, logs])
 
   const added = {
     d8832: flags['ch02.added.d8832'] === true,
@@ -147,6 +183,14 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
   const threads = ['sylvia', ...(added.d8832 ? ['d8832'] : []), ...(added.d9104 ? ['d9104'] : []), 'sys']
   const meta = openThread ? PEOPLE[openThread] : null
+
+  const chatUnread = threads.some((id) => {
+    const msgs = id === 'sys' ? SYS_LINES : logs[id] ?? []
+    const pending = id === thread && !msgs.length ? nextLine(cursor) : null
+    return msgs.length + (pending ? 1 : 0) > (seenCounts[id] ?? 0)
+  })
+  const taskUnread = !seenTask
+  const noticeUnread = !seenNotice
   const cats = Array.from(new Set(MANUAL.map((m) => m.cat)))
   const entry = openEntry ? MANUAL.find((m) => m.id === openEntry) : undefined
 
@@ -172,7 +216,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
               const msgs = id === 'sys' ? SYS_LINES : logs[id] ?? []
               const last = msgs[msgs.length - 1]
               const pending = id === thread && !last ? nextLine(cursor) : null
-              const unread = id === thread && (msgs.length > 0 || pending !== null)
+              const unreadCount = msgs.length + (pending ? 1 : 0) - (seenCounts[id] ?? 0)
+              const unread = unreadCount > 0
               return (
                 <button key={id} className="link-thread" type="button" onClick={() => enterThread(id)}>
                   <span className="link-thread__avatar">{p.name[0]}</span>
@@ -186,7 +231,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                     </span>
                     <span className="link-thread__last">{last?.text ?? pending ?? '暂无消息'}</span>
                   </span>
-                  {unread ? <span className="link-thread__badge">1</span> : null}
+                  {unread ? <span className="link-thread__badge">{unreadCount > 99 ? '99+' : unreadCount}</span> : null}
                 </button>
               )
             })}
@@ -429,6 +474,9 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
             }}
           >
             {t.label}
+            {(t.id === 'chat' && chatUnread) || (t.id === 'task' && taskUnread) || (t.id === 'notice' && noticeUnread) ? (
+              <em className="link-tab__dot" />
+            ) : null}
           </button>
         ))}
       </div>
