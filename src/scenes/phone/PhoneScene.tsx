@@ -147,7 +147,9 @@ export function PhoneScene() {
   const time = useClock()
   const installed = flags['link.installed'] === true
   const destroyed = flags['mail.destroyed'] === true
-  const petReady = flags['pet.installed'] === true
+  // 光看标记不够：跳回前面时旧标记还在，所以再加一道「必须走过安装那一步」
+  const installAt = SCRIPT.findIndex((s) => s?.t === 'install')
+  const petReady = flags['pet.installed'] === true && (installAt < 0 || cursorNow > installAt)
 
   const [openId, setOpenId] = useState<string | null>(() => {
     if (!import.meta.env.DEV) return null
