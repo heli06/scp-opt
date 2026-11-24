@@ -7,6 +7,7 @@ import { inboxCount, inboxLines, pendingLine } from '../../../core/inbox'
 import { SYS_NOTICES } from '../../../data/sys'
 import { MANUAL, NOTICES, PROFILE } from '../../../data/link'
 import { BRIEF } from '../../../data/ch02'
+import { taskState, visibleTasks } from '../../../data/tasks'
 import { replaySub, subState } from '../../../data/interrogation'
 import { drawCCTV, drawHume } from './cctv'
 import { OAPanel } from './OAPanel'
@@ -50,21 +51,15 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const choice = useGame((s) => s.choice)
   const flags = useGame((s) => s.flags)
   const cursor = useGame((s) => s.cursor)
-  const delivering = useGame((s) => s.delivering)
   const pendingState = useGame((s) => s.pending)
 
-  // OA 表单什么时候出现，看的是玩家权限，不是剧本硬塞
-  const oaPanel =
-    flags['oa.vax.available'] === true && flags['oa.vax.done'] !== true
-      ? 'vaccine'
-      : flags['oa.dtest.available'] === true && flags['oa.dtest.submitted'] !== true
-        ? 'dtest'
-        : null
-  const oaSubmitted = flags['oa.dtest.submitted'] === true
-
   const devParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null
+  // OA 首页永远是入口列表；点哪一项才进哪个表单
+  const [oaForm, setOaForm] = useState<string | null>(null)
   const [openThread, setOpenThread] = useState<string | null>(() => devParams?.get('thread') ?? null)
-  const [openTask, setOpenTask] = useState(() => devParams?.get('task') === '1')
+  const [openTask, setOpenTask] = useState<string | null>(() =>
+    devParams?.get('task') === '1' ? BRIEF.code : null,
+  )
   const [zoom, setZoom] = useState<'f1' | 'f2' | 'f3' | 'hume' | null>(() =>
     devParams?.get('hume') === '1' ? 'hume' : null,
   )
@@ -72,7 +67,6 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const [openEntry, setOpenEntry] = useState<string | null>(null)
   const [openCat, setOpenCat] = useState<string | null>(null)
   const [q, setQ] = useState('')
-  const [typing, setTyping] = useState(false)
   const alive = useRef(true)
   const bottomRef = useRef<HTMLDivElement>(null)
   const msgsRef = useRef<HTMLDivElement>(null)
@@ -95,13 +89,11 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     if (prevTab.current === tab) return
     prevTab.current = tab
     setOpenThread(null)
-    setOpenTask(false)
+    setOpenTask(null)
   }, [tab])
 
-
-
   useEffect(() => {
-    useGame.getState().setUiOpenTask(openTask)
+    useGame.getState().setUiOpenTask(openTask !== null)
     if (openTask && flags['seen.task'] !== true) useGame.getState().setFlag('seen.task', true)
   }, [openTask, flags])
   useEffect(() => {
@@ -127,21 +119,10 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const subLines = openThread && sub ? replaySub(openThread, flags) : null
   const lines = subLines ?? logs[openThread ?? ''] ?? []
 
-  /** 往后找下一句要出现的话，用来决定「正在输入」要停多久 */
-  const upcoming = (() => {
-    for (let i = cursor + 1; i < SCRIPT.length; i++) {
-      const s = SCRIPT[i]
-      if (!s) break
-      if (s.t === 'setFlag' || s.t === 'mark' || s.t === 'openWall') continue
-      if (s.t === 'chat') return s.text
-      return ''
-    }
-    return ''
-  })()
-
-  const replyDelay = 900 + Math.min(700, upcoming.length * 20)
-
-  // 投递由 store 负责计时，页面关掉也照常送达；这里只把「还没送达的那条」当预览显示
+  // 投递与推进都由 store 负责计时，页面关掉也照常送达；
+  // 界面只把「还没送达的那条」当预览显示，并在等待时打「正在输入」的点。
+  const holdClick =
+    SCRIPT[cursor]?.t === 'chat' ? SCRIPT[cursor].hold === 'click' : false
 
   // 剧本指到某个会话：那是「打开就有的历史」，直接显示，不打「正在输入」
   useEffect(() => {
@@ -152,26 +133,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     return () => window.clearTimeout(t)
   }, [stepType, stepThread, openThread])
 
-  // 审讯的推进完全由数据层的等待时间驱动，界面只负责显示「正在输入」
-
-  // 主线：停在一条对话上，或者刚答完一个选项，都先等一会儿再推进。
-  // 消息本身由进度推导，不推就不会出现，所以「正在输入」必然先于它。
-  const answered = stepType === 'choice' && typeof flags[`pick.${cursor}`] === 'number'
-  useEffect(() => {
-    // 投递中的对话由数据层推进，界面不要抢
-    if (sub || delivering || !openThread || openThread !== thread) return
-    if (choice) return
-    if (stepType !== 'chat' && !answered) return
-    setTyping(upcoming.length > 0)
-    const t = window.setTimeout(() => {
-      setTyping(false)
-      if (alive.current) useGame.getState().advance()
-    }, replyDelay)
-    return () => {
-      window.clearTimeout(t)
-      setTyping(false)
-    }
-  }, [cursor, stepType, answered, choice, openThread, thread, replyDelay, upcoming, sub, delivering])
+  // 所有对话都由数据层的等待推进，界面只管显示——玩家在哪一页都不影响剧情走。
+  // 唯一要等玩家的：标了 hold:'click' 的那几句（坏结局前的最后几句话）。
 
   // 滚动：内容变高、或者容器被选项条挤矮，都要重新贴到底
   const stickBottom = () => {
@@ -195,7 +158,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     const id = requestAnimationFrame(stickBottom)
     return () => cancelAnimationFrame(id)
-  }, [lines.length, typing])
+  }, [lines.length, pendingState])
 
   useEffect(() => {
     if (!openThread) return
@@ -246,6 +209,35 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   }
 
   const threads = ['sylvia', ...(added.d8832 ? ['d8832'] : []), ...(added.d9104 ? ['d9104'] : []), 'sys']
+
+  // 任务列表和 OA 的「关联任务」读同一份数据
+  const tasks = visibleTasks(flags)
+  const openTaskItem = openTask ? tasks.find((t) => t.code === openTask) ?? null : null
+  const stateOf = (t: (typeof tasks)[number]) => taskState(t, flags)
+
+  // OA 首页的流程入口：可用性由标记决定，点进去才填表
+  const dtestOn = flags['oa.dtest.available'] === true && flags['oa.dtest.submitted'] !== true
+  const vaxOn = flags['oa.vax.available'] === true && flags['oa.vax.done'] !== true
+  const oaItems: { key: string; label: string; on: boolean; hint: string; form: string }[] = [
+    { key: 'meme', label: '模因使用申请', on: false, hint: '未开放', form: '' },
+    {
+      key: 'dtest',
+      label: 'D 级人员测试申请',
+      on: dtestOn,
+      hint: flags['oa.dtest.submitted'] === true ? '已提交' : dtestOn ? '可申请' : '未开放',
+      form: 'dtest',
+    },
+    {
+      key: 'vax',
+      label: '模因疫苗接种',
+      on: vaxOn,
+      hint: flags['oa.vax.done'] === true ? '已接种' : vaxOn ? '可接种' : '未开放',
+      form: 'vaccine',
+    },
+    { key: 'hyp', label: '远程精神催眠', on: false, hint: '未开放', form: '' },
+    { key: 'who', label: '人员与工位查询', on: false, hint: '未开放', form: '' },
+    { key: 'meet', label: '会议室安排', on: false, hint: '未开放', form: '' },
+  ]
   const meta = openThread ? PEOPLE[openThread] : null
 
   // 未读只保留一套算法：和桌面图标共用 core/inbox
@@ -462,14 +454,26 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 ),
               )}
 
-              {typing ||
-              (pendingState?.speaks &&
-                (pendingState.thread ? pendingState.thread === openThread : thread === openThread)) ? (
+              {pendingState?.speaks &&
+              (pendingState.thread ? pendingState.thread === openThread : thread === openThread) ? (
                 <div className="link-msg link-typing">
                   <span />
                   <span />
                   <span />
                 </div>
+              ) : null}
+
+              {holdClick && openThread === thread ? (
+                <button
+                  className="link-continue"
+                  type="button"
+                  onClick={() => {
+                    playSe('click')
+                    useGame.getState().advance()
+                  }}
+                >
+                  点击继续
+                </button>
               ) : null}
 
               <div ref={bottomRef} />
@@ -479,35 +483,59 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
         {tab === 'task' && !openTask ? (
           <div className="link-list">
-            <button
-              className="link-thread"
-              type="button"
-              onClick={() => {
-                playSe('open')
-                setOpenTask(true)
-              }}
-            >
-              <span className="link-thread__avatar link-thread__avatar--task">T</span>
-              <span className="link-thread__main">
-                <span className="link-thread__row">
-                  <span className="link-thread__name">{BRIEF.title}</span>
-                  <span className="link-thread__time">{BRIEF.state}</span>
+            {tasks.map((t) => (
+              <button
+                key={t.code}
+                className="link-thread"
+                type="button"
+                onClick={() => {
+                  playSe('open')
+                  setOpenTask(t.code)
+                }}
+              >
+                <span className="link-thread__avatar link-thread__avatar--task">T</span>
+                <span className="link-thread__main">
+                  <span className="link-thread__row">
+                    <span className="link-thread__name">{t.title}</span>
+                    <span className="link-thread__time">{stateOf(t)}</span>
+                  </span>
+                  <span className="link-thread__last">
+                    {t.code} · {t.summary}
+                  </span>
                 </span>
-                <span className="link-thread__last">
-                  {BRIEF.code} · {BRIEF.summary}
-                </span>
-              </span>
-            </button>
-            <p className="link-empty">暂无其它任务</p>
+              </button>
+            ))}
+            {tasks.length === 0 ? <p className="link-empty">暂无任务</p> : null}
           </div>
         ) : null}
 
         {tab === 'task' && openTask ? (
           <div className="link-pane">
-            <button className="link-chat__back link-chat__back--top" type="button" onClick={() => setOpenTask(false)}>
+            <button className="link-chat__back link-chat__back--top" type="button" onClick={() => setOpenTask(null)}>
               ‹ 任务列表
             </button>
 
+            {openTask !== BRIEF.code ? (
+              <div className="report">
+                <div className="report__head">
+                  <span className="report__code">{openTask}</span>
+                  <span className="report__state">{openTaskItem ? stateOf(openTaskItem) : ''}</span>
+                </div>
+                <h3 className="report__title">{openTaskItem?.title ?? ''}</h3>
+                <dl className="report__meta">
+                  <dt>发件人</dt>
+                  <dd>{openTaskItem?.from ?? ''}</dd>
+                  <dt>状态</dt>
+                  <dd>{openTaskItem ? stateOf(openTaskItem) : ''}</dd>
+                </dl>
+                {(openTaskItem?.detail ?? []).map((p, i) => (
+                  <section key={i} className="report__sec">
+                    <p>{p}</p>
+                  </section>
+                ))}
+              </div>
+            ) : (
+            <>
             <div className="report">
               <div className="report__head">
                 <span className="report__code">{BRIEF.code}</span>
@@ -597,6 +625,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
               <h4>备注</h4>
               <p className="report__note">{BRIEF.note}</p>
             </section>
+            </>
+            )}
           </div>
         ) : null}
 
@@ -617,35 +647,51 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
         {tab === 'oa' ? (
           <div className="link-pane">
-            {oaPanel ? (
-              <OAPanel form={oaPanel} />
+            {oaForm ? (
+              <>
+                <button
+                  className="link-chat__back link-chat__back--top"
+                  type="button"
+                  onClick={() => setOaForm(null)}
+                >
+                  ‹ OA 首页
+                </button>
+                <OAPanel
+                  form={oaForm}
+                  tasks={tasks.map((t) => `${t.code} ${t.title}`)}
+                  onClose={() => setOaForm(null)}
+                />
+              </>
             ) : (
               <>
-                {oaSubmitted ? (
+                {flags['oa.dtest.submitted'] === true ? (
                   <div className="oa__done">
                     <p className="oa__doneid">OA-20261125-0087</p>
-                    <p className="oa__donestate">已提交 · 等待自动审批系统处理</p>
+                    <p className="oa__donestate">D 级人员测试申请 · 已提交，等待自动审批</p>
                   </div>
                 ) : null}
                 <div className="link-oa">
-                  {['模因使用申请', '模因疫苗接种', '远程精神催眠', '人员与工位查询', '会议室安排', '设备借用'].map(
-                    (label) => (
-                      <button
-                        key={label}
-                        className="link-oa__item"
-                        type="button"
-                        onClick={() => {
+                  {oaItems.map((it) => (
+                    <button
+                      key={it.key}
+                      className={it.on ? 'link-oa__item is-on' : 'link-oa__item'}
+                      type="button"
+                      onClick={() => {
+                        if (!it.on || !it.form) {
                           playSe('deny')
                           setToast('权限不足 · 需部门主管授权')
-                        }}
-                      >
-                        <span className="link-oa__label">{label}</span>
-                        <span className="link-oa__lock">未开放</span>
-                      </button>
-                    ),
-                  )}
+                          return
+                        }
+                        playSe('open')
+                        setOaForm(it.form)
+                      }}
+                    >
+                      <span className="link-oa__label">{it.label}</span>
+                      <span className={it.on ? 'link-oa__lock is-ok' : 'link-oa__lock'}>{it.hint}</span>
+                    </button>
+                  ))}
                 </div>
-                <p className="link-empty">其它流程暂未对本编级开放</p>
+                <p className="link-empty">未开放的流程需要主管授权</p>
               </>
             )}
           </div>

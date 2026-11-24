@@ -14,6 +14,9 @@ const WITH_CONTACTS: Flags = {
   'ch02.added.d9104': true,
 }
 
+/** 第三幕：音浪任务已经下发 */
+const WITH_TASK: Flags = { ...WITH_CONTACTS, stage: 'track', 'meme.unlocked': true, 'task.yinlang': true }
+
 const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
   { label: '第一幕 · 开场', step: 0, flags: {} },
   { label: '第二幕 · 开场', step: 25, flags: PLAYED },
@@ -26,25 +29,24 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
   {
     label: '第三幕 · OA 申请',
     step: 67,
-    flags: { ...WITH_CONTACTS, stage: 'track', 'meme.unlocked': true },
+    flags: { ...WITH_TASK },
   },
   {
     label: '第三幕 · 模因疫苗',
     step: 91,
-    flags: { ...WITH_CONTACTS, stage: 'vax', 'meme.unlocked': true, 'oa.dtest.submitted': true, 'notice.read': true },
+    flags: { ...WITH_TASK, stage: 'vax', 'oa.dtest.submitted': true, 'notice.read': true },
   },
   {
     label: '第三幕 · 下载音浪',
     step: 92,
-    flags: { ...WITH_CONTACTS, stage: 'vax', 'meme.unlocked': true, 'oa.dtest.submitted': true, 'notice.read': true },
+    flags: { ...WITH_TASK, stage: 'vax', 'oa.dtest.submitted': true, 'notice.read': true },
   },
   {
     label: '第三幕 · 看广告',
     step: 93,
     flags: {
-      ...WITH_CONTACTS,
+      ...WITH_TASK,
       stage: 'vax',
-      'meme.unlocked': true,
       'oa.dtest.submitted': true,
       'notice.read': true,
       'oa.vax.done': true,
@@ -54,9 +56,8 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
     label: '第三幕 · 收尾',
     step: 95,
     flags: {
-      ...WITH_CONTACTS,
+      ...WITH_TASK,
       stage: 'after',
-      'meme.unlocked': true,
       'oa.dtest.submitted': true,
       'notice.read': true,
       'oa.vax.done': true,

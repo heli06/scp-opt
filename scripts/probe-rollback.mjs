@@ -139,17 +139,29 @@ async function main() {
   })()`)
   await click('[data-e2e="bad"]', '定性：普通违规')
 
-  // 先演四句嘲讽，然后才黑屏
+  // 四句嘲讽要点「点击继续」，点完才黑屏
   let isBad = false
-  for (let i = 0; i < 24 && !isBad; i++) {
-    await sleep(500)
+  for (let i = 0; i < 30 && !isBad; i++) {
+    await sleep(400)
     isBad = await evaluate(`!!document.querySelector('.end--bad')`)
+    if (isBad) break
+    const hasNext = await evaluate(`!!document.querySelector('.link-continue')`)
+    if (hasNext) await click('.link-continue', '点击继续')
   }
   if (!isBad) {
     await shot('rollback-no-badend')
     throw new Error('选了错误答案却没有进入记忆清除')
   }
   await shot('rollback-badend')
+
+  // 坏结局这一遍不能出现「手抖了」那段（那是另一条分支的剧情）
+  const leaked = await evaluate(`(() => {
+    const g = window.__game.getState()
+    const all = Object.values(g.logs).flat().map((l) => l.text)
+    return all.some((t) => t.includes('手抖了') || t.includes('把记录整理一下'))
+  })()`)
+  console.log('坏结局记录里是否混入后续剧情：', leaked ? '有（错误）' : '没有')
+  if (leaked) throw new Error('走了坏结局，却把后面的剧情也写进了记录')
 
   // 回滚
   await click('.end__btn--bad', '回到定性那一刻')

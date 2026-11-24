@@ -3561,3 +3561,27 @@ button {
   text-align: left;
   color: rgba(255, 255, 255, 0.8);
 }
+
+/* OA 可用的流程 */
+.link-oa__item.is-on {
+  border-color: rgba(63, 169, 201, 0.5);
+  background: rgba(63, 169, 201, 0.1);
+}
+.link-oa__item.is-on .link-oa__label {
+  color: #bfe6f4;
+}
+.link-oa__lock.is-ok {
+  color: #7fd0e8;
+}
+
+/* 点击继续 */
+.link-continue {
+  align-self: center;
+  margin-top: 8px;
+  padding: 14px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 19px;
+  color: rgba(233, 239, 246, 0.7);
+}

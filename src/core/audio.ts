@@ -145,6 +145,24 @@ function playBuffer(url: string, gain: number, onEnded?: () => void) {
 
 /* ---------------- 对外接口 ---------------- */
 
+// 解锁之后如果某次 play() 仍然失败（切后台、解码失败），下一次点击再试一次。
+// 之前只处理了「还没解锁」的情况，解锁后失败就永远静音了。
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', () => {
+    if (pendingBgm) {
+      const id = pendingBgm
+      pendingBgm = null
+      playBgm(id)
+    }
+    if (pendingBgs) {
+      const id = pendingBgs
+      pendingBgs = null
+      bgsCurrent = null
+      playBgs(id)
+    }
+  })
+}
+
 export function unlockAudio() {
   if (unlocked) return
   unlocked = true

@@ -140,7 +140,7 @@ export const MANUAL: ManualEntry[] = [
   {
     id: 'sinan',
     cat: '本作',
-    term: '司南系统',
+    term: '司马系统',
     short: '基金会内部的信息管理系统',
     body: '所有人都用它，没人说得清它是什么时候上线的，也没人见过它的维护人员。',
   },

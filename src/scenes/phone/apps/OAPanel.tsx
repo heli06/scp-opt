@@ -2,12 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { useGame } from '../../../core/store'
 
-const TASKS = [
-  'T-20261124-01 茶水间烫伤事故',
-  'T-20261125-02 音浪摇一摇广告异常调查',
-  'T-20261121-04 档案室异响排查',
-]
-const RIGHT_TASK = 'T-20261125-02 音浪摇一摇广告异常调查'
 const DURATIONS = ['30 分钟', '1 小时', '2 小时']
 const REASONS = ['需要验证模因载体', '例行排查', '组长指派']
 
@@ -59,28 +53,41 @@ function Select({
   )
 }
 
-export function OAPanel({ form }: { form: string }) {
-  if (form === 'vaccine') return <VaccineForm />
-  return <DTestForm />
+export function OAPanel({
+  form,
+  tasks,
+  onClose,
+}: {
+  form: string
+  /** 可关联的任务，形如「T-20261125-02 音浪摇一摇广告异常调查」 */
+  tasks: string[]
+  onClose: () => void
+}) {
+  if (form === 'vaccine') return <VaccineForm onClose={onClose} />
+  return <DTestForm tasks={tasks} onClose={onClose} />
 }
 
-function DTestForm() {
+function DTestForm({ tasks, onClose }: { tasks: string[]; onClose: () => void }) {
   const [task, setTask] = useState<string | null>(null)
   const [dur, setDur] = useState<string | null>(null)
   const [reason, setReason] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
 
   const ready = task !== null && dur !== null && reason !== null
+  // 这次要申请的是音浪那条任务；选错了会被打回
+  const right = tasks.find((t) => t.includes('音浪'))
 
   const submit = () => {
     if (!ready) return
-    if (task !== RIGHT_TASK) {
+    if (!right || task !== right) {
       playSe('deny')
       setErr('关联任务与本次申请类型不匹配，请重新选择。')
       return
     }
     playSe('open')
-    useGame.getState().setFlag('oa.dtest.submitted', true)
+    const st = useGame.getState()
+    st.setFlag('oa.dtest.submitted', true)
+    onClose()
   }
 
   return (
@@ -90,11 +97,19 @@ function DTestForm() {
 
       <div className="oa__field">
         <span className="oa__label">关联任务</span>
-        <Select value={task} options={TASKS} placeholder="请选择要关联的任务" onChange={(v) => { setTask(v); setErr(null) }} />
+        <Select
+          value={task}
+          options={tasks}
+          placeholder="请选择要关联的任务"
+          onChange={(v) => {
+            setTask(v)
+            setErr(null)
+          }}
+        />
       </div>
 
       <div className="oa__field">
-        <span className="oa__label">使用时长</span>
+        <span className="oa__label">实验时长</span>
         <Select value={dur} options={DURATIONS} placeholder="请选择时长" onChange={setDur} />
       </div>
 
@@ -112,7 +127,7 @@ function DTestForm() {
   )
 }
 
-function VaccineForm() {
+function VaccineForm({ onClose }: { onClose: () => void }) {
   const [stage, setStage] = useState<'intro' | 'meme' | 'done'>('intro')
 
   return (
@@ -153,6 +168,7 @@ function VaccineForm() {
             onClick={() => {
               playSe('click')
               useGame.getState().setFlag('oa.vax.done', true)
+              onClose()
             }}
           >
             完成

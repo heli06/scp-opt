@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../../core/store'
-import { playBgm, playBgs, playMe, playSe, startSteps, stopSteps } from '../../core/audio'
+import { playMe, playSe, startSteps, stopSteps } from '../../core/audio'
+import { useSceneAudio } from '../../core/useSceneAudio'
 import { SCRIPT } from '../../core/script'
 import { ALLEY, ALLEY_SHIFTED } from '../../map/alley'
 import { findPath, inRect, isSolid } from '../../map/astar'
@@ -75,10 +76,8 @@ export function MapScene() {
   const wallsRef = useRef<Set<string>>(new Set())
   const [flash, setFlash] = useState(false)
 
-  useEffect(() => {
-    playBgm(shifted ? 'alley_shifted' : 'alley')
-    playBgs('town')
-  }, [shifted])
+  // 离场时把自己的背景音乐、风声、脚步一起收掉
+  useSceneAudio({ bgm: shifted ? 'alley_shifted' : 'alley', bgs: 'town' })
 
   useEffect(() => {
     if (!shifted) return

@@ -24,7 +24,8 @@ import { StoreApp } from './apps/StoreApp'
 import { YinlangApp } from './apps/YinlangApp'
 import { InstallSequence } from './InstallSequence'
 import { Assistant, InstallPet } from './Assistant'
-import { playBgm, playSe } from '../../core/audio'
+import { playSe } from '../../core/audio'
+import { useSceneAudio } from '../../core/useSceneAudio'
 import wallpaper from '../../assets/wallpaper/bg.jpg'
 
 interface AppDef {
@@ -169,9 +170,8 @@ export function PhoneScene() {
   const [noticeIdx, setNoticeIdx] = useState(-1)
   const installedAtMount = useRef(installed)
 
-  useEffect(() => {
-    playBgm('prologue')
-  }, [])
+  // 进手机就是序章曲；离开时（回到地图）由那边的场景接手续上
+  useSceneAudio({ bgm: 'prologue' })
 
   // 剧本要求打开哪个应用，就跟着切换
   useEffect(() => {

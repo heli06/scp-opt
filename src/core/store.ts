@@ -124,23 +124,32 @@ function collectLogs(idx: number, flags: Flags): ChatLogs {
     if (!logs[current]) logs[current] = []
     logs[current].push(line)
   }
-  for (let i = 0; i <= idx; i++) {
+  // 按「真正走过的路径」重放，而不是按索引从头扫到尾。
+  // 否则跳过一段剧情后，那段里的对话仍会被算进历史（坏结局前的嘲讽就踩过这个坑）。
+  let i = 0
+  let guard = 0
+  while (i <= idx && i < SCRIPT.length && guard++ < 5000) {
     const s = SCRIPT[i]
-    if (!s) continue
+    if (!s) break
+
     if (s.t === 'phone') {
       current = s.thread ?? null
+      i += 1
       continue
     }
     if (s.t === 'push') {
       current = s.thread
+      i += 1
       continue
     }
     if (s.t === 'chat') {
       push({ who: s.who, text: s.text })
+      i += 1
       continue
     }
     if (s.t === 'file') {
       push({ who: s.who, text: '', file: { name: s.name, size: s.size, tag: s.tag } })
+      i += 1
       continue
     }
     if (s.t === 'choice') {
@@ -148,8 +157,23 @@ function collectLogs(idx: number, flags: Flags): ChatLogs {
       if (typeof pick === 'number') {
         const opt = s.options[pick]
         if (opt?.reply) push({ who: 'me', text: opt.reply })
+        // 选过的分支按跳转走，没走到的分支不进历史
+        const to = opt?.goto ? LABELS[opt.goto] : undefined
+        if (to !== undefined) {
+          i = to
+          continue
+        }
       }
+      i += 1
+      continue
     }
+    if (s.t === 'jump') {
+      const to = LABELS[s.to]
+      i = to === undefined ? i + 1 : to
+      continue
+    }
+
+    i += 1
   }
   return logs
 }
@@ -321,6 +345,29 @@ function setPending(p: Pending | null): void {
   }, ms + 12)
 }
 
+/**
+ * 停在某一步之后，下一拍什么时候来。
+ * 对话：等「正在输入」的时间；选项：不动，等玩家点；
+ * hold:'click'：也不动，等玩家点。
+ */
+function scheduleNext(idx: number): void {
+  const s = SCRIPT[idx]
+  if (!s || s.t !== 'chat') {
+    setPending(null)
+    return
+  }
+  if (s.hold === 'click') {
+    setPending(null)
+    return
+  }
+  const upcoming = peekChat(idx + 1)
+  setPending({
+    kind: 'advance',
+    at: Date.now() + speechDelay(upcoming),
+    speaks: upcoming.length > 0,
+  })
+}
+
 /** 唯一的推进器：只认时间，不认谁挂的定时器 */
 function tickPending(): void {
   const st = useGame.getState()
@@ -483,6 +530,8 @@ export const useGame = create<GameStore>((set, get) => ({
       saveable,
       bootNote: saveable ? '' : '存档不可用，本局进度不会保存',
     })
+    // 读档停在一句话中间（比如关页面前刚发生一句），也要接着播
+    if (!bootPush) scheduleNext(resolved.idx)
 
     if (wantReset && saveable) {
       clearLocal()
@@ -528,26 +577,19 @@ export const useGame = create<GameStore>((set, get) => ({
     // 对话和选项本身不决定界面：界面由最近一条 phone 指令定，
     // 这里保持不动，免得玩家正看着聊天页却被切回任务页
     if (!CHANGES_SCREEN[next.t]) {
-      const stillDelivering = get().delivering && next.t === 'chat'
       set({
         cursor: resolved.idx,
         flags: resolved.flags,
         logs: collectLogs(resolved.idx, resolved.flags),
         choice: choiceOf(resolved.idx, resolved.flags),
         pushing: null,
-        delivering: stillDelivering,
+        delivering: get().delivering && next.t === 'chat',
+        // 等待标记也要在这里挂上：这条路径不改画面，但必须有人听标记
+        waitingFlag: next.t === 'waitFlag' ? next.key : null,
       })
-      // 投递中：下一句是对话就留出说话的时间，否则只是翻到选项
-      if (stillDelivering) {
-        const upcoming = peekChat(resolved.idx + 1)
-        setPending({
-          kind: 'advance',
-          at: Date.now() + speechDelay(upcoming),
-          speaks: upcoming.length > 0,
-        })
-      } else {
-        setPending(null)
-      }
+      // 每一句对话都排下一拍，玩家看不看都一样；
+      // 例外是 hold:'click'（坏结局最后几句），等玩家点了才走。
+      scheduleNext(resolved.idx)
       return
     }
 
@@ -598,11 +640,13 @@ export const useGame = create<GameStore>((set, get) => ({
           pushing: null,
           delivering: false,
         })
+        // 跳到的是一句话，就按说话节奏往下走
+        scheduleNext(r.idx)
         return
       }
     }
 
-    // 回答之后只更新记录与选项，屏幕保持原样
+    // 回答之后：自己的台词立刻出现，对面那句按节奏来
     set({
       cursor,
       flags: next,
@@ -610,7 +654,11 @@ export const useGame = create<GameStore>((set, get) => ({
       choice: choiceOf(cursor, next),
       pushing: null,
       delivering: false,
-      pending: null,
+    })
+    setPending({
+      kind: 'advance',
+      at: Date.now() + speechDelay(peekChat(cursor + 1)),
+      speaks: peekChat(cursor + 1).length > 0,
     })
   },
 
@@ -732,6 +780,8 @@ export const useGame = create<GameStore>((set, get) => ({
         ? { kind: 'advance', at: Date.now() + jumpPush.delay, speaks: true }
         : null,
     })
+    // 落在某句对话上就接着往下播，不然跳过来会停在半句
+    if (!jumpPush) scheduleNext(resolved.idx)
 
     if (get().saveable) {
       void persistNow({ v: SAVE_VERSION, cursor: resolved.idx, flags })

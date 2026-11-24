@@ -41,7 +41,13 @@ export type Step =
   | { t: 'jump'; to: string }
   /** 聊天里的一条文件卡片 */
   | { t: 'file'; who: string; name: string; size: string; tag?: string }
-  | { t: 'chat'; who: string; text: string }
+  | {
+      t: 'chat'
+      who: string
+      text: string
+      /** 标了 click 就停在这儿，等玩家点一下才继续（坏结局前的最后几句话） */
+      hold?: 'click'
+    }
   | { t: 'choice'; prompt?: string; options: ChoiceOption[] }
   | { t: 'install' }
   | { t: 'waitFlag'; key: string }
