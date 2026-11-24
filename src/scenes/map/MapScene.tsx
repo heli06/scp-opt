@@ -31,8 +31,6 @@ interface Runtime {
   /** 玩家点了墙：走到位就直接撞，不再看距离 */
   bumpPending: boolean
   lastZone: string | null
-  /** 上一次看到的等待对象；换了就说明剧本刚挂上新的等待 */
-  waitRef: unknown
   ripples: { x: number; y: number; t: number }[]
 }
 
@@ -156,7 +154,6 @@ export function MapScene() {
         enter: null,
         bumpPending: false,
         lastZone: null,
-        waitRef: null,
         ripples: [],
       }
     }
@@ -302,21 +299,13 @@ export function MapScene() {
       for (const [id, r] of Object.entries(def.zones)) {
         if (inRect(cx, cy, r)) zone = id
       }
-      // 剧本刚挂上一个新的等待时，把「上次所在区域」清掉，重新评估当前位置。
-      // 否则玩家要是提前站进了目标区域，之后就再也不会有「刚进入」的变化，
-      // 那个到达事件永远发不出来（撞墙前的那段对话就是这么丢的）。
-      if (st.waiting !== s.waitRef) {
-        s.waitRef = st.waiting
-        s.lastZone = null
-      }
-
-      if (zone && zone !== s.lastZone) {
-        s.lastZone = zone
-        if (st.waiting?.event === 'arrive' && (!st.waiting.zone || st.waiting.zone === zone)) {
-          st.notify('arrive', zone)
-        }
-      } else if (!zone) {
-        s.lastZone = null
+      // 到达判定：只要「此刻人在目标区域里」就算到，不再要求「刚跨进边界」。
+      // 以前要求区域发生变化，玩家要是先站进角落、剧本才挂上等待，
+      // 就永远等不到（得先走开再走回来）——撞墙前那段对话就是这么丢的。
+      s.lastZone = zone
+      const wantZone = st.waiting?.event === 'arrive' ? st.waiting : null
+      if (zone && wantZone && (!wantZone.zone || wantZone.zone === zone)) {
+        st.notify('arrive', zone)
       }
 
       // 开发期探针：给出角色位置，并能把他挪到指定格，用来验证自动撞墙
