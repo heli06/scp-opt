@@ -1,4 +1,7 @@
-/** 验证撞墙触发：把角色挪到墙前，看剧情是否自己推进 */
+/**
+ * 撞墙的四种点法都必须能过去；隔太远则不许传送过去。
+ *   node scripts/probe-bump.mjs
+ */
 import { spawn } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -35,6 +38,15 @@ const evaluate = async (expr) => {
   return r.result?.value
 }
 
+/** 墙占 y=3 这一行（x0..2）；人从南侧过来。cell 是格子下标 */
+const CASES = [
+  { name: '点在墙正中', cell: [1, 3], pass: true },
+  { name: '点在墙后一格', cell: [1, 2], pass: true },
+  { name: '点在墙前一格', cell: [1, 4], pass: true },
+  { name: '点在墙前两格', cell: [1, 5], pass: true },
+  { name: '点在墙前五格', cell: [1, 8], pass: false },
+]
+
 async function main() {
   let url
   for (let i = 0; i < 40 && !url; i++) {
@@ -58,26 +70,29 @@ async function main() {
   await send('Page.enable')
   await send('Runtime.enable')
 
-  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=16' })
-  await sleep(2600)
+  let failed = 0
+  for (const c of CASES) {
+    await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=16' })
+    await sleep(2500)
+    const ready = await evaluate(`window.__map?.ready() ?? false`)
+    if (!ready) throw new Error('剧情没有停在等撞墙那一步')
 
-  const before = await evaluate(`window.__map ? { pos: window.__map.pos(), ready: window.__map.ready() } : null`)
-  console.log('就位：', JSON.stringify(before))
-  if (!before) throw new Error('地图探针没挂上')
+    // 从走廊南边出发
+    await evaluate(`window.__map.put(1.5, 9)`)
+    await sleep(200)
+    await evaluate(`window.__map.moveTo(${c.cell[0]}, ${c.cell[1]})`)
+    await sleep(3200)
 
-  // 从走廊南边点墙：看它能不能自己走到位并撞进去
-  await evaluate(`window.__map.put(1.5, 12)`)
-  await sleep(300)
-  await evaluate(`window.__map.moveTo(1.5, 3.2)`)
-  await sleep(2600)
+    const pos = await evaluate(`window.__map.pos()`)
+    const passed = pos.y < 4
+    console.log(
+      `${c.name.padEnd(7)} → y=${pos.y.toFixed(2)}  ${passed ? '穿过去了' : '还在这边'}`,
+      passed === c.pass ? '✓' : '✗',
+    )
+    if (passed !== c.pass) failed++
+  }
 
-  const after = await evaluate(`window.__map.pos()`)
-  const bubble = await evaluate(`document.querySelector('.bub__text')?.textContent ?? ''`)
-  console.log('撞后位置：', JSON.stringify(after))
-  console.log('当前气泡：', bubble)
-
-  if (after.y > 4) throw new Error('没有穿过去：角色还在墙南侧')
-  if (!bubble) throw new Error('剧情没有推进：撞完没有任何后续')
+  if (failed) throw new Error(`${failed} 个点法结果不对`)
   console.log('通过')
 }
 

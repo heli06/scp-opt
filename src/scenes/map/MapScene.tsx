@@ -26,6 +26,8 @@ interface Runtime {
   camY: number
   shake: number
   enter: { t: number; fx: number; fy: number; tx: number; ty: number } | null
+  /** 玩家点了墙：走到位就直接撞，不再看距离 */
+  bumpPending: boolean
   lastZone: string | null
   ripples: { x: number; y: number; t: number }[]
 }
@@ -75,6 +77,9 @@ export function MapScene() {
   const rt = useRef<Runtime | null>(null)
   const wallsRef = useRef<Set<string>>(new Set())
   const [flash, setFlash] = useState(false)
+  // 站在墙前、剧情也在等撞墙时，底部改成「按一下墙」
+  const [nearWall, setNearWall] = useState(false)
+  const nearRef = useRef(false)
 
   // 离场时把自己的背景音乐、风声、脚步一起收掉
   useSceneAudio({ bgm: shifted ? 'alley_shifted' : 'alley', bgs: 'town' })
@@ -141,9 +146,24 @@ export function MapScene() {
         camY: 0,
         shake: 0,
         enter: null,
+        bumpPending: false,
         lastZone: null,
         ripples: [],
       }
+    }
+
+    /**
+     * 点到的这一格算不算「墙」。
+     * 墙本身只有一格高，但画面上是巷子尽头那片黑，所以再往北扩一格也算，
+     * 免得手指偏半格就变成了“走到墙背后去”。
+     */
+    const isWallCell = (cx: number, cy: number): boolean => {
+      const ph = def.phantom
+      if (!ph) return false
+      if (inRect(cx, cy, ph.rect)) return true
+      const justBehind =
+        cy === ph.rect.y - 1 && cx >= ph.rect.x - 1 && cx <= ph.rect.x + ph.rect.w
+      return justBehind
     }
 
     const tryMoveTo = (wx: number, wy: number) => {
@@ -151,19 +171,20 @@ export function MapScene() {
       const open = wallsRef.current
       const from = { x: s.px / CELL, y: s.py / CELL }
       const cell = { x: Math.floor(wx / CELL), y: Math.floor(wy / CELL) }
+      const ph = def.phantom
 
       let path: { x: number; y: number }[] | null = null
+      const wallHit = ph !== undefined && !open.has(ph.id) && isWallCell(cell.x, cell.y)
 
-      if (isSolid(def, cell.x, cell.y, open)) {
-        const ph = def.phantom
-        if (ph && inRect(cell.x, cell.y, ph.rect) && !open.has(ph.id)) {
-          // 点墙只是走过去，撞墙由走近后自动触发
-          path = findApproach(def, from, ph.rect, open)
-        }
-        if (!path) {
-          path = findApproach(def, from, { x: cell.x, y: cell.y, w: 1, h: 1 }, open)
-        }
+      if (wallHit && ph) {
+        // 点墙（含墙后那一格）：走到贴墙的格子，到位后直接撞，不再用距离判
+        path = findApproach(def, from, ph.rect, open)
+        s.bumpPending = Boolean(path && path.length)
+      } else if (isSolid(def, cell.x, cell.y, open)) {
+        s.bumpPending = false
+        path = findApproach(def, from, { x: cell.x, y: cell.y, w: 1, h: 1 }, open)
       } else {
+        s.bumpPending = false
         path = findPath(def, from, cell, open)
       }
 
@@ -292,13 +313,27 @@ export function MapScene() {
         }
       }
 
-      // 撞墙：先走进墙里，完全没入后才穿过去
-      // 撞墙：剧情到位 + 人走近，就自动往里走，不依赖点击
+      // 撞墙：剧情到位 + （点了墙且已走到位）或（自己走到了跟前）
       const ph = def.phantom
-      if (ph && !s.enter && !wallsRef.current.has(ph.id) && bumpReady()) {
+      if (ph && !s.enter && !wallsRef.current.has(ph.id)) {
         const nx = Math.max(ph.rect.x, Math.min(s.px / CELL, ph.rect.x + ph.rect.w))
         const ny = Math.max(ph.rect.y, Math.min(s.py / CELL, ph.rect.y + ph.rect.h))
-        if (Math.hypot(nx - s.px / CELL, ny - s.py / CELL) < 1.15) {
+        const dist = Math.hypot(nx - s.px / CELL, ny - s.py / CELL)
+        const ready = bumpReady()
+
+        // 底部提示：站在墙前面且还没撞，就告诉玩家该做什么
+        const near = ready && dist < 3
+        if (near !== nearRef.current) {
+          nearRef.current = near
+          setNearWall(near)
+        }
+
+        // 点了墙：走到位就撞，不再用 1.15 卡（差半格的情况就是这么来的）
+        const byClick = s.bumpPending && s.path.length === 0 && dist < 2.4
+        const byWalk = dist < 1.6
+
+        if (ready && (byClick || byWalk)) {
+          s.bumpPending = false
           s.path = []
           playSe('bump')
           s.enter = {
@@ -369,7 +404,9 @@ export function MapScene() {
         </svg>
         <span className="map__compass-n">北</span>
       </div>
-      <div className="map__hint">{bubble ? '点击可跳过' : '点击地面移动'}</div>
+      <div className="map__hint">
+        {bubble ? '点击可跳过' : nearWall ? '按一下墙' : '点击地面移动'}
+      </div>
       <div className={flash ? 'map__flash is-on' : 'map__flash'} />
     </div>
   )
