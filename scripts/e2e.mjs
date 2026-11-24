@@ -1,7 +1,5 @@
 /**
- * 用真实鼠标点击走一遍关键路径。
- * 起一个带调试端口的浏览器，通过 DevTools 协议发点击事件，每步截图。
- *
+ * 用真实鼠标点击走关键路径。
  *   node scripts/e2e.mjs
  */
 import { spawn } from 'node:child_process'
@@ -66,8 +64,26 @@ async function shot(name) {
   writeFileSync(`${OUT}/${name}.png`, Buffer.from(res.data, 'base64'))
 }
 
-/** 找到元素中心点，真的按下再抬起 */
+async function waitFor(selector, timeout = 4000) {
+  const end = Date.now() + timeout
+  while (Date.now() < end) {
+    const ok = await evaluate(`(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    })()`)
+    if (ok) return true
+    await sleep(150)
+  }
+  return false
+}
+
 async function click(selector, label) {
+  if (!(await waitFor(selector))) {
+    const now = await evaluate(`document.querySelector('.link-chat__who')?.textContent ?? '(不在会话里)'`)
+    throw new Error(`找不到可点击元素：${label} (${selector})，当前：${now}`)
+  }
   const box = await evaluate(`(() => {
     const el = document.querySelector(${JSON.stringify(selector)});
     if (!el) return null;
@@ -86,7 +102,43 @@ async function click(selector, label) {
     })
     await sleep(40)
   }
-  await sleep(360)
+  await sleep(320)
+}
+
+const counts = () =>
+  evaluate(`({
+    me: document.querySelectorAll('.link-msg.is-me').length,
+    other: document.querySelectorAll('.link-msg:not(.is-me):not(.link-typing)').length,
+    opts: document.querySelectorAll('.link-choice__btn').length,
+    typing: document.querySelectorAll('.link-typing').length,
+  })`)
+
+const header = () => evaluate(`document.querySelector('.link-chat__who')?.textContent ?? ''`)
+
+/**
+ * 一路点选项，直到离开这个会话或没有可点的。
+ * 一旦会话标题变了（说明剧情已经把我们带到别处）立刻停手，
+ * 否则会继续点下去，把第三幕的定性选项也点了。
+ */
+async function finishThread(name, max = 30) {
+  for (let i = 0; i < max; i++) {
+    const now = await header()
+    if (!now.includes(name)) break
+    const c = await counts()
+    if (c.opts > 0 && c.typing === 0) {
+      await click('.link-choice__btn', `${name} 第 ${i + 1} 个选项`)
+      await sleep(1200)
+      continue
+    }
+    if (c.opts === 0 && c.typing === 0) {
+      await sleep(600)
+      const again = await counts()
+      if (again.opts === 0 && again.typing === 0) break
+    }
+    await sleep(900)
+  }
+  await shot(`${name}-done`)
+  return counts()
 }
 
 async function main() {
@@ -105,47 +157,97 @@ async function main() {
   await send('Page.enable')
   await send('Runtime.enable')
 
-  // 从「事故报告已打开」开始，后面全部用真实点击
-  await send('Page.navigate', { url: `${BASE}/?reset=1&step=48&ins=1&pet=1&task=1` })
+  // 从事故报告开始，后面全部真实点击
+  await send('Page.navigate', { url: `${BASE}/?reset=1&step=49&ins=1&pet=1&task=1` })
   await sleep(2600)
   await shot('01-report')
 
-  // 加两个联系人：点报告里那两个蓝色编号
   await click('.namechip', '第一个蓝色编号')
-  await shot('02-added-one')
-  const chips = await evaluate(`document.querySelectorAll('.namechip').length`)
-  if (chips > 1) await click('.namechip:not(.is-added)', '第二个蓝色编号')
-  await shot('03-both-added')
+  const more = await evaluate(`document.querySelectorAll('.namechip:not(.is-added)').length`)
+  if (more > 0) await click('.namechip:not(.is-added)', '第二个蓝色编号')
+  await shot('02-added')
 
-  // 回通讯列表
+  // 回通讯，逐个审讯
   await click('.link__tabs .link-tab', '通讯页签')
-  await shot('04-list')
+  await shot('03-list')
 
-  // 点 D-8832
-  const hit = await evaluate(`(() => {
-    const rows = [...document.querySelectorAll('.link-thread')];
-    const row = rows.find((r) => r.textContent.includes('D-8832'));
-    if (!row) return false;
-    row.setAttribute('data-e2e', 'd8832');
-    return true;
+  for (const who of ['D-8832', 'D-9104']) {
+    const ok = await evaluate(`(() => {
+      const rows = [...document.querySelectorAll('.link-thread')];
+      const row = rows.find((r) => r.textContent.includes(${JSON.stringify(who)}));
+      if (!row) return false;
+      row.setAttribute('data-e2e', 'target');
+      return true;
+    })()`)
+    if (!ok) throw new Error(`通讯列表里没有 ${who}`)
+    await click('[data-e2e="target"]', `${who} 会话`)
+    await evaluate(`document.querySelector('[data-e2e="target"]')?.removeAttribute('data-e2e')`)
+
+    const first = await evaluate(`!!document.querySelector('.subcard__btn')`)
+    if (first) await click('.subcard__btn', `${who} 发起审讯`)
+    else await click('.link-choice__btn', `${who} 继续`)
+
+    await sleep(1500)
+    await finishThread(who)
+
+    // 还在他的话里就退回列表，准备下一个
+    const now = await header()
+    if (now.includes(who)) await click('.link-chat__back', '返回通讯')
+  }
+
+  // 审讯都完了：Sylvia 应该带着新消息出现
+  await sleep(1600)
+  let head = await evaluate(`document.querySelector('.link-chat__who')?.textContent ?? ''`)
+  if (!head.includes('Sylvia')) {
+    const ok = await evaluate(`(() => {
+      const rows = [...document.querySelectorAll('.link-thread')];
+      const row = rows.find((r) => r.textContent.includes('Sylvia'));
+      if (!row) return false;
+      row.setAttribute('data-e2e', 'sylvia');
+      return true;
+    })()`)
+    if (!ok) throw new Error('通讯列表里没有 Sylvia')
+    await click('[data-e2e="sylvia"]', 'Sylvia 会话')
+    await sleep(1800)
+    head = await evaluate(`document.querySelector('.link-chat__who')?.textContent ?? ''`)
+  }
+  if (!head.includes('Sylvia')) {
+    await shot('04-no-sylvia')
+    throw new Error(`审讯结束后没有回到 Sylvia，当前会话是「${head}」`)
+  }
+
+  const arrived = await evaluate(
+    `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('有结果了没'))`,
+  )
+  if (!arrived) {
+    await shot('04-no-message')
+    throw new Error('Sylvia 没有发来「有结果了没？」')
+  }
+  await shot('04-sylvia')
+
+  // 时序断言：点完选项，李原的话立刻出现，对面的话必须等
+  const before = await counts()
+  await evaluate(`(() => {
+    const b = [...document.querySelectorAll('.link-choice__btn')].find((x) => x.textContent.includes('异常事件'));
+    b?.setAttribute('data-e2e', 'pick');
   })()`)
-  if (!hit) throw new Error('通讯列表里没有 D-8832')
-  await click('[data-e2e="d8832"]', 'D-8832 会话')
-  await shot('05-thread')
+  await click('[data-e2e="pick"]', '定性：异常事件')
+  const t0 = await counts()
+  await sleep(450)
+  const t800 = await counts()
+  await sleep(1600)
+  const t2500 = await counts()
 
-  // 点「发起审讯」
-  await click('.subcard__btn', '发起审讯')
-  await shot('06-first-line')
+  console.log('点击前', before)
+  console.log('点击后', t0)
+  console.log('0.8 秒', t800)
+  console.log('2.5 秒', t2500)
 
-  await sleep(2600)
-  await shot('07-after-reply')
+  if (t0.me <= before.me) throw new Error('点了选项后自己那句没有立刻出现')
+  if (t800.other > t0.other) throw new Error('对面回得太快：0.8 秒内就出现了新消息')
+  if (t2500.other <= t0.other) throw new Error('对面一直没回：2.5 秒后仍无新消息')
 
-  const msgs = await evaluate(`document.querySelectorAll('.link-msg:not(.link-typing)').length`)
-  const opts = await evaluate(`document.querySelectorAll('.link-choice__btn').length`)
-  console.log(`消息数 ${msgs} / 选项数 ${opts}`)
-  if (msgs < 2) throw new Error('审讯没有推进：消息数不足')
-  if (opts < 1) throw new Error('审讯没有出现下一步选项')
-
+  await shot('05-after-reply')
   console.log('通过')
 }
 

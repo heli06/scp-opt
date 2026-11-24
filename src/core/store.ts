@@ -132,7 +132,15 @@ function collectLogs(idx: number, flags: Flags): ChatLogs {
 }
 
 function viewForIndex(idx: number, flags: Flags): View {
-  return { ...baseView(idx), logs: collectLogs(idx, flags) }
+  return { ...baseView(idx), logs: collectLogs(idx, flags), choice: choiceOf(idx, flags) }
+}
+
+/** 选项是否还等着玩家点：点过就不再显示 */
+function choiceOf(idx: number, flags: Flags): View['choice'] {
+  const s = SCRIPT[idx]
+  if (!s || s.t !== 'choice') return null
+  if (typeof flags[`pick.${idx}`] === 'number') return null
+  return { prompt: s.prompt, options: s.options }
 }
 
 function baseView(idx: number): View {
@@ -144,7 +152,6 @@ function baseView(idx: number): View {
     return {
       ...base,
       logs: collectLogs(idx, {}),
-      choice: step.t === 'choice' ? { prompt: step.prompt, options: step.options } : null,
       installing: step.t === 'install',
       waitingFlag: step.t === 'waitFlag' ? step.key : null,
     }
@@ -219,6 +226,12 @@ function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
       i += 1
       continue
     }
+    // 只负责显示画面的 phone，后面紧跟等待标记时不算一个停顿点，
+    // 直接跳到等待上，否则标记来了也没人在听。
+    if (step.t === 'phone' && SCRIPT[i + 1]?.t === 'waitFlag') {
+      i += 1
+      continue
+    }
     break
   }
   return { idx: i, flags: f }
@@ -233,13 +246,6 @@ function settle(flags: Flags, thread: string): Flags {
   const out: Flags = { ...flags, [`ch02.done.${thread}`]: true }
   if (out['ch02.done.d8832'] === true && out['ch02.done.d9104'] === true) out['ch02.done'] = true
   return out
-}
-
-/** 把一条消息追加到指定会话 */
-function pushLine(logs: ChatLogs, thread: string | null, line: ChatLine): ChatLogs {
-  const key = thread ?? 'sys'
-  const prev = logs[key] ?? []
-  return { ...logs, [key]: [...prev, line] }
 }
 
 export const useGame = create<GameStore>((set, get) => ({
@@ -309,91 +315,25 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   advance() {
-    const { cursor, flags, logs, thread } = get()
+    const { cursor, flags } = get()
     const resolved = resolve(cursor + 1, flags)
-    const next = SCRIPT[resolved.idx]
-
-    if (!next) {
-      set({ ...END_VIEW, logs, cursor: resolved.idx, flags: resolved.flags })
+    if (!SCRIPT[resolved.idx]) {
+      set({ ...END_VIEW, logs: collectLogs(resolved.idx, resolved.flags), cursor: resolved.idx, flags: resolved.flags })
       return
     }
-
-    if (next.t === 'chat') {
-      set({
-        cursor: resolved.idx,
-        flags: resolved.flags,
-        thread: thread ?? 'sys',
-        logs: pushLine(logs, thread, { who: next.who, text: next.text }),
-        choice: null,
-        installing: false,
-        waitingFlag: null,
-        bubble: null,
-      })
-      return
-    }
-
-    if (next.t === 'choice') {
-      set({
-        cursor: resolved.idx,
-        flags: resolved.flags,
-        choice: { prompt: next.prompt, options: next.options },
-        installing: false,
-        waitingFlag: null,
-      })
-      return
-    }
-
-    if (next.t === 'install') {
-      set({ cursor: resolved.idx, flags: resolved.flags, installing: true, choice: null, waitingFlag: null })
-      return
-    }
-
-    if (next.t === 'waitFlag') {
-      set({ cursor: resolved.idx, flags: resolved.flags, waitingFlag: next.key, choice: null })
-      return
-    }
-
-    if (next.t === 'bubble') {
-      set({
-        cursor: resolved.idx,
-        flags: resolved.flags,
-        bubble: { text: next.text, comm: next.comm === true, narr: next.narr === true, who: next.who },
-        waiting: null,
-      })
-      return
-    }
-
-    if (next.t === 'wait') {
-      set({
-        cursor: resolved.idx,
-        flags: resolved.flags,
-        bubble: null,
-        waiting: { event: next.event, zone: next.zone },
-      })
-      return
-    }
-
-    // 切场景时只换画面，聊天记录必须保留
-    set({
-      ...viewOf(next),
-      logs,
-      choice: null,
-      installing: false,
-      waitingFlag: null,
-      cursor: resolved.idx,
-      flags: resolved.flags,
-    })
+    // 画面与消息全部由进度推导，这里只移动进度
+    set({ ...viewForIndex(resolved.idx, resolved.flags), cursor: resolved.idx, flags: resolved.flags })
   },
 
   choose(index) {
-    const { cursor, thread, logs } = get()
+    const { cursor, flags } = get()
     const step = SCRIPT[cursor]
     if (!step || step.t !== 'choice') return
     const opt = step.options[index]
     if (!opt) return
-    // 记下选了什么，读档重放历史时才补得回这一句
-    set({ flags: { ...get().flags, [`pick.${cursor}`]: index } })
-    if (opt.reply) set({ logs: pushLine(logs, thread, { who: 'me', text: opt.reply }) })
+
+    // 只记录选了哪一句；下一句什么时候出现由界面上的计时器决定
+    const next: Flags = { ...flags, [`pick.${cursor}`]: index }
 
     if (opt.badEnd) {
       let target = -1
@@ -403,13 +343,13 @@ export const useGame = create<GameStore>((set, get) => ({
           break
         }
       }
-      set({ choice: null })
-      if (target >= 0) get().jump(target)
-      return
+      if (target >= 0) {
+        get().jump(target)
+        return
+      }
     }
 
-    set({ choice: null })
-    get().advance()
+    set({ ...viewForIndex(cursor, next), cursor, flags: next })
   },
 
   finishInstall() {
@@ -422,7 +362,7 @@ export const useGame = create<GameStore>((set, get) => ({
   restart() {
     clearLocal()
     const resolved = resolve(0, {})
-    set({ ...viewForIndex(resolved.idx, resolved.flags), cursor: resolved.idx, flags: resolved.flags, logs: {} })
+    set({ ...viewForIndex(resolved.idx, resolved.flags), cursor: resolved.idx, flags: resolved.flags })
   },
 
   setUiOpenTask(v) {

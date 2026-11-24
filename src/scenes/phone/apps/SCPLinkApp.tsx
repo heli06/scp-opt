@@ -76,7 +76,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const [q, setQ] = useState('')
   const [typing, setTyping] = useState(false)
   const alive = useRef(true)
-  const msgsRef = useRef<HTMLDivElement>(null)
+  const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     alive.current = true
@@ -128,22 +128,46 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     setOpenThread(id)
   }
 
-  // 主线：剧本停在某个会话、玩家也看着它，对话才开始往下走
-  useEffect(() => {
-    if (stepType !== 'phone' || !stepThread || openThread !== stepThread) return
-    const t = window.setTimeout(() => {
-      if (alive.current) useGame.getState().advance()
-    }, 460)
-    return () => window.clearTimeout(t)
-  }, [stepType, stepThread, openThread])
-
   const sub = openThread ? subState(openThread, flags) : null
   const subLines = openThread && sub ? replaySub(openThread, flags) : null
   const lines = openThread === 'sys' ? SYS_LINES : subLines ?? logs[openThread ?? ''] ?? []
 
-  const isChatStep = stepType === 'chat'
+  /** 往后找下一句要出现的话，用来决定「正在输入」要停多久 */
+  const upcoming = (() => {
+    for (let i = cursor + 1; i < SCRIPT.length; i++) {
+      const s = SCRIPT[i]
+      if (!s) break
+      if (s.t === 'setFlag' || s.t === 'mark' || s.t === 'openWall') continue
+      if (s.t === 'chat') return s.text
+      return ''
+    }
+    return ''
+  })()
 
-  // 审讯子流程：下一步是对话就等一会儿再放出来，期间显示「正在输入」
+  const replyDelay = 900 + Math.min(700, upcoming.length * 20)
+
+  // 正看着某个会话时，如果又来了别人的消息，就切过去；
+  // 停在列表上则不抢，让红点提示玩家自己点。
+  useEffect(() => {
+    if (stepType !== 'phone' || !stepThread) return
+    setOpenThread((cur) => (cur && cur !== stepThread ? stepThread : cur))
+  }, [stepThread, stepType])
+
+  // 剧本停在某个会话上、玩家也看着它：先亮一下「正在输入」，再让第一条进来
+  useEffect(() => {
+    if (stepType !== 'phone' || !stepThread || openThread !== stepThread) return
+    setTyping(true)
+    const t = window.setTimeout(() => {
+      setTyping(false)
+      if (alive.current) useGame.getState().advance()
+    }, 620)
+    return () => {
+      window.clearTimeout(t)
+      setTyping(false)
+    }
+  }, [stepType, stepThread, openThread])
+
+  // 审讯子流程：下一步是对话就等一会儿再放出来
   const subNext = sub && sub.kind === 'chat' && sub.step && 'text' in sub.step ? sub.step.text : ''
   useEffect(() => {
     if (!openThread || !sub || sub.kind !== 'chat') return
@@ -159,30 +183,30 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     }
   }, [openThread, sub?.cur, sub?.kind, subNext])
 
-  // 主线对话：同样先「正在输入」
+  // 主线：停在一条对话上，或者刚答完一个选项，都先等一会儿再推进。
+  // 消息本身由进度推导，不推就不会出现，所以「正在输入」必然先于它。
+  const answered = stepType === 'choice' && typeof flags[`pick.${cursor}`] === 'number'
   useEffect(() => {
-    if (sub || !isChatStep || choice || !openThread || openThread !== thread) return
-    setTyping(true)
-    const last = lines[lines.length - 1]
-    const ms = 900 + Math.min(700, (last?.text.length ?? 0) * 20)
+    if (sub || !openThread || openThread !== thread) return
+    if (choice) return
+    if (stepType !== 'chat' && !answered) return
+    setTyping(upcoming.length > 0)
     const t = window.setTimeout(() => {
       setTyping(false)
       if (alive.current) useGame.getState().advance()
-    }, ms)
+    }, replyDelay)
     return () => {
       window.clearTimeout(t)
       setTyping(false)
     }
-  }, [cursor, isChatStep, choice, openThread, thread, lines.length, sub])
+  }, [cursor, stepType, answered, choice, openThread, thread, replyDelay, upcoming, sub])
 
-  const openedRef = useRef<string | null>(null)
+  // 滚动：末尾放一个锚点，谁在滚都能贴到底
   useEffect(() => {
-    const el = msgsRef.current
-    if (!el) return
-    const fresh = openedRef.current !== openThread
-    openedRef.current = openThread
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160
-    if (fresh || nearBottom) el.scrollTop = el.scrollHeight
+    const id = requestAnimationFrame(() => {
+      bottomRef.current?.scrollIntoView({ block: 'end' })
+    })
+    return () => cancelAnimationFrame(id)
   }, [openThread, lines.length, typing])
 
   useEffect(() => {
@@ -324,7 +348,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 )}
               </span>
             </div>
-            <div className="link-chat__msgs" ref={msgsRef}>
+            <div className="link-chat__msgs">
               {lines.length === 0 && !showSubCard ? (
                 <p className="link-empty">{stepThread === openThread ? '正在接通…' : '还没有记录'}</p>
               ) : null}
@@ -356,6 +380,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                   <span />
                 </div>
               ) : null}
+
+              <div ref={bottomRef} />
             </div>
           </div>
         ) : null}

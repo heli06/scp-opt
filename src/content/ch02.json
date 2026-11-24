@@ -55,11 +55,9 @@
     },
     { "t": "chat", "who": "sylvia", "text": "赶紧去干活吧。祝你好运。" },
 
+    { "t": "setFlag", "key": "stage", "value": "add" },
     { "t": "phone", "hint": "大肥鱼已经在你桌面上，点开 SCP-Link 看任务" },
     { "t": "phone", "app": "link", "tab": "task" },
-    { "t": "setFlag", "key": "stage", "value": "add" },
-
-    { "t": "setFlag", "key": "stage", "value": "call" },
     { "t": "waitFlag", "key": "ch02.done" }
   ]
 }
