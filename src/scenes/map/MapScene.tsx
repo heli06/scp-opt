@@ -203,11 +203,14 @@ export function MapScene() {
 
       const st = useGame.getState()
       if (st.bubble) {
-        // 气泡刚弹出的一小段时间内不吃点击，避免走路时误触跳过台词
-        if (performance.now() - bubbleAt.current < BUBBLE_GUARD) return
-        playSe('click')
-        st.advance()
-        return
+        // 刚弹出的这一小会儿不翻页，避免走路时误触跳过台词；
+        // 但点击照样要当成「走到那儿」——否则玩家读着台词点地面，看着像什么都没发生。
+        const fresh = performance.now() - bubbleAt.current < BUBBLE_GUARD
+        if (!fresh) {
+          playSe('click')
+          st.advance()
+          if (useGame.getState().scene !== 'map') return
+        }
       }
 
       const rect = canvas.getBoundingClientRect()
@@ -321,6 +324,14 @@ export function MapScene() {
           },
           ready: () => bumpReady(),
           moveTo: (x: number, y: number) => tryMoveTo(x * CELL + CELL / 2, y * CELL + CELL / 2),
+          /** 格子中心在屏幕上的位置，测试用它发真实鼠标事件 */
+          screen: (x: number, y: number) => {
+            const r = canvas.getBoundingClientRect()
+            return {
+              x: r.left + (((x + 0.5) * CELL - s.camX) * ZOOM / VIEW_W) * r.width,
+              y: r.top + (((y + 0.5) * CELL - s.camY) * ZOOM / VIEW_H) * r.height,
+            }
+          },
         }
       }
 
