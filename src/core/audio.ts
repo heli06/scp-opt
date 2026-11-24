@@ -182,14 +182,44 @@ export function unlockAudio() {
   }
 }
 
+/** 开发期：记录音频调用，方便查"为什么没声了" */
+const trace: string[] = []
+function log(what: string): void {
+  if (!import.meta.env.DEV) return
+  trace.push(`${Math.round(performance.now())} ${what}`)
+  if (trace.length > 80) trace.shift()
+}
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  ;(window as unknown as Record<string, unknown>).__audio = () => ({
+    trace,
+    current: bgmCurrent,
+    active: bgmActive,
+    slots: bgmSlots.map((s, i) => `${i}:${s.paused ? 'paused' : 'playing'}:${s.volume.toFixed(2)}`),
+    bgs: bgsCurrent,
+  })
+}
+
+/**
+ * 每次请求都带一个编号。play() 是异步的，如果期间又来了新的请求，
+ * 旧请求回来时不能再改音量、更不能去暂停「现在正在播的那个槽」。
+ * 之前点一下地图就没声，就是旧请求回来把新槽暂停了。
+ */
+let bgmGen = 0
+
 export function playBgm(id: BgmId | null) {
   if (id === bgmCurrent) return
+  const gen = ++bgmGen
+  log(`bgm ${id ?? 'null'} (当前槽 ${bgmActive})`)
   const prev = bgmSlots[bgmActive]
   bgmCurrent = id
 
   if (!id) {
     fade(prev, 0, 600)
-    window.setTimeout(() => prev.pause(), 650)
+    window.setTimeout(() => {
+      if (gen !== bgmGen) return
+      log(`pause 槽 ${bgmSlots.indexOf(prev)}（来自 null）`)
+      prev.pause()
+    }, 650)
     return
   }
 
@@ -201,15 +231,25 @@ export function playBgm(id: BgmId | null) {
   next
     .play()
     .then(() => {
+      if (gen !== bgmGen) return
       fade(next, bgmTarget(), 900)
       fade(prev, 0, 900)
-      window.setTimeout(() => prev.pause(), 950)
+      window.setTimeout(() => {
+        if (gen !== bgmGen) return
+        prev.pause()
+      }, 950)
     })
     .catch(() => {
+      if (gen !== bgmGen) return
       pendingBgm = id
       bgmCurrent = null
       bgmActive = 1 - bgmActive
     })
+}
+
+/** 当前在播的 BGM，用来判断场景是否已经换了 */
+export function bgmNow(): BgmId | null {
+  return bgmCurrent
 }
 
 export function playBgs(id: 'town' | null) {
