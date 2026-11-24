@@ -84,11 +84,11 @@ async function main() {
   const badge = await evaluate(`(() => {
     const app = [...document.querySelectorAll('.app')].find((a) => a.textContent.includes('SCP-Link'))
     const b = app?.querySelector('.app__badge')
-    return b ? Number(b.textContent) : 0
+    return b ? 1 : 0
   })()`)
 
   console.log(`桌面：${onDesktop ? '已退出 SCP-Link' : '仍在应用内'}`)
-  console.log(`SCP-Link 图标角标：${badge}`)
+  console.log(`SCP-Link 图标红点：${badge ? '有' : '无'}`)
   if (!badge) throw new Error('退出应用后消息没有送达（图标没有角标）')
   console.log('通过')
 }

@@ -34,6 +34,8 @@ interface AppDef {
   Icon: ComponentType
   tint: string
   badge?: number
+  /** 只显示红点，不显示数字 */
+  dot?: boolean
   longLabel?: boolean
 }
 
@@ -126,7 +128,11 @@ function AppIcon({ app, onOpen, isNew }: { app: AppDef; onOpen: (id: string) => 
     <button className={isNew ? 'app is-new' : 'app'} type="button" onClick={() => onOpen(app.id)}>
       <span className="app__icon" style={{ backgroundImage: app.tint }}>
         <Icon />
-        {app.badge ? <span className="app__badge">{app.badge}</span> : null}
+        {app.dot ? (
+          <span className="app__badge app__badge--dot" />
+        ) : app.badge ? (
+          <span className="app__badge">{app.badge}</span>
+        ) : null}
       </span>
       <span className={app.longLabel ? 'app__label app__label--long' : 'app__label'}>{app.label}</span>
     </button>
@@ -237,7 +243,8 @@ export function PhoneScene() {
   const extras = [
     STORE_APP,
     ...(flags['app.yinlang'] === true || phoneApp === 'yinlang' ? [YINLANG_APP] : []),
-    ...(installed || phoneApp === 'link' ? [{ ...LINK_APP, badge: linkUnread || undefined }] : []),
+    // 只给红点不给数字：外部和内部的算法再对齐，也没必要让玩家在小图标上读两位数
+    ...(installed || phoneApp === 'link' ? [{ ...LINK_APP, dot: linkUnread > 0 }] : []),
   ]
   const grid = [...GRID_BASE, ...extras]
   const openApp = openId ? [...GRID_BASE, ...extras, ...DOCK_APPS].find((a) => a.id === openId) : undefined

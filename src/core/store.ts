@@ -244,6 +244,8 @@ let bootStarted = false
  */
 let pushTimer: ReturnType<typeof setTimeout> | undefined
 let deliverTimer: ReturnType<typeof setTimeout> | undefined
+// 每个会话一个兜底计时器：两段审讯可能同时挂着，不能互相清掉
+const subTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 function armPush(idx: number, delay: number): void {
   if (pushTimer) clearTimeout(pushTimer)
@@ -264,9 +266,28 @@ function armDeliver(idx: number): void {
   }, 2200)
 }
 
+/**
+ * 审讯的兜底推进：玩家可能刚说完就退回列表，界面上的计时器会跟着组件一起没掉。
+ * 这里按路径做守卫，界面自己走过就什么都不做。
+ */
+function armSub(thread: string): void {
+  const prev = subTimers.get(thread)
+  if (prev) clearTimeout(prev)
+  const pathAt = String(useGame.getState().flags[`sub.${thread}.path`] ?? '')
+  const t = setTimeout(() => {
+    subTimers.delete(thread)
+    const st = useGame.getState()
+    if (String(st.flags[`sub.${thread}.path`] ?? '') !== pathAt) return
+    st.tickSub(thread)
+  }, 2600)
+  subTimers.set(thread, t)
+}
+
 function clearTimers(): void {
   if (pushTimer) clearTimeout(pushTimer)
   if (deliverTimer) clearTimeout(deliverTimer)
+  for (const t of subTimers.values()) clearTimeout(t)
+  subTimers.clear()
   pushTimer = undefined
   deliverTimer = undefined
 }
@@ -295,6 +316,11 @@ function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
       continue
     }
     if (step.t === 'label') {
+      i += 1
+      continue
+    }
+    // 条件已经满足的等待不该再挡住流程（来回跳章时最容易踩到）
+    if (step.t === 'waitFlag' && f[step.key] === true) {
       i += 1
       continue
     }
@@ -561,6 +587,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const next = settle(walked, thread)
     set({ flags: next })
     if (next['ch02.done'] === true && flags['ch02.done'] !== true) get().setFlag('ch02.done', true)
+    if (next['ch02.done'] !== true) armSub(thread)
   },
 
   pickSub(thread, index) {
@@ -570,6 +597,7 @@ export const useGame = create<GameStore>((set, get) => ({
     // 只记下选了哪句；对面什么时候回，交给界面上的计时器
     const withPick: Flags = { ...flags, [`sub.${thread}.pick.${st.cur}`]: index }
     set({ flags: walkTo(withPick, thread, st.cur) })
+    armSub(thread)
   },
 
   setFlag(key, value) {

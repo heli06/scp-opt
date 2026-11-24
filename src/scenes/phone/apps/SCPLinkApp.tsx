@@ -152,19 +152,13 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
   // 投递由 store 负责计时，页面关掉也照常送达；这里只把「还没送达的那条」当预览显示
 
-  // 剧本停在某个会话上、玩家也看着它：先亮一下「正在输入」，再让第一条进来。
-  // 别人主动发消息的那种，多等两秒，像是对面真的在打字。
+  // 剧本指到某个会话：那是「打开就有的历史」，直接显示，不打「正在输入」
   useEffect(() => {
     if (stepType !== 'phone' || !stepThread || openThread !== stepThread) return
-    setTyping(true)
     const t = window.setTimeout(() => {
-      setTyping(false)
       if (alive.current) useGame.getState().advance()
-    }, 620)
-    return () => {
-      window.clearTimeout(t)
-      setTyping(false)
-    }
+    }, 120)
+    return () => window.clearTimeout(t)
   }, [stepType, stepThread, openThread])
 
   // 审讯：我说完 → 先「正在输入」→ 对面才开口。

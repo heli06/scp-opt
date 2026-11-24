@@ -2270,6 +2270,15 @@ button {
   box-shadow: 0 0 8px rgba(224, 82, 82, 0.6);
 }
 
+.app__badge--dot {
+  min-width: 18px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0;
+}
+
 /* 应用内消息通知：悬浮在内容上方，不挤开布局 */
 .toast {
   position: absolute;

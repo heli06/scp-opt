@@ -11,6 +11,10 @@ import { MapScene } from './scenes/map/MapScene'
 import { EndScene } from './scenes/EndScene'
 import { DebugMenu } from './ui/DebugMenu'
 
+if (import.meta.env.DEV) {
+  ;(window as unknown as Record<string, unknown>).__game = useGame
+}
+
 export default function App() {
   const scene = useGame((s) => s.scene)
   const ready = useGame((s) => s.ready)
