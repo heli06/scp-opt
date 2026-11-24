@@ -4,17 +4,26 @@ export type FlagValue = string | number | boolean
 export type Flags = Record<string, FlagValue>
 
 export type CinematicStyle = 'subtitle' | 'type'
-
 export type MapEvent = 'arrive' | 'bump'
+export type LinkTab = 'chat' | 'task' | 'notice' | 'oa' | 'me'
+
+export interface ChoiceOption {
+  label: string
+  reply?: string
+}
 
 export type Step =
   | { t: 'cinematic'; text?: string; lines?: string[]; sub?: string; style?: CinematicStyle }
-  | { t: 'phone'; hint?: string }
+  | { t: 'phone'; hint?: string; app?: string; tab?: LinkTab; thread?: string }
   | { t: 'map'; scene: string; spawn: string }
   | { t: 'bubble'; text: string; comm?: boolean; narr?: boolean; who?: string }
   | { t: 'wait'; event: MapEvent; zone?: string }
   | { t: 'openWall'; wall: string }
   | { t: 'setFlag'; key: string; value: FlagValue }
+  | { t: 'chat'; who: string; text: string }
+  | { t: 'choice'; prompt?: string; options: ChoiceOption[] }
+  | { t: 'install' }
+  | { t: 'waitFlag'; key: string }
   | { t: 'end'; title: string; lines?: string[] }
 
 export interface SaveData {

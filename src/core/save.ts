@@ -18,6 +18,49 @@ export interface LoadResult {
   data?: SaveData
 }
 
+/**
+ * 本地镜像：手机上切后台时页面可能直接被回收，云存档那一次写入常常来不及完成。
+ * 所以每次进度变化先同步写一份到 localStorage，开机时和云端比一下谁更靠前。
+ */
+const LOCAL_KEY = 'scp-opt/save-v1'
+
+export function canPersist(): boolean {
+  try {
+    localStorage.setItem(`${LOCAL_KEY}/probe`, '1')
+    localStorage.removeItem(`${LOCAL_KEY}/probe`)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function writeLocal(data: SaveData): void {
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(data))
+  } catch {
+    /* 隐私模式或沙箱里写不了 */
+  }
+}
+
+export function clearLocal(): void {
+  try {
+    localStorage.removeItem(LOCAL_KEY)
+  } catch {
+    /* 忽略 */
+  }
+}
+
+function readLocal(): SaveData | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as SaveData
+    return typeof parsed?.cursor === 'number' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
 function bytesToText(bytes: unknown): string {
   if (bytes instanceof Blob) return ''
   if (bytes instanceof ArrayBuffer) return new TextDecoder().decode(new Uint8Array(bytes))
@@ -68,6 +111,15 @@ export async function loadSave(): Promise<LoadResult> {
   }
 }
 
+/** 云端与本地取更靠前的那一份 */
+export async function loadBest(): Promise<LoadResult> {
+  const cloud = await loadSave()
+  const local = readLocal()
+  if (!local) return cloud
+  if (cloud.status === 'ok' && cloud.data && cloud.data.cursor >= local.cursor) return cloud
+  return { status: 'ok', data: local }
+}
+
 let timer: ReturnType<typeof setTimeout> | undefined
 let pending: string | null = null
 let writing = false
@@ -87,16 +139,30 @@ async function flush(): Promise<void> {
   }
 }
 
-/** 合并短时间内的多次变更，避免同一时间发起多个存档请求。 */
+/**
+ * 本地同步写入 + 云端稍后合并。
+ * 本地那一份是同步的，页面被回收也已经在磁盘上；云端只做跨设备同步。
+ */
 export function schedulePersist(data: SaveData): void {
+  writeLocal(data)
   pending = JSON.stringify(data)
   if (timer) clearTimeout(timer)
-  timer = setTimeout(() => void flush(), 400)
+  timer = setTimeout(() => void flush(), 150)
 }
 
-/** 立即写入（重置进度时用，避免被后续合并覆盖）。 */
+/** 立即写入（重置进度、切后台时用）。 */
 export async function persistNow(data: SaveData): Promise<void> {
+  writeLocal(data)
   pending = JSON.stringify(data)
   if (timer) clearTimeout(timer)
   await flush()
+}
+
+// 页面隐藏 / 被回收之前，把还没发出去的云端写入推掉
+if (typeof document !== 'undefined') {
+  const flushOnHide = () => {
+    if (document.visibilityState === 'hidden') void flush()
+  }
+  document.addEventListener('visibilitychange', flushOnHide)
+  window.addEventListener('pagehide', () => void flush())
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
 import { useGame } from '../../core/store'
+import { SCRIPT } from '../../core/script'
 import {
   AnimeIcon,
   CameraIcon,
@@ -17,6 +18,7 @@ import {
 import { MailApp } from './apps/MailApp'
 import { SCPLinkApp } from './apps/SCPLinkApp'
 import { InstallSequence } from './InstallSequence'
+import { Assistant, InstallPet } from './Assistant'
 import { playBgm, playSe } from '../../core/audio'
 import wallpaper from '../../assets/wallpaper/bg.jpg'
 
@@ -38,10 +40,9 @@ const MAIL_APP: AppDef = {
 
 const LINK_APP: AppDef = {
   id: 'link',
-  label: 'SCP-Link安装成功',
+  label: 'SCP-Link',
   Icon: LinkIcon,
   tint: 'linear-gradient(160deg,#2c3138,#0b0d10)',
-  longLabel: true,
 }
 
 const GRID_BASE: AppDef[] = [
@@ -117,10 +118,14 @@ export function PhoneScene() {
   const flags = useGame((s) => s.flags)
   const advance = useGame((s) => s.advance)
   const setFlag = useGame((s) => s.setFlag)
+  const phoneApp = useGame((s) => s.phoneApp)
+  const activeThread = useGame((s) => s.thread)
+  const installing = useGame((s) => s.installing)
 
   const time = useClock()
   const installed = flags['link.installed'] === true
   const destroyed = flags['mail.destroyed'] === true
+  const petReady = flags['pet.installed'] === true
 
   const [openId, setOpenId] = useState<string | null>(() => {
     if (!import.meta.env.DEV) return null
@@ -139,6 +144,11 @@ export function PhoneScene() {
   useEffect(() => {
     playBgm('prologue')
   }, [])
+
+  // 剧本要求打开哪个应用，就跟着切换
+  useEffect(() => {
+    if (phoneApp) setOpenId(phoneApp)
+  }, [phoneApp, activeThread])
 
   // 通知排队：先一条无关的推送，再滑入报到邮件
   useEffect(() => {
@@ -200,6 +210,11 @@ export function PhoneScene() {
     }
     playSe('open')
     setOpenId(id)
+
+    // 剧本停在桌面时，点开 SCP-Link 就是这一拍的动作，直接推进
+    const st = useGame.getState()
+    const step = SCRIPT[st.cursor]
+    if (id === 'link' && step?.t === 'phone' && !step.app) st.advance()
   }
 
   return (
@@ -261,7 +276,9 @@ export function PhoneScene() {
         </button>
       ) : null}
 
-      {hint ? <div className="home__hint">{hint}</div> : null}
+      {hint ? <div className={petReady ? 'home__hint is-high' : 'home__hint'}>{hint}</div> : null}
+
+      {petReady && !installing ? <Assistant ball={openId !== null} /> : null}
 
       <div className="home-bar" onClick={closeApp} />
 
@@ -306,6 +323,8 @@ export function PhoneScene() {
       ) : null}
 
       {phase === 'terminal' ? <InstallSequence onDone={() => setPhase('wipe')} /> : null}
+
+      {installing ? <InstallPet onDone={() => useGame.getState().finishInstall()} /> : null}
     </div>
   )
 }

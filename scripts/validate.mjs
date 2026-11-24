@@ -2,7 +2,20 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const CONTENT_DIR = 'src/content'
-const ALLOWED = new Set(['cinematic', 'phone', 'map', 'bubble', 'wait', 'openWall', 'setFlag', 'end'])
+const ALLOWED = new Set([
+  'cinematic',
+  'phone',
+  'map',
+  'bubble',
+  'wait',
+  'openWall',
+  'setFlag',
+  'chat',
+  'choice',
+  'install',
+  'waitFlag',
+  'end',
+])
 
 let errors = 0
 let files = 0
@@ -62,6 +75,28 @@ for (const file of entries) {
     }
     if (step.t === 'end' && (typeof step.title !== 'string' || !step.title.trim())) {
       fail(file, i, 'end 缺少 title')
+    }
+    if (step.t === 'chat') {
+      if (typeof step.who !== 'string' || !step.who.trim()) fail(file, i, 'chat 缺少 who')
+      if (typeof step.text !== 'string' || !step.text.trim()) fail(file, i, 'chat 缺少 text')
+    }
+    if (step.t === 'choice') {
+      if (!Array.isArray(step.options) || step.options.length === 0) {
+        fail(file, i, 'choice 缺少非空的 options')
+      } else {
+        step.options.forEach((o, k) => {
+          if (!o || typeof o.label !== 'string' || !o.label.trim()) {
+            fail(file, i, `choice 第 ${k + 1} 个选项缺少 label`)
+          }
+        })
+      }
+    }
+    if (step.t === 'waitFlag' && (typeof step.key !== 'string' || !step.key.trim())) {
+      fail(file, i, 'waitFlag 缺少 key')
+    }
+    if (step.t === 'phone' && step.tab != null) {
+      const tabs = ['chat', 'task', 'notice', 'oa', 'me']
+      if (!tabs.includes(step.tab)) fail(file, i, `phone 的 tab 不认识：${step.tab}`)
     }
   })
 }

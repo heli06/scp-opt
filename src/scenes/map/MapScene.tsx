@@ -302,9 +302,14 @@ export function MapScene() {
 
       const el = bubbleRef.current
       if (el) {
-        const bx = (s.px - s.camX) * ZOOM
-        const by = (s.py - s.camY) * ZOOM - 30
-        el.style.transform = `translate(${bx}px, ${by}px) translate(-50%, -100%)`
+        // 钳在画面内：贴左/右墙时不出画，贴顶部时翻到角色下方
+        const half = el.offsetWidth / 2
+        const h = el.offsetHeight
+        const bx = clamp((s.px - s.camX) * ZOOM, half + 16, VIEW_W - half - 16)
+        const anchorY = (s.py - s.camY) * ZOOM
+        const above = anchorY - 30 - h > 16
+        const by = above ? anchorY - 30 : Math.min(anchorY + 34, VIEW_H - h - 16)
+        el.style.transform = `translate(${bx}px, ${by}px) translate(-50%, ${above ? '-100%' : '0'})`
       }
 
       render(ctx, def, s)

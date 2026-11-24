@@ -1,15 +1,24 @@
 import { create } from 'zustand'
 import { SCRIPT } from './script'
-import { loadSave, persistNow } from './save'
+import { canPersist, clearLocal, loadBest, persistNow } from './save'
 import {
   SAVE_VERSION,
+  type ChoiceOption,
   type CinematicStyle,
   type FlagValue,
   type Flags,
+  type LinkTab,
   type MapEvent,
   type SceneId,
   type Step,
 } from './types'
+
+export interface ChatLine {
+  who: string
+  text: string
+}
+
+export type ChatLogs = Record<string, ChatLine[]>
 
 interface View {
   scene: SceneId
@@ -19,16 +28,13 @@ interface View {
   map: { sceneId: string; spawn: string } | null
   bubble: { text: string; comm: boolean; narr: boolean; who?: string } | null
   waiting: { event: MapEvent; zone?: string } | null
-}
-
-const END_VIEW: View = {
-  scene: 'end',
-  cinematic: null,
-  ending: { title: '演示结束', lines: [] },
-  hint: null,
-  map: null,
-  bubble: null,
-  waiting: null,
+  phoneApp: string | null
+  linkTab: LinkTab
+  thread: string | null
+  logs: ChatLogs
+  choice: { prompt?: string; options: ChoiceOption[] } | null
+  installing: boolean
+  waitingFlag: string | null
 }
 
 const EMPTY: View = {
@@ -39,20 +45,32 @@ const EMPTY: View = {
   map: null,
   bubble: null,
   waiting: null,
+  phoneApp: null,
+  linkTab: 'chat',
+  thread: null,
+  logs: {},
+  choice: null,
+  installing: false,
+  waitingFlag: null,
 }
+
+const END_VIEW: View = { ...EMPTY, scene: 'end', ending: { title: '演示结束', lines: [] } }
 
 function viewOf(step: Step): View {
   switch (step.t) {
     case 'cinematic': {
       const lines = step.lines && step.lines.length ? step.lines : step.text ? [step.text] : []
-      return {
-        ...EMPTY,
-        scene: 'cinematic',
-        cinematic: { lines, sub: step.sub, style: step.style },
-      }
+      return { ...EMPTY, scene: 'cinematic', cinematic: { lines, sub: step.sub, style: step.style } }
     }
     case 'phone':
-      return { ...EMPTY, scene: 'phone', hint: step.hint ?? null }
+      return {
+        ...EMPTY,
+        scene: 'phone',
+        hint: step.hint ?? null,
+        phoneApp: step.app ?? null,
+        linkTab: step.tab ?? 'chat',
+        thread: step.thread ?? null,
+      }
     case 'map':
       return { ...EMPTY, scene: 'map', map: { sceneId: step.scene, spawn: step.spawn } }
     case 'end':
@@ -62,10 +80,53 @@ function viewOf(step: Step): View {
   }
 }
 
-/** 进入某条指令时应该呈现的画面。气泡与等待指令需要沿用之前的地图。 */
+/** 最近一条 phone 指令所决定的手机画面 */
+function phoneBase(idx: number): View {
+  for (let i = idx; i >= 0; i--) {
+    const s = SCRIPT[i]
+    if (s && s.t === 'phone') return viewOf(s)
+  }
+  return { ...EMPTY, scene: 'phone' }
+}
+
+/** 按会话重放脚本，重建每个会话的历史 */
+function collectLogs(idx: number): ChatLogs {
+  const logs: ChatLogs = {}
+  let current: string | null = null
+  for (let i = 0; i <= idx; i++) {
+    const s = SCRIPT[i]
+    if (!s) continue
+    if (s.t === 'phone') {
+      current = s.thread ?? null
+      continue
+    }
+    if (s.t === 'chat' && current) {
+      if (!logs[current]) logs[current] = []
+      logs[current].push({ who: s.who, text: s.text })
+    }
+  }
+  return logs
+}
+
 function viewForIndex(idx: number): View {
+  return { ...baseView(idx), logs: collectLogs(idx) }
+}
+
+function baseView(idx: number): View {
   const step = SCRIPT[idx]
   if (!step) return END_VIEW
+
+  if (step.t === 'chat' || step.t === 'choice' || step.t === 'install' || step.t === 'waitFlag') {
+    const base = phoneBase(idx)
+    return {
+      ...base,
+      logs: collectLogs(idx),
+      choice: step.t === 'choice' ? { prompt: step.prompt, options: step.options } : null,
+      installing: step.t === 'install',
+      waitingFlag: step.t === 'waitFlag' ? step.key : null,
+    }
+  }
+
   if (step.t === 'bubble' || step.t === 'wait') {
     let base: View | null = null
     for (let i = idx; i >= 0; i--) {
@@ -85,6 +146,7 @@ function viewForIndex(idx: number): View {
     }
     return { ...base, bubble: null, waiting: { event: step.event, zone: step.zone } }
   }
+
   return viewOf(step)
 }
 
@@ -96,6 +158,8 @@ interface GameStore extends View {
   bootNote: string
   boot(): Promise<void>
   advance(): void
+  choose(index: number): void
+  finishInstall(): void
   restart(): void
   setFlag(key: string, value: FlagValue): void
   notify(event: MapEvent, arg?: string): void
@@ -103,7 +167,6 @@ interface GameStore extends View {
 
 let bootStarted = false
 
-/** 跳过不产生画面的指令（openWall / setFlag），顺带把副作用写进 flags */
 function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
   let i = idx
   let f = flags
@@ -125,6 +188,13 @@ function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
   return { idx: i, flags: f }
 }
 
+/** 把一条消息追加到指定会话 */
+function pushLine(logs: ChatLogs, thread: string | null, line: ChatLine): ChatLogs {
+  const key = thread ?? 'sys'
+  const prev = logs[key] ?? []
+  return { ...logs, [key]: [...prev, line] }
+}
+
 export const useGame = create<GameStore>((set, get) => ({
   ...EMPTY,
   cursor: 0,
@@ -141,7 +211,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const wantReset = params.get('reset') === '1'
 
     set({ bootNote: '正在读取档案' })
-    const result = await loadSave()
+    const result = await loadBest()
 
     let cursor = 0
     let flags: Flags = {}
@@ -153,16 +223,23 @@ export const useGame = create<GameStore>((set, get) => ({
     if (import.meta.env.DEV) {
       const raw = params.get('step')
       const forced = raw === null ? Number.NaN : Number.parseInt(raw, 10)
-      if (Number.isFinite(forced)) {
-        cursor = Math.max(0, Math.min(forced, SCRIPT.length - 1))
-      }
+      if (Number.isFinite(forced)) cursor = Math.max(0, Math.min(forced, SCRIPT.length - 1))
     }
 
     let resolved = resolve(cursor, flags)
-    if (import.meta.env.DEV && params.get('shifted') === '1') {
-      resolved = { ...resolved, flags: { ...resolved.flags, 'map.shifted': true } }
+    if (import.meta.env.DEV) {
+      const forced: Flags = { ...resolved.flags }
+      if (params.get('shifted') === '1') forced['map.shifted'] = true
+      if (params.get('pet') === '1') forced['pet.installed'] = true
+      if (params.get('added') === '1') {
+        forced['ch02.added.d8832'] = true
+        forced['ch02.added.d9104'] = true
+        forced['ch02.added'] = true
+      }
+      resolved = { ...resolved, flags: forced }
     }
-    const saveable = result.status === 'ok' || result.status === 'new'
+    // 只要浏览器能写本地，就算能存档；云端不可用也不影响本机续玩
+    const saveable = canPersist() || result.status === 'ok' || result.status === 'new'
 
     set({
       ...viewForIndex(resolved.idx),
@@ -174,17 +251,53 @@ export const useGame = create<GameStore>((set, get) => ({
     })
 
     if (wantReset && saveable) {
+      clearLocal()
       void persistNow({ v: SAVE_VERSION, cursor: 0, flags: {} })
     }
   },
 
   advance() {
-    const { cursor, flags } = get()
+    const { cursor, flags, logs, thread } = get()
     const resolved = resolve(cursor + 1, flags)
     const next = SCRIPT[resolved.idx]
 
     if (!next) {
-      set({ ...END_VIEW, cursor: resolved.idx, flags: resolved.flags })
+      set({ ...END_VIEW, logs, cursor: resolved.idx, flags: resolved.flags })
+      return
+    }
+
+    if (next.t === 'chat') {
+      set({
+        cursor: resolved.idx,
+        flags: resolved.flags,
+        thread: thread ?? 'sys',
+        logs: pushLine(logs, thread, { who: next.who, text: next.text }),
+        choice: null,
+        installing: false,
+        waitingFlag: null,
+        bubble: null,
+      })
+      return
+    }
+
+    if (next.t === 'choice') {
+      set({
+        cursor: resolved.idx,
+        flags: resolved.flags,
+        choice: { prompt: next.prompt, options: next.options },
+        installing: false,
+        waitingFlag: null,
+      })
+      return
+    }
+
+    if (next.t === 'install') {
+      set({ cursor: resolved.idx, flags: resolved.flags, installing: true, choice: null, waitingFlag: null })
+      return
+    }
+
+    if (next.t === 'waitFlag') {
+      set({ cursor: resolved.idx, flags: resolved.flags, waitingFlag: next.key, choice: null })
       return
     }
 
@@ -208,27 +321,53 @@ export const useGame = create<GameStore>((set, get) => ({
       return
     }
 
-    set({ ...viewOf(next), cursor: resolved.idx, flags: resolved.flags })
-  },
-
-  restart() {
-    const resolved = resolve(0, {})
-    const step = SCRIPT[resolved.idx]
+    // 切场景时只换画面，聊天记录必须保留
     set({
-      ...(step ? viewOf(step) : END_VIEW),
+      ...viewOf(next),
+      logs,
+      choice: null,
+      installing: false,
+      waitingFlag: null,
       cursor: resolved.idx,
       flags: resolved.flags,
     })
   },
 
+  choose(index) {
+    const { cursor, thread, logs } = get()
+    const step = SCRIPT[cursor]
+    if (!step || step.t !== 'choice') return
+    const opt = step.options[index]
+    if (!opt) return
+    if (opt.reply) set({ logs: pushLine(logs, thread, { who: 'me', text: opt.reply }) })
+    set({ choice: null })
+    get().advance()
+  },
+
+  finishInstall() {
+    const { flags } = get()
+    set({ installing: false, flags: { ...flags, 'pet.installed': true } })
+    get().advance()
+  },
+
+  restart() {
+    clearLocal()
+    const resolved = resolve(0, {})
+    set({ ...viewForIndex(resolved.idx), cursor: resolved.idx, flags: resolved.flags, logs: {} })
+  },
+
   setFlag(key, value) {
     set((s) => ({ flags: { ...s.flags, [key]: value } }))
+    const w = get().waitingFlag
+    if (w && key === w && value === true) {
+      set({ waitingFlag: null })
+      get().advance()
+    }
   },
 
   notify(event, arg) {
     const w = get().waiting
     if (!w || w.event !== event) return
-    // 撞墙不看站位，只看动作
     if (event !== 'bump' && w.zone && arg !== w.zone) return
     get().advance()
   },

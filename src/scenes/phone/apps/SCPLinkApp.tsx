@@ -1,19 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
-import { MANUAL, NOTICES, PROFILE, TASK, THREADS, type LinkMessage } from '../../../data/link'
+import { SCRIPT } from '../../../core/script'
+import { useGame } from '../../../core/store'
+import { MANUAL, NOTICES, PROFILE } from '../../../data/link'
+import { BRIEF } from '../../../data/ch02'
+import { drawCCTV, drawHume } from './cctv'
+import type { LinkTab } from '../../../core/types'
 
-type Tab = 'chat' | 'task' | 'notice' | 'oa' | 'me'
-
-const OA_ITEMS = [
-  { id: 'meme', label: '模因使用申请' },
-  { id: 'vaccine', label: '模因疫苗接种' },
-  { id: 'hypno', label: '远程精神催眠' },
-  { id: 'staff', label: '人员与工位查询' },
-  { id: 'room', label: '会议室安排' },
-  { id: 'device', label: '设备借用' },
-]
-
-const TABS: { id: Tab; label: string }[] = [
+const TABS: { id: LinkTab; label: string }[] = [
   { id: 'chat', label: '通讯' },
   { id: 'task', label: '任务' },
   { id: 'notice', label: '通知' },
@@ -21,14 +15,56 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'me', label: '我的' },
 ]
 
+const PEOPLE: Record<string, { name: string; role?: string; time: string }> = {
+  sylvia: { name: 'Sylvia', role: '外勤 3 组组长', time: '09:12' },
+  d8832: { name: 'D-8832', role: '审讯通道', time: '15:52' },
+  d9104: { name: 'D-9104', role: '审讯通道', time: '15:53' },
+  sys: { name: '站点广播', role: '系统', time: '07:30' },
+}
+
+const SYS_LINES = [
+  { who: 'sys', text: '【设施管理】4 号稳定锚将于明日 10:00-12:00 例行检修，期间本站现实稳定度下调至最低保障水平。' },
+  { who: 'sys', text: '【安保处】B3 区门禁系统今晚 22:00 升级，升级期间请走侧门，刷卡无效。' },
+]
+
+/** 找当前这一段里还没送达的第一句，用来做列表预览 */
+function nextLine(from: number): string | null {
+  for (let i = from + 1; i < SCRIPT.length; i++) {
+    const s = SCRIPT[i]
+    if (!s) break
+    if (s.t === 'phone') return null
+    if (s.t === 'chat') return s.text
+  }
+  return null
+}
+
+function Shot({ kind, className }: { kind: 'f1' | 'f2' | 'f3' | 'hume'; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = ref.current
+    if (!c) return
+    if (kind === 'hume') drawHume(c)
+    else drawCCTV(c, Number(kind[1]) as 1 | 2 | 3)
+  }, [kind])
+  return <canvas ref={ref} className={className} />
+}
+
 export function SCPLinkApp({ onBack }: { onBack: () => void }) {
-  const [tab, setTab] = useState<Tab>('chat')
-  const [openThread, setOpenThread] = useState<string | null>(null)
-  const [openEntry, setOpenEntry] = useState<string | null>(null)
+  const tab = useGame((s) => s.linkTab)
+  const thread = useGame((s) => s.thread)
+  const logs = useGame((s) => s.logs)
+  const choice = useGame((s) => s.choice)
+  const flags = useGame((s) => s.flags)
+  const cursor = useGame((s) => s.cursor)
+
+  const devParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null
+  const [openThread, setOpenThread] = useState<string | null>(() => devParams?.get('thread') ?? null)
+  const [openTask, setOpenTask] = useState(() => devParams?.get('task') === '1')
+  const [zoom, setZoom] = useState<'f1' | 'f2' | 'f3' | 'hume' | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  const [msgs, setMsgs] = useState<LinkMessage[]>(THREADS[0].messages)
-  const [asked, setAsked] = useState(false)
+  const [openEntry, setOpenEntry] = useState<string | null>(null)
   const alive = useRef(true)
+  const msgsRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     alive.current = true
@@ -39,23 +75,80 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
   useEffect(() => {
     if (!toast) return
-    const t = window.setTimeout(() => setToast(null), 1800)
+    const t = window.setTimeout(() => setToast(null), 2000)
     return () => window.clearTimeout(t)
   }, [toast])
 
-  const thread = openThread ? THREADS.find((t) => t.id === openThread) : undefined
-  const entry = openEntry ? MANUAL.find((m) => m.id === openEntry) : undefined
+  // 切换页签就收起详情（值没变时不重置，兼容 StrictMode 的重复挂载）
+  const prevTab = useRef(tab)
+  useEffect(() => {
+    if (prevTab.current === tab) return
+    prevTab.current = tab
+    setOpenThread(null)
+    setOpenTask(false)
+  }, [tab])
 
-  const reply = (opt: { reply: string; answer: string }) => {
-    setAsked(true)
-    setMsgs((m) => [...m, { me: true, text: opt.reply }])
-    window.setTimeout(() => {
-      if (!alive.current) return
-      setMsgs((m) => [...m, { text: opt.answer }])
-    }, 900)
+  // 需要提交定性时，直接把报告打开
+  useEffect(() => {
+    if (choice && tab === 'task') setOpenTask(true)
+  }, [choice, tab])
+
+  const stepType = SCRIPT[cursor]?.t
+  const stepThread = SCRIPT[cursor]?.t === 'phone' ? SCRIPT[cursor].thread : undefined
+
+  // 玩家点开剧本指定的那个会话，对话才开始往下走
+  const enterThread = (id: string) => {
+    playSe('open')
+    setOpenThread(id)
+    if (stepType === 'phone' && stepThread === id) {
+      window.setTimeout(() => {
+        if (alive.current) useGame.getState().advance()
+      }, 420)
+    }
   }
 
+  // 对话自动推进；停在选项或退回列表时暂停
+  const isChatStep = stepType === 'chat'
+  const lines = openThread ? logs[openThread] ?? [] : []
+  useEffect(() => {
+    if (!isChatStep || choice || !openThread || openThread !== thread) return
+    const last = lines[lines.length - 1]
+    const ms = 520 + Math.min(1250, (last?.text.length ?? 0) * 32)
+    const t = window.setTimeout(() => {
+      if (alive.current) useGame.getState().advance()
+    }, ms)
+    return () => window.clearTimeout(t)
+  }, [cursor, isChatStep, choice, openThread, thread, lines.length])
+
+  // 新消息进来滚到底；玩家往上翻历史时不打断
+  useEffect(() => {
+    const el = msgsRef.current
+    if (!el) return
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160
+    if (lines.length <= 1 || nearBottom) el.scrollTop = el.scrollHeight
+  }, [lines.length, openThread])
+
+  const added = {
+    d8832: flags['ch02.added.d8832'] === true,
+    d9104: flags['ch02.added.d9104'] === true,
+  }
+
+  const pickName = (id: 'd8832' | 'd9104') => {
+    const st = useGame.getState()
+    if (st.flags[`ch02.added.${id}`] === true) return
+    playSe('click')
+    st.setFlag(`ch02.added.${id}`, true)
+    setToast(`已将 ${id === 'd8832' ? 'D-8832' : 'D-9104'} 加入通讯`)
+    const next = { ...st.flags, [`ch02.added.${id}`]: true }
+    if (next['ch02.added.d8832'] === true && next['ch02.added.d9104'] === true) {
+      window.setTimeout(() => useGame.getState().setFlag('ch02.added', true), 760)
+    }
+  }
+
+  const threads = ['sylvia', ...(added.d8832 ? ['d8832'] : []), ...(added.d9104 ? ['d9104'] : []), 'sys']
+  const meta = openThread ? PEOPLE[openThread] : null
   const cats = Array.from(new Set(MANUAL.map((m) => m.cat)))
+  const entry = openEntry ? MANUAL.find((m) => m.id === openEntry) : undefined
 
   return (
     <div className="link">
@@ -71,73 +164,170 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
       </div>
 
       <div className="link__body">
-        {tab === 'chat' && !thread ? (
+        {tab === 'chat' && !openThread ? (
           <div className="link-list">
-            {THREADS.map((t) => (
-              <button key={t.id} className="link-thread" type="button" onClick={() => setOpenThread(t.id)}>
-                <span className="link-thread__avatar">{t.name[0]}</span>
-                <span className="link-thread__main">
-                  <span className="link-thread__row">
-                    <span className="link-thread__name">
-                      {t.name}
-                      {t.role ? <em className="link-thread__role">{t.role}</em> : null}
+            {threads.map((id) => {
+              const p = PEOPLE[id]
+              if (!p) return null
+              const msgs = id === 'sys' ? SYS_LINES : logs[id] ?? []
+              const last = msgs[msgs.length - 1]
+              const pending = id === thread && !last ? nextLine(cursor) : null
+              const unread = id === thread && (msgs.length > 0 || pending !== null)
+              return (
+                <button key={id} className="link-thread" type="button" onClick={() => enterThread(id)}>
+                  <span className="link-thread__avatar">{p.name[0]}</span>
+                  <span className="link-thread__main">
+                    <span className="link-thread__row">
+                      <span className="link-thread__name">
+                        {p.name}
+                        {p.role ? <em className="link-thread__role">{p.role}</em> : null}
+                      </span>
+                      <span className="link-thread__time">{p.time}</span>
                     </span>
-                    <span className="link-thread__time">{t.time}</span>
+                    <span className="link-thread__last">{last?.text ?? pending ?? '暂无消息'}</span>
                   </span>
-                  <span className="link-thread__last">{t.messages[t.messages.length - 1]?.text}</span>
-                </span>
-                {t.unread > 0 ? <span className="link-thread__badge">{t.unread}</span> : null}
-              </button>
-            ))}
+                  {unread ? <span className="link-thread__badge">1</span> : null}
+                </button>
+              )
+            })}
           </div>
         ) : null}
 
-        {tab === 'chat' && thread ? (
+        {tab === 'chat' && openThread && meta ? (
           <div className="link-chat">
             <div className="link-chat__head">
               <button className="link-chat__back" type="button" onClick={() => setOpenThread(null)}>
-                ‹ 返回
+                ‹ 通讯
               </button>
-              <span>{thread.name}</span>
+              <span className="link-chat__who">{meta.name}</span>
+              <span className="link-chat__live">
+                <i />
+                语音转文字
+              </span>
             </div>
-            <div className="link-chat__msgs">
-              {msgs.map((m, i) => (
-                <div key={i} className={m.me ? 'link-msg is-me' : 'link-msg'}>
-                  {m.text}
-                </div>
-              ))}
+            <div className="link-chat__msgs" ref={msgsRef}>
+              {lines.length === 0 ? (
+                <p className="link-empty">{stepThread === openThread ? '正在接通…' : '还没有记录'}</p>
+              ) : (
+                lines.map((m, i) => (
+                  <div key={i} className={m.who === 'me' ? 'link-msg is-me' : 'link-msg'}>
+                    {m.who === 'me' ? null : <span className="link-msg__who">{PEOPLE[m.who]?.name ?? m.who}</span>}
+                    {m.text}
+                  </div>
+                ))
+              )}
             </div>
-            {thread.options && !asked ? (
-              <div className="link-chat__opts">
-                {thread.options.map((o) => (
-                  <button key={o.label} type="button" className="link-opt" onClick={() => reply(o)}>
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
           </div>
         ) : null}
 
-        {tab === 'task' ? (
+        {tab === 'task' && !openTask ? (
+          <div className="link-list">
+            <button className="link-thread" type="button" onClick={() => { playSe('open'); setOpenTask(true) }}>
+              <span className="link-thread__avatar link-thread__avatar--task">T</span>
+              <span className="link-thread__main">
+                <span className="link-thread__row">
+                  <span className="link-thread__name">{BRIEF.title}</span>
+                  <span className="link-thread__time">{BRIEF.state}</span>
+                </span>
+                <span className="link-thread__last">
+                  {BRIEF.code} · {BRIEF.summary}
+                </span>
+              </span>
+            </button>
+            <p className="link-empty">暂无其它任务</p>
+          </div>
+        ) : null}
+
+        {tab === 'task' && openTask ? (
           <div className="link-pane">
-            <div className="link-task">
-              <div className="link-task__row">
-                <span className="link-task__code">{TASK.code}</span>
-                <span className="link-task__status">{TASK.status}</span>
+            <button className="link-chat__back link-chat__back--top" type="button" onClick={() => setOpenTask(false)}>
+              ‹ 任务列表
+            </button>
+
+            <div className="report">
+              <div className="report__head">
+                <span className="report__code">{BRIEF.code}</span>
+                <span className="report__state">{BRIEF.state}</span>
               </div>
-              <h3 className="link-task__title">{TASK.title}</h3>
-              <p className="link-task__brief">{TASK.brief}</p>
-              <ul className="link-task__steps">
-                {TASK.steps.map((s) => (
-                  <li key={s.text} className={s.done ? 'is-done' : ''}>
-                    <span className="link-task__tick">{s.done ? '✓' : '·'}</span>
-                    {s.text}
-                  </li>
-                ))}
-              </ul>
+              <h3 className="report__title">{BRIEF.title}</h3>
+
+              <dl className="report__meta">
+                <dt>发件人</dt>
+                <dd>
+                  {BRIEF.from} · {BRIEF.fromTitle}
+                </dd>
+                <dt>优先级</dt>
+                <dd>{BRIEF.priority}</dd>
+                <dt>状态</dt>
+                <dd>{BRIEF.state}</dd>
+              </dl>
             </div>
-            <p className="link-empty">暂无其它指派任务</p>
+
+            <section className="report__sec">
+              <h4>事故概述</h4>
+              <p>
+                {BRIEF.overview.split(/(D-\d{4})/g).map((p, i) => {
+                  const m = /^D-(\d{4})$/.exec(p)
+                  if (!m) return <span key={i}>{p}</span>
+                  const id = `d${m[1]}` as 'd8832' | 'd9104'
+                  return (
+                    <button key={i} type="button" className={added[id] ? 'namechip is-added' : 'namechip'} onClick={() => pickName(id)}>
+                      {p}
+                    </button>
+                  )
+                })}
+              </p>
+            </section>
+
+            <section className="report__sec">
+              <h4>现场影像记录</h4>
+              {BRIEF.frames.map((f, i) => (
+                <figure key={f.id} className="report__fig">
+                  <button type="button" className="shot" onClick={() => setZoom(('f' + (i + 1)) as 'f1')}>
+                    <Shot kind={('f' + (i + 1)) as 'f1'} className="shot__cv" />
+                  </button>
+                  <figcaption>
+                    <span className="report__figlabel">
+                      {f.label} {f.time}
+                    </span>
+                    {f.cap}
+                  </figcaption>
+                </figure>
+              ))}
+            </section>
+
+            <section className="report__sec">
+              <h4>环境监测数据</h4>
+              <table className="report__table">
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>休谟指数</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {BRIEF.env.map((e) => (
+                    <tr key={e.time}>
+                      <td>{e.time}</td>
+                      <td className={e.value === '98.0' ? 'is-low' : undefined}>{e.value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <button type="button" className="shot shot--wide" onClick={() => setZoom('hume')}>
+                <Shot kind="hume" className="shot__cv" />
+              </button>
+            </section>
+
+            <section className="report__sec">
+              <h4>任务目标</h4>
+              <p>{BRIEF.goal}</p>
+            </section>
+
+            <section className="report__sec">
+              <h4>备注</h4>
+              <p className="report__note">{BRIEF.note}</p>
+            </section>
           </div>
         ) : null}
 
@@ -159,9 +349,9 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
         {tab === 'oa' ? (
           <div className="link-pane">
             <div className="link-oa">
-              {OA_ITEMS.map((item) => (
+              {['模因使用申请', '模因疫苗接种', '远程精神催眠', '人员与工位查询', '会议室安排', '设备借用'].map((label) => (
                 <button
-                  key={item.id}
+                  key={label}
                   className="link-oa__item"
                   type="button"
                   onClick={() => {
@@ -169,7 +359,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                     setToast('权限不足 · 需部门主管授权')
                   }}
                 >
-                  <span className="link-oa__label">{item.label}</span>
+                  <span className="link-oa__label">{label}</span>
                   <span className="link-oa__lock">未开放</span>
                 </button>
               ))}
@@ -188,22 +378,13 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 </div>
               ))}
             </div>
-
             <h4 className="link-sub">新人手册</h4>
             {cats.map((c) => (
               <div key={c} className="link-manual">
                 <span className="link-manual__cat">{c}</span>
                 <div className="link-manual__items">
                   {MANUAL.filter((m) => m.cat === c).map((m) => (
-                    <button
-                      key={m.id}
-                      className="link-manual__item"
-                      type="button"
-                      onClick={() => {
-                        playSe('click')
-                        setOpenEntry(m.id)
-                      }}
-                    >
+                    <button key={m.id} className="link-manual__item" type="button" onClick={() => { playSe('click'); setOpenEntry(m.id) }}>
                       <span className="link-manual__term">{m.term}</span>
                       <span className="link-manual__short">{m.short}</span>
                     </button>
@@ -215,6 +396,27 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
         ) : null}
       </div>
 
+      {choice ? (
+        <div className="link-choice">
+          {choice.prompt ? <p className="link-choice__prompt">{choice.prompt}</p> : null}
+          <div className="link-choice__row">
+            {choice.options.map((o, i) => (
+              <button
+                key={o.label}
+                type="button"
+                className="link-choice__btn"
+                onClick={() => {
+                  playSe('click')
+                  useGame.getState().choose(i)
+                }}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       <div className="link__tabs">
         {TABS.map((t) => (
           <button
@@ -223,14 +425,20 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
             className={tab === t.id ? 'link-tab is-on' : 'link-tab'}
             onClick={() => {
               playSe('click')
-              setTab(t.id)
-              setOpenThread(null)
+              useGame.setState({ linkTab: t.id })
             }}
           >
             {t.label}
           </button>
         ))}
       </div>
+
+      {zoom ? (
+        <div className="shot-zoom" onClick={() => setZoom(null)}>
+          <Shot kind={zoom} className="shot-zoom__cv" />
+          <span className="shot-zoom__hint">点击关闭</span>
+        </div>
+      ) : null}
 
       {entry ? (
         <div className="link-sheet" onClick={() => setOpenEntry(null)}>
