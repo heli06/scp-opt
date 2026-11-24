@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../core/audio'
 import { useGame } from '../../core/store'
-import { GUIDE, TERMS } from '../../data/ch02'
+import { TERMS } from '../../data/ch02'
+import { hintsAt } from '../../data/hints'
 import idleImg from '../../assets/assistant/idle.webp'
 import talkImg from '../../assets/assistant/talk.webp'
 import happyImg from '../../assets/assistant/happy.webp'
@@ -9,10 +10,14 @@ import thinkImg from '../../assets/assistant/think.webp'
 import avatarImg from '../../assets/assistant/avatar.webp'
 
 const ART = { idle: idleImg, talk: talkImg, happy: happyImg, think: thinkImg }
-const ORDER = ['intro', 'install', 'add', 'call', 'report']
+
+/** 剧情阶段的先后顺序，用来判断词条是否已经解锁 */
+const ORDER = ['intro', 'install', 'brief', 'add', 'call', 'report', 'verdict', 'track', 'vax', 'after']
 
 export function Assistant({ ball }: { ball: boolean }) {
-  const stage = String(useGame((s) => s.flags['stage'] ?? 'intro'))
+  const cursor = useGame((s) => s.cursor)
+  const flags = useGame((s) => s.flags)
+  const stage = String(flags['stage'] ?? 'intro')
   const [open, setOpen] = useState(
     () => import.meta.env.DEV && new URLSearchParams(window.location.search).get('petopen') === '1',
   )
@@ -24,26 +29,30 @@ export function Assistant({ ball }: { ball: boolean }) {
   const [bottom, setBottom] = useState(200)
   const drag = useRef<{ y: number; from: number; moved: boolean } | null>(null)
 
-  const prevStage = useRef(stage)
+  // 换了大节点就把提示层数重置
+  const sector = Math.floor(cursor / 6)
+  const prevSector = useRef(sector)
   useEffect(() => {
-    if (prevStage.current === stage) return
-    prevStage.current = stage
+    if (prevSector.current === sector) return
+    prevSector.current = sector
     setLevel(0)
-    setMode('menu')
     setText('主人，有事叫我～')
-  }, [stage])
+    setMode('menu')
+  }, [sector])
 
-  // 已经装过就不再提示安装（读档回到安装阶段时也一样）
-  const petInstalled = useGame((s) => s.flags['pet.installed'] === true)
-  const shown = stage === 'install' && petInstalled ? 'brief' : stage
-  const guide = GUIDE[shown] ?? GUIDE.intro
+  const tips = hintsAt(cursor)
   const stageIdx = Math.max(0, ORDER.indexOf(stage))
-  const unlocked = TERMS.filter((t) => !t.need || ORDER.indexOf(t.need) <= stageIdx)
+  const rank = (need?: string) => (need ? ORDER.indexOf(need) : -1)
+
+  // 最近解锁的排在最前面
+  const unlocked = TERMS.filter(
+    (t) => (!t.need || rank(t.need) <= stageIdx) && (!t.flag || flags[t.flag] === true),
+  ).sort((a, b) => rank(b.need) - rank(a.need))
 
   const next = () => {
     playSe('click')
-    const i = Math.min(level, guide.hints.length - 1)
-    setText(guide.hints[i])
+    const i = Math.min(level, tips.length - 1)
+    setText(tips[i])
     setLevel(i + 1)
     setMode('menu')
   }
@@ -56,11 +65,8 @@ export function Assistant({ ball }: { ball: boolean }) {
 
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!ball) return
-    const stageEl = e.currentTarget.closest('.stage') as HTMLElement | null
-    const scale = stageEl ? stageEl.getBoundingClientRect().width / 750 : 1
     drag.current = { y: e.clientY, from: bottom, moved: false }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    void scale
   }
 
   const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -109,13 +115,10 @@ export function Assistant({ ball }: { ball: boolean }) {
       )}
 
       {open ? (
-        <div
-          className={ball ? 'pet-bubble is-ball' : 'pet-bubble'}
-          style={ball ? { bottom: bottom + 96 } : undefined}
-        >
+        <div className={ball ? 'pet-bubble is-ball' : 'pet-bubble'} style={ball ? { bottom: bottom + 96 } : undefined}>
           {mode === 'terms' ? (
             <>
-              <p className="pet-bubble__title">想问哪个？</p>
+              <p className="pet-bubble__title">想问哪个？最近听到的排在前面</p>
               <div className="pet-bubble__terms">
                 {unlocked.map((t) => (
                   <button key={t.q} type="button" className="pet-term" onClick={() => ask(t.a)}>
@@ -125,7 +128,14 @@ export function Assistant({ ball }: { ball: boolean }) {
                 ))}
               </div>
               <div className="pet-bubble__acts">
-                <button type="button" className="pet-act" onClick={() => { playSe('click'); setMode('menu') }}>
+                <button
+                  type="button"
+                  className="pet-act"
+                  onClick={() => {
+                    playSe('click')
+                    setMode('menu')
+                  }}
+                >
                   ← 返回
                 </button>
                 <button type="button" className="pet-act" onClick={() => setOpen(false)}>
@@ -138,7 +148,14 @@ export function Assistant({ ball }: { ball: boolean }) {
               <p className="pet-bubble__text">{text}</p>
               <div className="pet-bubble__acts">
                 {mode === 'answer' ? (
-                  <button type="button" className="pet-act is-primary" onClick={() => { playSe('click'); setMode('terms') }}>
+                  <button
+                    type="button"
+                    className="pet-act is-primary"
+                    onClick={() => {
+                      playSe('click')
+                      setMode('terms')
+                    }}
+                  >
                     再问一个
                   </button>
                 ) : (

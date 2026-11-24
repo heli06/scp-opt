@@ -23,13 +23,14 @@ export type ChatLogs = Record<string, ChatLine[]>
 interface View {
   scene: SceneId
   cinematic: { lines: string[]; sub?: string; style?: CinematicStyle } | null
-  ending: { title: string; lines: string[] } | null
+  ending: { title: string; lines: string[]; bad?: boolean } | null
   hint: string | null
   map: { sceneId: string; spawn: string } | null
   bubble: { text: string; comm: boolean; narr: boolean; who?: string } | null
   waiting: { event: MapEvent; zone?: string } | null
   phoneApp: string | null
   linkTab: LinkTab
+  linkForm: string | null
   thread: string | null
   logs: ChatLogs
   choice: { prompt?: string; options: ChoiceOption[] } | null
@@ -47,6 +48,7 @@ const EMPTY: View = {
   waiting: null,
   phoneApp: null,
   linkTab: 'chat',
+  linkForm: null,
   thread: null,
   logs: {},
   choice: null,
@@ -69,10 +71,17 @@ function viewOf(step: Step): View {
         hint: step.hint ?? null,
         phoneApp: step.app ?? null,
         linkTab: step.tab ?? 'chat',
+        linkForm: step.form ?? null,
         thread: step.thread ?? null,
       }
     case 'map':
       return { ...EMPTY, scene: 'map', map: { sceneId: step.scene, spawn: step.spawn } }
+    case 'badend':
+      return {
+        ...EMPTY,
+        scene: 'end',
+        ending: { title: step.title ?? '记忆清除', lines: step.lines ?? [], bad: true },
+      }
     case 'end':
       return { ...EMPTY, scene: 'end', ending: { title: step.title, lines: step.lines ?? [] } }
     default:
@@ -89,10 +98,15 @@ function phoneBase(idx: number): View {
   return { ...EMPTY, scene: 'phone' }
 }
 
-/** 按会话重放脚本，重建每个会话的历史 */
-function collectLogs(idx: number): ChatLogs {
+/** 按会话重放脚本，重建每个会话的历史（含玩家选过的台词） */
+function collectLogs(idx: number, flags: Flags): ChatLogs {
   const logs: ChatLogs = {}
   let current: string | null = null
+  const push = (line: ChatLine) => {
+    if (!current) return
+    if (!logs[current]) logs[current] = []
+    logs[current].push(line)
+  }
   for (let i = 0; i <= idx; i++) {
     const s = SCRIPT[i]
     if (!s) continue
@@ -100,16 +114,23 @@ function collectLogs(idx: number): ChatLogs {
       current = s.thread ?? null
       continue
     }
-    if (s.t === 'chat' && current) {
-      if (!logs[current]) logs[current] = []
-      logs[current].push({ who: s.who, text: s.text })
+    if (s.t === 'chat') {
+      push({ who: s.who, text: s.text })
+      continue
+    }
+    if (s.t === 'choice') {
+      const pick = flags[`pick.${i}`]
+      if (typeof pick === 'number') {
+        const opt = s.options[pick]
+        if (opt?.reply) push({ who: 'me', text: opt.reply })
+      }
     }
   }
   return logs
 }
 
-function viewForIndex(idx: number): View {
-  return { ...baseView(idx), logs: collectLogs(idx) }
+function viewForIndex(idx: number, flags: Flags): View {
+  return { ...baseView(idx), logs: collectLogs(idx, flags) }
 }
 
 function baseView(idx: number): View {
@@ -120,7 +141,7 @@ function baseView(idx: number): View {
     const base = phoneBase(idx)
     return {
       ...base,
-      logs: collectLogs(idx),
+      logs: collectLogs(idx, {}),
       choice: step.t === 'choice' ? { prompt: step.prompt, options: step.options } : null,
       installing: step.t === 'install',
       waitingFlag: step.t === 'waitFlag' ? step.key : null,
@@ -162,6 +183,7 @@ interface GameStore extends View {
   finishInstall(): void
   restart(): void
   setFlag(key: string, value: FlagValue): void
+  jump(step: number, extra?: Flags): void
   notify(event: MapEvent, arg?: string): void
 }
 
@@ -180,6 +202,11 @@ function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
     }
     if (step.t === 'setFlag') {
       f = { ...f, [step.key]: step.value }
+      i += 1
+      continue
+    }
+    if (step.t === 'mark') {
+      f = { ...f, [`mark.${step.key}`]: i }
       i += 1
       continue
     }
@@ -242,7 +269,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const saveable = canPersist() || result.status === 'ok' || result.status === 'new'
 
     set({
-      ...viewForIndex(resolved.idx),
+      ...viewForIndex(resolved.idx, resolved.flags),
       cursor: resolved.idx,
       flags: resolved.flags,
       ready: true,
@@ -339,7 +366,23 @@ export const useGame = create<GameStore>((set, get) => ({
     if (!step || step.t !== 'choice') return
     const opt = step.options[index]
     if (!opt) return
+    // 记下选了什么，读档重放历史时才补得回这一句
+    set({ flags: { ...get().flags, [`pick.${cursor}`]: index } })
     if (opt.reply) set({ logs: pushLine(logs, thread, { who: 'me', text: opt.reply }) })
+
+    if (opt.badEnd) {
+      let target = -1
+      for (let i = SCRIPT.length - 1; i >= 0; i--) {
+        if (SCRIPT[i]?.t === 'badend') {
+          target = i
+          break
+        }
+      }
+      set({ choice: null })
+      if (target >= 0) get().jump(target)
+      return
+    }
+
     set({ choice: null })
     get().advance()
   },
@@ -354,7 +397,7 @@ export const useGame = create<GameStore>((set, get) => ({
   restart() {
     clearLocal()
     const resolved = resolve(0, {})
-    set({ ...viewForIndex(resolved.idx), cursor: resolved.idx, flags: resolved.flags, logs: {} })
+    set({ ...viewForIndex(resolved.idx, resolved.flags), cursor: resolved.idx, flags: resolved.flags, logs: {} })
   },
 
   setFlag(key, value) {
@@ -364,6 +407,12 @@ export const useGame = create<GameStore>((set, get) => ({
       set({ waitingFlag: null })
       get().advance()
     }
+  },
+
+  jump(step, extra) {
+    const merged = { ...get().flags, ...(extra ?? {}) }
+    const resolved = resolve(Math.max(0, Math.min(step, SCRIPT.length - 1)), merged)
+    set({ ...viewForIndex(resolved.idx, resolved.flags), cursor: resolved.idx, flags: resolved.flags })
   },
 
   notify(event, arg) {

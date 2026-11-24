@@ -1,0 +1,119 @@
+{
+  "id": "ch03",
+  "steps": [
+    { "t": "setFlag", "key": "stage", "value": "verdict" },
+    { "t": "phone", "app": "link", "tab": "chat", "thread": "sylvia" },
+    { "t": "chat", "who": "sylvia", "text": "有结果了没？" },
+    { "t": "mark", "key": "verdict" },
+    {
+      "t": "choice",
+      "prompt": "根据我的判断，这件事应该是",
+      "options": [
+        { "label": "普通违规", "reply": "根据我的判断，这件事应该是普通违规。", "badEnd": true },
+        { "label": "异常事件", "reply": "根据我的判断，这件事应该是异常事件。" }
+      ]
+    },
+    { "t": "chat", "who": "sylvia", "text": "有点意思，那出异常的是什么？" },
+    {
+      "t": "choice",
+      "options": [
+        { "label": "音浪APP的广告", "reply": "音浪APP的广告。" },
+        { "label": "D-8832", "reply": "D-8832。" },
+        { "label": "林晚秋的歌", "reply": "林晚秋的歌。" }
+      ]
+    },
+    { "t": "chat", "who": "sylvia", "text": "给我说说你的推理。" },
+    {
+      "t": "choice",
+      "options": [
+        {
+          "label": "在D-8832打开音浪触发摇一摇广告时，休谟指数有波动，就是最直接的证据。",
+          "reply": "在D-8832打开音浪触发摇一摇广告时，休谟指数有波动，就是最直接的证据。"
+        }
+      ]
+    },
+    {
+      "t": "choice",
+      "options": [
+        { "label": "别的什么林晚秋的歌，都是干扰项罢了。", "reply": "别的什么林晚秋的歌，都是干扰项罢了。" }
+      ]
+    },
+    { "t": "chat", "who": "sylvia", "text": "看来这个广告里藏了什么模因，让人看了手会抖。" },
+    { "t": "choice", "options": [{ "label": "模因又是什么？", "reply": "模因又是什么？" }] },
+    { "t": "chat", "who": "sylvia", "text": "去问大肥鱼，别问我。" },
+    { "t": "setFlag", "key": "meme.unlocked", "value": true },
+    { "t": "setFlag", "key": "stage", "value": "track" },
+    { "t": "chat", "who": "sylvia", "text": "接下来你就对音浪APP摇一摇广告的异常做进一步追踪。" },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "你可以去OA系统，申请一批D级人员对这个异常进行测试。"
+    },
+
+    { "t": "phone", "app": "link", "tab": "oa", "form": "dtest" },
+    { "t": "waitFlag", "key": "oa.dtest.done" },
+
+    { "t": "phone", "app": "link", "tab": "chat", "thread": "sylvia" },
+    { "t": "choice", "options": [{ "label": "站点不给批……", "reply": "站点不给批……" }] },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "最近这个降本增效真是有点狠……不过中国这里D级人员确实成本比较高。"
+    },
+    { "t": "choice", "options": [{ "label": "为啥？", "reply": "为啥？" }] },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "因为当局怎么可能允许普通公民去当D级人员呢？"
+    },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "所以包括你刚刚审讯的D级人员，都是外包临时工。你不能真把他们当D级人员用。"
+    },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "太危险的活儿也不能让他们干，真死人了没法给当局交代。"
+    },
+    { "t": "choice", "options": [{ "label": "我还以为SCP基金会可以为所欲为呢。", "reply": "我还以为SCP基金会可以为所欲为呢。" }] },
+    { "t": "chat", "who": "sylvia", "text": "你想太多了。" },
+    { "t": "chat", "who": "sylvia", "text": "既然如此，就麻烦你去当D级人员吧。" },
+    { "t": "choice", "options": [{ "label": "啊？", "reply": "啊？" }] },
+    { "t": "chat", "who": "sylvia", "text": "开玩笑啦，不过确实需要你自己去测试。" },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "放心，站点有斯克兰顿现实稳定锚笼罩，99%的异常不会伤害到你。"
+    },
+    { "t": "choice", "options": [{ "label": "那不是还有1%的风险吗？", "reply": "那不是还有1%的风险吗？" }] },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "真怕死的话就去OA申请广谱模因疫苗。这样99.99%的异常不会伤害到你。"
+    },
+    { "t": "choice", "options": [{ "label": "那不是还有0.01%的风险吗？", "reply": "那不是还有0.01%的风险吗？" }] },
+    { "t": "chat", "who": "sylvia", "text": "怕死就不要来基金会。赶紧滚去干活。新任务已经下发。" },
+    { "t": "setFlag", "key": "stage", "value": "vax" },
+
+    { "t": "phone", "app": "link", "tab": "oa", "form": "vaccine" },
+    { "t": "waitFlag", "key": "oa.vax.done" },
+
+    { "t": "phone", "hint": "新任务要用到音浪，先去应用商店下一个" },
+    { "t": "phone", "app": "store" },
+    { "t": "waitFlag", "key": "app.yinlang" },
+
+    { "t": "phone", "hint": "打开音浪，看看那个开屏广告" },
+    { "t": "phone", "app": "yinlang" },
+    { "t": "waitFlag", "key": "ad.done" },
+
+    { "t": "phone", "app": "link", "tab": "chat", "thread": "sylvia" },
+    { "t": "setFlag", "key": "stage", "value": "after" },
+    { "t": "chat", "who": "sylvia", "text": "手抖了？" },
+    { "t": "choice", "options": [{ "label": "抖了。就在看广告的时候。", "reply": "抖了。就在看广告的时候。" }] },
+    { "t": "chat", "who": "sylvia", "text": "那就是它了。把记录整理一下，明天开会用。" },
+    { "t": "end", "title": "第三幕 · 完", "lines": ["下一幕：确认"] },
+
+    { "t": "badend", "title": "记忆清除", "lines": ["你不再记得这两天发生过什么。"] }
+  ]
+}

@@ -10,20 +10,24 @@ export type LinkTab = 'chat' | 'task' | 'notice' | 'oa' | 'me'
 export interface ChoiceOption {
   label: string
   reply?: string
+  /** 选到它就进坏结局 */
+  badEnd?: boolean
 }
 
 export type Step =
   | { t: 'cinematic'; text?: string; lines?: string[]; sub?: string; style?: CinematicStyle }
-  | { t: 'phone'; hint?: string; app?: string; tab?: LinkTab; thread?: string }
+  | { t: 'phone'; hint?: string; app?: string; tab?: LinkTab; thread?: string; form?: string }
   | { t: 'map'; scene: string; spawn: string }
   | { t: 'bubble'; text: string; comm?: boolean; narr?: boolean; who?: string }
   | { t: 'wait'; event: MapEvent; zone?: string }
   | { t: 'openWall'; wall: string }
   | { t: 'setFlag'; key: string; value: FlagValue }
+  | { t: 'mark'; key: string }
   | { t: 'chat'; who: string; text: string }
   | { t: 'choice'; prompt?: string; options: ChoiceOption[] }
   | { t: 'install' }
   | { t: 'waitFlag'; key: string }
+  | { t: 'badend'; title?: string; lines?: string[] }
   | { t: 'end'; title: string; lines?: string[] }
 
 export interface SaveData {

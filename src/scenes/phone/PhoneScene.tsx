@@ -14,9 +14,13 @@ import {
   MapIcon,
   PhoneIcon,
   PhotoIcon,
+  StoreIcon,
+  WaveIcon,
 } from './icons'
 import { MailApp } from './apps/MailApp'
 import { SCPLinkApp } from './apps/SCPLinkApp'
+import { StoreApp } from './apps/StoreApp'
+import { YinlangApp } from './apps/YinlangApp'
 import { InstallSequence } from './InstallSequence'
 import { Assistant, InstallPet } from './Assistant'
 import { playBgm, playSe } from '../../core/audio'
@@ -43,6 +47,20 @@ const LINK_APP: AppDef = {
   label: 'SCP-Link',
   Icon: LinkIcon,
   tint: 'linear-gradient(160deg,#2c3138,#0b0d10)',
+}
+
+const STORE_APP: AppDef = {
+  id: 'store',
+  label: '应用商店',
+  Icon: StoreIcon,
+  tint: 'linear-gradient(160deg,#4f8fd6,#12304f)',
+}
+
+const YINLANG_APP: AppDef = {
+  id: 'yinlang',
+  label: '音浪',
+  Icon: WaveIcon,
+  tint: 'linear-gradient(160deg,#a83a7c,#33102b)',
 }
 
 const GRID_BASE: AppDef[] = [
@@ -187,8 +205,14 @@ export function PhoneScene() {
 
   const handleDownload = useCallback(() => setPhase('terminal'), [])
 
-  const grid = installed ? [...GRID_BASE, LINK_APP] : GRID_BASE
-  const openApp = openId ? [...GRID_BASE, LINK_APP, ...DOCK_APPS].find((a) => a.id === openId) : undefined
+  // 剧本直接打开某个应用时，图标必须存在（读档/跳步时标记可能还没写）
+  const extras = [
+    STORE_APP,
+    ...(flags['app.yinlang'] === true || phoneApp === 'yinlang' ? [YINLANG_APP] : []),
+    ...(installed || phoneApp === 'link' ? [LINK_APP] : []),
+  ]
+  const grid = [...GRID_BASE, ...extras]
+  const openApp = openId ? [...GRID_BASE, ...extras, ...DOCK_APPS].find((a) => a.id === openId) : undefined
   const notice = noticeIdx >= 0 ? NOTICES[noticeIdx] : undefined
 
   const closeApp = useCallback(() => {
@@ -297,6 +321,10 @@ export function PhoneScene() {
             />
           ) : openApp.id === 'link' ? (
             <SCPLinkApp onBack={closeApp} />
+          ) : openApp.id === 'store' ? (
+            <StoreApp onBack={closeApp} />
+          ) : openApp.id === 'yinlang' ? (
+            <YinlangApp onBack={closeApp} />
           ) : (
             <>
               <div className="appwin__bar">

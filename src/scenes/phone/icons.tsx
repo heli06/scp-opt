@@ -124,6 +124,15 @@ export function MapIcon() {
   )
 }
 
+export function StoreIcon() {
+  return (
+    <svg {...base}>
+      <path d="M12 16h24l-2 22H14z" />
+      <path d="M19 16v-4a5 5 0 0 1 10 0v4" />
+    </svg>
+  )
+}
+
 export function CalendarIcon() {
   return (
     <svg {...base}>

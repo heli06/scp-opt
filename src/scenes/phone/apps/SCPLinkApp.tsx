@@ -5,6 +5,7 @@ import { useGame } from '../../../core/store'
 import { MANUAL, NOTICES, PROFILE } from '../../../data/link'
 import { BRIEF } from '../../../data/ch02'
 import { drawCCTV, drawHume } from './cctv'
+import { OAPanel } from './OAPanel'
 import type { LinkTab } from '../../../core/types'
 
 const TABS: { id: LinkTab; label: string }[] = [
@@ -58,6 +59,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const tab = useGame((s) => s.linkTab)
   const thread = useGame((s) => s.thread)
   const logs = useGame((s) => s.logs)
+  const linkForm = useGame((s) => s.linkForm)
   const choice = useGame((s) => s.choice)
   const flags = useGame((s) => s.flags)
   const cursor = useGame((s) => s.cursor)
@@ -70,6 +72,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   )
   const [toast, setToast] = useState<string | null>(null)
   const [openEntry, setOpenEntry] = useState<string | null>(null)
+  const [openCat, setOpenCat] = useState<string | null>(null)
   const alive = useRef(true)
   const msgsRef = useRef<HTMLDivElement>(null)
 
@@ -95,10 +98,12 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     setOpenTask(false)
   }, [tab])
 
-  // 需要提交定性时，直接把报告打开
+  // 需要做选择时，把对应的详情页打开，别让玩家对着列表点按钮
   useEffect(() => {
-    if (choice && tab === 'task') setOpenTask(true)
-  }, [choice, tab])
+    if (!choice) return
+    if (tab === 'task') setOpenTask(true)
+    if (tab === 'chat' && thread && !openThread) setOpenThread(thread)
+  }, [choice, tab, thread, openThread])
 
   // 打开过就算已读
   useEffect(() => {
@@ -393,23 +398,31 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
         {tab === 'oa' ? (
           <div className="link-pane">
-            <div className="link-oa">
-              {['模因使用申请', '模因疫苗接种', '远程精神催眠', '人员与工位查询', '会议室安排', '设备借用'].map((label) => (
-                <button
-                  key={label}
-                  className="link-oa__item"
-                  type="button"
-                  onClick={() => {
-                    playSe('deny')
-                    setToast('权限不足 · 需部门主管授权')
-                  }}
-                >
-                  <span className="link-oa__label">{label}</span>
-                  <span className="link-oa__lock">未开放</span>
-                </button>
-              ))}
-            </div>
-            <p className="link-empty">你的编级暂未获得流程发起权限</p>
+            {linkForm ? (
+              <OAPanel form={linkForm} />
+            ) : (
+              <>
+                <div className="link-oa">
+                  {['模因使用申请', '模因疫苗接种', '远程精神催眠', '人员与工位查询', '会议室安排', '设备借用'].map(
+                    (label) => (
+                      <button
+                        key={label}
+                        className="link-oa__item"
+                        type="button"
+                        onClick={() => {
+                          playSe('deny')
+                          setToast('权限不足 · 需部门主管授权')
+                        }}
+                      >
+                        <span className="link-oa__label">{label}</span>
+                        <span className="link-oa__lock">未开放</span>
+                      </button>
+                    ),
+                  )}
+                </div>
+                <p className="link-empty">你的编级暂未获得流程发起权限</p>
+              </>
+            )}
           </div>
         ) : null}
 
@@ -424,19 +437,44 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
               ))}
             </div>
             <h4 className="link-sub">新人手册</h4>
-            {cats.map((c) => (
-              <div key={c} className="link-manual">
-                <span className="link-manual__cat">{c}</span>
-                <div className="link-manual__items">
-                  {MANUAL.filter((m) => m.cat === c).map((m) => (
-                    <button key={m.id} className="link-manual__item" type="button" onClick={() => { playSe('click'); setOpenEntry(m.id) }}>
-                      <span className="link-manual__term">{m.term}</span>
-                      <span className="link-manual__short">{m.short}</span>
-                    </button>
-                  ))}
+            {cats.map((c) => {
+              const items = MANUAL.filter((m) => m.cat === c)
+              const on = openCat === c
+              return (
+                <div key={c} className="link-manual">
+                  <button
+                    className={on ? 'link-manual__head is-on' : 'link-manual__head'}
+                    type="button"
+                    onClick={() => {
+                      playSe('click')
+                      setOpenCat(on ? null : c)
+                    }}
+                  >
+                    <span className="link-manual__cat">{c}</span>
+                    <em className="link-manual__count">{items.length}</em>
+                    <i className="link-manual__arrow">{on ? '−' : '+'}</i>
+                  </button>
+                  {on ? (
+                    <div className="link-manual__items">
+                      {items.map((m) => (
+                        <button
+                          key={m.id}
+                          className="link-manual__item"
+                          type="button"
+                          onClick={() => {
+                            playSe('click')
+                            setOpenEntry(m.id)
+                          }}
+                        >
+                          <span className="link-manual__term">{m.term}</span>
+                          <span className="link-manual__short">{m.short}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         ) : null}
       </div>

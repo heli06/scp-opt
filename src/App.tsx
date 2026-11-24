@@ -9,6 +9,7 @@ import { CinematicScene } from './scenes/CinematicScene'
 import { PhoneScene } from './scenes/phone/PhoneScene'
 import { MapScene } from './scenes/map/MapScene'
 import { EndScene } from './scenes/EndScene'
+import { DebugMenu } from './ui/DebugMenu'
 
 export default function App() {
   const scene = useGame((s) => s.scene)
@@ -45,6 +46,7 @@ export default function App() {
       {scene === 'phone' && <PhoneScene />}
       {scene === 'map' && <MapScene />}
       {scene === 'end' && <EndScene />}
+      <DebugMenu />
     </Stage>
   )
 }

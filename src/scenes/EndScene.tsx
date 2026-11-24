@@ -3,6 +3,29 @@ import { useGame } from '../core/store'
 export function EndScene() {
   const ending = useGame((s) => s.ending)
   const restart = useGame((s) => s.restart)
+  const flags = useGame((s) => s.flags)
+  const bad = ending?.bad === true
+
+  // 坏结局退回「定性那一刻」；没有记录就退回本章开头
+  const retry = () => {
+    const at = Number(flags['mark.verdict'])
+    if (Number.isFinite(at) && at > 0) useGame.getState().jump(at, flags)
+    else restart()
+  }
+
+  if (bad) {
+    return (
+      <div className="end end--bad">
+        <div className="end__wipe">
+          <p className="end__mono">记忆清除程序 · 已启动</p>
+          <p className="end__sub">{(ending?.lines ?? []).join(' ')}</p>
+        </div>
+        <button className="end__btn end__btn--bad" type="button" onClick={retry}>
+          回到那一刻
+        </button>
+      </div>
+    )
+  }
 
   return (
     <div className="end">

@@ -14,6 +14,8 @@ const ALLOWED = new Set([
   'choice',
   'install',
   'waitFlag',
+  'mark',
+  'badend',
   'end',
 ])
 
