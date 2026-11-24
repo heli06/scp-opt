@@ -196,16 +196,22 @@ async function main() {
   }
 
   // 审讯都完了：Sylvia 必须自己找上来，不许测试替玩家点
+  const tEnd = Date.now()
   let arrived = false
   let head = ''
-  for (let i = 0; i < 14; i++) {
-    await sleep(600)
+  let arrivedAfter = 0
+  for (let i = 0; i < 16; i++) {
+    await sleep(400)
     head = await evaluate(`document.querySelector('.link-chat__who')?.textContent ?? ''`)
     arrived = await evaluate(
       `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('有结果了没'))`,
     )
-    if (arrived) break
+    if (arrived) {
+      arrivedAfter = Date.now() - tEnd
+      break
+    }
   }
+  console.log(`Sylvia 主动发来消息（约 ${arrivedAfter}ms 内被检测到）`)
   if (!head.includes('Sylvia')) {
     await shot('04-no-sylvia')
     throw new Error(`审讯结束后没有自动进入 Sylvia，当前会话是「${head || '列表'}」`)
@@ -234,6 +240,17 @@ async function main() {
   }
 
   // 时序断言：点完选项，李原的话立刻出现，对面的话必须等
+  // 等她问完，选项自己浮出来
+  let ready = false
+  for (let i = 0; i < 20; i++) {
+    ready = await evaluate(
+      `[...document.querySelectorAll('.link-choice__btn')].some((x) => x.textContent.includes('异常事件'))`,
+    )
+    if (ready) break
+    await sleep(300)
+  }
+  if (!ready) throw new Error('等了 6 秒也没等到定性选项')
+
   const before = await counts()
   await evaluate(`(() => {
     const b = [...document.querySelectorAll('.link-choice__btn')].find((x) => x.textContent.includes('异常事件'));

@@ -159,19 +159,20 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     setOpenThread((cur) => (cur && cur !== stepThread ? stepThread : cur))
   }, [stepThread, stepType, stepAuto])
 
-  // 剧本停在某个会话上、玩家也看着它：先亮一下「正在输入」，再让第一条进来
+  // 剧本停在某个会话上、玩家也看着它：先亮一下「正在输入」，再让第一条进来。
+  // 别人主动发消息的那种，多等两秒，像是对面真的在打字。
   useEffect(() => {
     if (stepType !== 'phone' || !stepThread || openThread !== stepThread) return
     setTyping(true)
     const t = window.setTimeout(() => {
       setTyping(false)
       if (alive.current) useGame.getState().advance()
-    }, 620)
+    }, stepAuto ? 2000 : 620)
     return () => {
       window.clearTimeout(t)
       setTyping(false)
     }
-  }, [stepType, stepThread, openThread])
+  }, [stepType, stepThread, openThread, stepAuto])
 
   // 审讯子流程：下一步是对话就等一会儿再放出来
   const subNext = sub && sub.kind === 'chat' && sub.step && 'text' in sub.step ? sub.step.text : ''
