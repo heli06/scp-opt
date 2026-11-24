@@ -2,30 +2,86 @@ import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { useGame } from '../../../core/store'
 
-const TASK_OPTIONS = ['T-20261124-01 茶水间烫伤事故', 'T-20261125-02 音浪摇一摇广告异常调查']
+const TASKS = [
+  'T-20261124-01 茶水间烫伤事故',
+  'T-20261125-02 音浪摇一摇广告异常调查',
+  'T-20261121-04 档案室异响排查',
+]
+const RIGHT_TASK = 'T-20261125-02 音浪摇一摇广告异常调查'
 const DURATIONS = ['30 分钟', '1 小时', '2 小时']
 const REASONS = ['需要验证模因载体', '例行排查', '组长指派']
 
-/** OA 表单：全部是选择，不打字 */
+/** 下拉选择：点开是列表，选完收起 */
+function Select({
+  value,
+  options,
+  placeholder,
+  onChange,
+}: {
+  value: string | null
+  options: string[]
+  placeholder: string
+  onChange: (v: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="oa__sel">
+      <button
+        className={value ? 'oa__selbtn is-on' : 'oa__selbtn'}
+        type="button"
+        onClick={() => {
+          playSe('click')
+          setOpen((o) => !o)
+        }}
+      >
+        <span className="oa__selval">{value ?? placeholder}</span>
+        <span className="oa__selarrow">{open ? '▴' : '▾'}</span>
+      </button>
+      {open ? (
+        <div className="oa__opts">
+          {options.map((o) => (
+            <button
+              key={o}
+              className={o === value ? 'oa__opt is-on' : 'oa__opt'}
+              type="button"
+              onClick={() => {
+                playSe('click')
+                onChange(o)
+                setOpen(false)
+              }}
+            >
+              {o}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 export function OAPanel({ form }: { form: string }) {
   if (form === 'vaccine') return <VaccineForm />
   return <DTestForm />
 }
 
 function DTestForm() {
-  const done = useGame((s) => s.flags['oa.dtest.done'] === true)
   const [task, setTask] = useState<string | null>(null)
   const [dur, setDur] = useState<string | null>(null)
   const [reason, setReason] = useState<string | null>(null)
-  const [stage, setStage] = useState<'form' | 'waiting' | 'rejected'>('form')
+  const [err, setErr] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (stage !== 'waiting') return
-    const t = window.setTimeout(() => setStage('rejected'), 2200)
-    return () => window.clearTimeout(t)
-  }, [stage])
+  const ready = task !== null && dur !== null && reason !== null
 
-  const canSubmit = task !== null && dur !== null && reason !== null
+  const submit = () => {
+    if (!ready) return
+    if (task !== RIGHT_TASK) {
+      playSe('deny')
+      setErr('关联任务与本次申请类型不匹配，请重新选择。')
+      return
+    }
+    playSe('open')
+    useGame.getState().setFlag('oa.dtest.submitted', true)
+  }
 
   return (
     <div className="oa">
@@ -34,108 +90,29 @@ function DTestForm() {
 
       <div className="oa__field">
         <span className="oa__label">关联任务</span>
-        <div className="oa__chips">
-          {TASK_OPTIONS.map((t) => (
-            <button
-              key={t}
-              type="button"
-              className={task === t ? 'oa__chip is-on' : 'oa__chip'}
-              onClick={() => {
-                playSe('click')
-                setTask(t)
-              }}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
+        <Select value={task} options={TASKS} placeholder="请选择要关联的任务" onChange={(v) => { setTask(v); setErr(null) }} />
       </div>
 
       <div className="oa__field">
         <span className="oa__label">使用时长</span>
-        <div className="oa__chips">
-          {DURATIONS.map((d) => (
-            <button
-              key={d}
-              type="button"
-              className={dur === d ? 'oa__chip is-on' : 'oa__chip'}
-              onClick={() => {
-                playSe('click')
-                setDur(d)
-              }}
-            >
-              {d}
-            </button>
-          ))}
-        </div>
+        <Select value={dur} options={DURATIONS} placeholder="请选择时长" onChange={setDur} />
       </div>
 
       <div className="oa__field">
         <span className="oa__label">申请理由</span>
-        <div className="oa__chips">
-          {REASONS.map((r) => (
-            <button
-              key={r}
-              type="button"
-              className={reason === r ? 'oa__chip is-on' : 'oa__chip'}
-              onClick={() => {
-                playSe('click')
-                setReason(r)
-              }}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
+        <Select value={reason} options={REASONS} placeholder="请选择理由" onChange={setReason} />
       </div>
 
-      {stage === 'form' ? (
-        <button
-          className={canSubmit ? 'oa__submit' : 'oa__submit is-off'}
-          type="button"
-          disabled={!canSubmit}
-          onClick={() => {
-            playSe('open')
-            setStage('waiting')
-          }}
-        >
-          {canSubmit ? '提交申请' : '请先填写完整'}
-        </button>
-      ) : null}
+      {err ? <p className="oa__err">{err}</p> : null}
 
-      {stage === 'waiting' ? (
-        <div className="oa__waiting">
-          <span className="oa__spin" />
-          审批中 · 已提交至站点管理组
-        </div>
-      ) : null}
-
-      {stage === 'rejected' ? (
-        <div className="oa__reject">
-          <p className="oa__rejectfrom">自动审批系统 · 司南</p>
-          <p className="oa__rejectbody">
-            降本增效期间，D 级人员配额不足，暂无法提供测试人员。
-            <br />
-            申请编号 OA-20261125-0087 已关闭。
-          </p>
-          <button
-            className="oa__rejectbtn"
-            type="button"
-            onClick={() => {
-              playSe('close')
-              if (!done) useGame.getState().setFlag('oa.dtest.done', true)
-            }}
-          >
-            关闭
-          </button>
-        </div>
-      ) : null}
+      <button className={ready ? 'oa__submit' : 'oa__submit is-off'} type="button" disabled={!ready} onClick={submit}>
+        {ready ? '提交申请' : '请先填写完整'}
+      </button>
     </div>
   )
 }
 
 function VaccineForm() {
-  const done = useGame((s) => s.flags['oa.vax.done'] === true)
   const [stage, setStage] = useState<'intro' | 'meme' | 'done'>('intro')
 
   return (
@@ -162,13 +139,7 @@ function VaccineForm() {
         </>
       ) : null}
 
-      {stage === 'meme' ? (
-        <MemeView
-          onDone={() => {
-            setStage('done')
-          }}
-        />
-      ) : null}
+      {stage === 'meme' ? <MemeView onDone={() => setStage('done')} /> : null}
 
       {stage === 'done' ? (
         <>
@@ -181,7 +152,7 @@ function VaccineForm() {
             type="button"
             onClick={() => {
               playSe('click')
-              if (!done) useGame.getState().setFlag('oa.vax.done', true)
+              useGame.getState().setFlag('oa.vax.done', true)
             }}
           >
             完成
@@ -218,7 +189,6 @@ function MemeView({ onDone }: { onDone: () => void }) {
       ctx.save()
       ctx.translate(w / 2, h / 2)
       ctx.rotate(Math.sin(t * 0.6) * 0.12)
-      // 同心正方形环
       for (let i = 12; i >= 0; i--) {
         const s = 26 + i * 22
         const flip = (i + Math.floor(t * 7)) % 2 === 0
@@ -226,7 +196,6 @@ function MemeView({ onDone }: { onDone: () => void }) {
         ctx.lineWidth = flip ? 5 : 3
         ctx.strokeRect(-s / 2, -s / 2, s, s)
       }
-      // 中心点
       ctx.beginPath()
       ctx.arc(0, 0, 9 + Math.sin(t * 9) * 2, 0, Math.PI * 2)
       ctx.fillStyle = 'rgba(224,82,82,0.95)'

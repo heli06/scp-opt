@@ -17,6 +17,9 @@ const ALLOWED = new Set([
   'mark',
   'badend',
   'push',
+  'label',
+  'jump',
+  'file',
   'end',
 ])
 

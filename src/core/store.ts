@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { SCRIPT } from './script'
 import { canPersist, clearLocal, loadBest, persistNow } from './save'
 import { resetSeen } from './unread'
-import { INTERROGATIONS, subState } from '../data/interrogation'
+import { appendPath, nextOf, subState } from '../data/interrogation'
 import {
   SAVE_VERSION,
   type ChoiceOption,
@@ -18,7 +18,14 @@ import {
 export interface ChatLine {
   who: string
   text: string
+  file?: { name: string; size: string; tag?: string }
 }
+
+/** 标签表：剧情跳转靠它定位 */
+const LABELS: Record<string, number> = {}
+SCRIPT.forEach((s, i) => {
+  if (s.t === 'label') LABELS[s.id] = i
+})
 
 export type ChatLogs = Record<string, ChatLine[]>
 
@@ -124,6 +131,10 @@ function collectLogs(idx: number, flags: Flags): ChatLogs {
       push({ who: s.who, text: s.text })
       continue
     }
+    if (s.t === 'file') {
+      push({ who: s.who, text: '', file: { name: s.name, size: s.size, tag: s.tag } })
+      continue
+    }
     if (s.t === 'choice') {
       const pick = flags[`pick.${i}`]
       if (typeof pick === 'number') {
@@ -163,7 +174,8 @@ function baseView(idx: number): View {
     step.t === 'choice' ||
     step.t === 'install' ||
     step.t === 'waitFlag' ||
-    step.t === 'push'
+    step.t === 'push' ||
+    step.t === 'file'
   ) {
     const base = phoneBase(idx)
     return {
@@ -229,7 +241,9 @@ let bootStarted = false
 function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
   let i = idx
   let f = flags
+  let guard = 0
   for (;;) {
+    if (++guard > 4000) break
     const step = SCRIPT[i]
     if (!step) break
     if (step.t === 'openWall') {
@@ -247,6 +261,16 @@ function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
       i += 1
       continue
     }
+    if (step.t === 'label') {
+      i += 1
+      continue
+    }
+    if (step.t === 'jump') {
+      const to = LABELS[step.to]
+      if (to === undefined) break
+      i = to
+      continue
+    }
     // 只负责显示画面的 phone，后面紧跟等待标记时不算一个停顿点，
     // 直接跳到等待上，否则标记来了也没人在听。
     if (step.t === 'phone' && SCRIPT[i + 1]?.t === 'waitFlag') {
@@ -260,10 +284,8 @@ function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
 
 /** 一段审讯走完就记一笔；两段都走完，主线才继续 */
 function settle(flags: Flags, thread: string): Flags {
-  const steps = INTERROGATIONS[thread]
-  if (!steps) return flags
-  const cur = Number(flags[`sub.${thread}.cur`] ?? 0)
-  if (cur < steps.length) return flags
+  const st = subState(thread, flags)
+  if (!st || !st.done) return flags
   const out: Flags = { ...flags, [`ch02.done.${thread}`]: true }
   if (out['ch02.done.d8832'] === true && out['ch02.done.d9104'] === true) out['ch02.done'] = true
   return out
@@ -372,7 +394,7 @@ export const useGame = create<GameStore>((set, get) => ({
 
     // 对话和选项本身不决定界面：界面由最近一条 phone 指令定，
     // 这里保持不动，免得玩家正看着聊天页却被切回任务页
-    if (next.t === 'chat' || next.t === 'choice') {
+    if (next.t === 'chat' || next.t === 'choice' || next.t === 'file') {
       set({
         cursor: resolved.idx,
         flags: resolved.flags,
@@ -418,6 +440,23 @@ export const useGame = create<GameStore>((set, get) => ({
       }
     }
 
+    // 分支：选完直接跳过去，屏幕依然保持原样
+    if (opt.goto) {
+      const target = LABELS[opt.goto]
+      if (target !== undefined) {
+        const r = resolve(target, next)
+        set({
+          cursor: r.idx,
+          flags: r.flags,
+          logs: collectLogs(r.idx, r.flags),
+          choice: choiceOf(r.idx, r.flags),
+          pushing: null,
+          delivering: false,
+        })
+        return
+      }
+    }
+
     // 回答之后只更新记录与选项，屏幕保持原样
     set({
       cursor,
@@ -456,7 +495,8 @@ export const useGame = create<GameStore>((set, get) => ({
     const flags = get().flags
     const st = subState(thread, flags)
     if (!st || st.kind !== 'chat') return
-    const next = settle({ ...flags, [`sub.${thread}.cur`]: st.cur + 1 }, thread)
+    const walked = appendPath(flags, thread, nextOf(thread, st.cur))
+    const next = settle(walked, thread)
     set({ flags: next })
     if (next['ch02.done'] === true && flags['ch02.done'] !== true) get().setFlag('ch02.done', true)
   },
@@ -465,8 +505,10 @@ export const useGame = create<GameStore>((set, get) => ({
     const flags = get().flags
     const st = subState(thread, flags)
     if (!st || st.kind !== 'options' || !st.step || !('options' in st.step)) return
-    get().setFlag(`sub.${thread}.pick.${st.cur}`, index)
-    const next = settle({ ...get().flags, [`sub.${thread}.cur`]: st.cur + 1 }, thread)
+    const opt = st.step.options[index]
+    const withPick: Flags = { ...flags, [`sub.${thread}.pick.${st.cur}`]: index }
+    const walked = appendPath(withPick, thread, nextOf(thread, st.cur, opt?.goto))
+    const next = settle(walked, thread)
     set({ flags: next })
     if (next['ch02.done'] === true && flags['ch02.done'] !== true) get().setFlag('ch02.done', true)
   },

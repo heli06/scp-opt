@@ -63,14 +63,14 @@ async function main() {
   await send('Runtime.enable')
 
   // 落在「她主动发消息」那一步
-  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=52&ins=1&pet=1' })
+  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=51&ins=1&pet=1' })
 
   const t0 = Date.now()
   let bannerAt = 0
   let jumped = false
   for (let i = 0; i < 60; i++) {
     const s = await evaluate(`({
-      banner: !!document.querySelector('.link-banner'),
+      banner: !!document.querySelector('.toast'),
       inChat: !!document.querySelector('.link-chat__who'),
     })`)
     if (s.inChat) jumped = true

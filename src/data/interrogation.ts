@@ -2,7 +2,9 @@ import type { Flags } from '../core/types'
 
 export type SubStep =
   | { who: string; text: string }
-  | { options: { label: string; reply?: string }[] }
+  | { options: { label: string; reply?: string; goto?: string }[] }
+  | { label: string }
+  | { jump: string }
 
 /** 两段审讯各自独立，顺序随意，互不影响 */
 export const INTERROGATIONS: Record<string, SubStep[]> = {
@@ -55,13 +57,21 @@ export const INTERROGATIONS: Record<string, SubStep[]> = {
     { who: 'd9104', text: '就那样呗，都在这里工作，低头不见抬头见。' },
     { options: [{ label: '没有矛盾吗？', reply: '没有矛盾吗？' }] },
     { who: 'd9104', text: '没，没有……' },
+
+    // 分支：逼问 / 顺着问
     {
       options: [
-        { label: '你在试图隐瞒什么。', reply: '你在试图隐瞒什么。' },
-        { label: '没有矛盾是吧。', reply: '没有矛盾是吧。' },
+        { label: '你在试图隐瞒什么。', reply: '你在试图隐瞒什么。', goto: 'press' },
+        { label: '没有矛盾是吧。', reply: '没有矛盾是吧。', goto: 'ease' },
       ],
     },
-    { who: 'd9104', text: '……就上礼拜他买的一包烤肠，被我摸了一根。他不会因为这个记我仇吧？' },
+    { label: 'press' },
+    { who: 'd9104', text: '就上礼拜他买的一包烤肠，被我摸了一根……他不会因为这个记我仇吧？' },
+    { jump: 'join' },
+    { label: 'ease' },
+    { who: 'd9104', text: '对，对，对。' },
+    { label: 'join' },
+
     { options: [{ label: '你觉得他是故意烫伤你的吗？', reply: '你觉得他是故意烫伤你的吗？' }] },
     {
       who: 'd9104',
@@ -78,47 +88,105 @@ export const INTERROGATIONS: Record<string, SubStep[]> = {
   ],
 }
 
+const LABELS: Record<string, Record<string, number>> = {}
+for (const [id, steps] of Object.entries(INTERROGATIONS)) {
+  const map: Record<string, number> = {}
+  steps.forEach((s, i) => {
+    if ('label' in s) map[s.label] = i
+  })
+  LABELS[id] = map
+}
+
+/** 跳过标签与跳转，算出真正该停的那一步 */
+function land(steps: SubStep[], from: number, map: Record<string, number>): number {
+  let i = from
+  let guard = 0
+  while (i < steps.length && guard++ < 200) {
+    const s = steps[i]
+    if ('label' in s) {
+      i += 1
+      continue
+    }
+    if ('jump' in s) {
+      const to = map[s.jump]
+      i = to === undefined ? i + 1 : to
+      continue
+    }
+    break
+  }
+  return i
+}
+
 export interface SubState {
   steps: SubStep[]
   cur: number
   done: boolean
-  /** 当前这一步是什么：等对话推进 / 等玩家选 / 结束 */
   kind: 'chat' | 'options' | 'done'
   step?: SubStep
+}
+
+function pathOf(thread: string, flags: Flags): number[] {
+  const raw = flags[`sub.${thread}.path`]
+  if (typeof raw !== 'string' || !raw) return []
+  return raw
+    .split(',')
+    .map((x) => Number(x))
+    .filter((n) => Number.isFinite(n))
 }
 
 export function subState(thread: string, flags: Flags): SubState | null {
   const steps = INTERROGATIONS[thread]
   if (!steps) return null
-  const cur = Number(flags[`sub.${thread}.cur`] ?? 0)
+  const path = pathOf(thread, flags)
+  const cur = path.length ? path[path.length - 1] : land(steps, 0, LABELS[thread])
   if (cur >= steps.length) return { steps, cur, done: true, kind: 'done' }
   const step = steps[cur]
-  return {
-    steps,
-    cur,
-    done: false,
-    kind: 'options' in step ? 'options' : 'chat',
-    step,
-  }
+  const kind = 'options' in step ? 'options' : 'chat'
+  return { steps, cur, done: false, kind, step }
 }
 
-/** 按已推进的步数重放，得到这个会话的完整记录 */
-export function replaySub(thread: string, flags: Flags): { who: string; text: string }[] {
+type Line = { who: string; text: string; file?: { name: string; size: string; tag?: string } }
+
+/** 按走过的路径重放，得到这个会话的完整记录 */
+export function replaySub(thread: string, flags: Flags): Line[] {
   const steps = INTERROGATIONS[thread]
   if (!steps) return []
-  const cur = Number(flags[`sub.${thread}.cur`] ?? 0)
-  const out: { who: string; text: string }[] = []
-  for (let i = 0; i < Math.min(cur, steps.length); i++) {
+  const out: Line[] = []
+  for (const i of pathOf(thread, flags)) {
     const s = steps[i]
+    if (!s) continue
     if ('text' in s) {
       out.push({ who: s.who, text: s.text })
       continue
     }
-    const pick = flags[`sub.${thread}.pick.${i}`]
-    if (typeof pick === 'number') {
-      const opt = s.options[pick]
-      if (opt?.reply) out.push({ who: 'me', text: opt.reply })
+    if ('options' in s) {
+      const pick = flags[`sub.${thread}.pick.${i}`]
+      if (typeof pick === 'number') {
+        const opt = s.options[pick]
+        if (opt?.reply) out.push({ who: 'me', text: opt.reply })
+      }
     }
   }
   return out
+}
+
+/** 下一步该停在哪：对话就往后走一格，选项交给 goto */
+export function nextOf(thread: string, from: number, goto?: string): number {
+  const steps = INTERROGATIONS[thread]
+  const map = LABELS[thread] ?? {}
+  if (!steps) return from
+  if (goto) {
+    const to = map[goto]
+    if (to !== undefined) return land(steps, to, map)
+  }
+  return land(steps, from + 1, map)
+}
+
+export function appendPath(flags: Flags, thread: string, idx: number): Flags {
+  const path = pathOf(thread, flags)
+  return { ...flags, [`sub.${thread}.path`]: [...path, idx].join(',') }
+}
+
+export function pathOfThread(thread: string, flags: Flags): number[] {
+  return pathOf(thread, flags)
 }

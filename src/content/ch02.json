@@ -35,9 +35,14 @@
     { "t": "choice", "options": [{ "label": "等等，什么是D级人员？", "reply": "等等，什么是D级人员？" }] },
     { "t": "chat", "who": "sylvia", "text": "你安装一下这个智能助手，这些概念性问题你问她就好了。" },
     { "t": "chat", "who": "sylvia", "text": "或者你看下SCP-Link的新人指引手册也可以。" },
-    { "t": "chat", "who": "sylvia", "text": "（发送了一个安装包）" },
     { "t": "setFlag", "key": "stage", "value": "install" },
-    { "t": "choice", "prompt": "安装 Sylvia 发来的智能助手？", "options": [{ "label": "安装" }] },
+    {
+      "t": "file",
+      "who": "sylvia",
+      "name": "内部智能助手_v1.0.apk",
+      "size": "18.6 MB",
+      "tag": "SCP 内部分发 · 已通过签名校验"
+    },
     { "t": "install" },
 
     {

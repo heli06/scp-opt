@@ -12,6 +12,8 @@ export interface ChoiceOption {
   reply?: string
   /** 选到它就进坏结局 */
   badEnd?: boolean
+  /** 选完之后跳到这个标签 */
+  goto?: string
 }
 
 export type Step =
@@ -34,6 +36,11 @@ export type Step =
   | { t: 'mark'; key: string }
   /** 只投递消息，不改界面：过一会儿把下面几条对话送到那个会话里 */
   | { t: 'push'; thread: string; delay?: number }
+  /** 剧情跳转用 */
+  | { t: 'label'; id: string }
+  | { t: 'jump'; to: string }
+  /** 聊天里的一条文件卡片 */
+  | { t: 'file'; who: string; name: string; size: string; tag?: string }
   | { t: 'chat'; who: string; text: string }
   | { t: 'choice'; prompt?: string; options: ChoiceOption[] }
   | { t: 'install' }

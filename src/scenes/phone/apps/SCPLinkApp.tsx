@@ -22,12 +22,27 @@ const PEOPLE: Record<string, { name: string; role?: string; time: string; voice?
   sylvia: { name: 'Sylvia', role: '外勤 3 组组长', time: '09:12' },
   d8832: { name: 'D-8832', role: '涉案人员', time: '15:52', voice: true },
   d9104: { name: 'D-9104', role: '受伤人员', time: '15:53', voice: true },
-  sys: { name: '站点广播', role: '系统', time: '07:30' },
+  sys: { name: '系统通知', role: '系统', time: '07:30' },
 }
 
-const SYS_LINES = [
-  { who: 'sys', text: '【设施管理】4 号稳定锚将于明日 10:00-12:00 例行检修，期间本站现实稳定度下调至最低保障水平。' },
-  { who: 'sys', text: '【安保处】B3 区门禁系统今晚 22:00 升级，升级期间请走侧门，刷卡无效。' },
+/** 系统通知里的常驻条目 */
+const SYS_NOTICES = [
+  {
+    id: 'anchor',
+    from: '设施管理',
+    time: '今日 07:30',
+    title: '4 号稳定锚例行检修',
+    body: '明日 10:00-12:00 期间，本站现实稳定度下调至最低保障水平。请勿在此期间进行异常操作。',
+    warn: true,
+  },
+  {
+    id: 'door',
+    from: '安保处',
+    time: '今日 08:12',
+    title: 'B3 区门禁系统升级',
+    body: '今晚 22:00 升级，期间请走侧门，刷卡无效。',
+    warn: false,
+  },
 ]
 
 let seenTask = false
@@ -59,10 +74,18 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const tab = useGame((s) => s.linkTab)
   const thread = useGame((s) => s.thread)
   const logs = useGame((s) => s.logs)
-  const linkForm = useGame((s) => s.linkForm)
   const choice = useGame((s) => s.choice)
   const flags = useGame((s) => s.flags)
   const cursor = useGame((s) => s.cursor)
+
+  // OA 表单什么时候出现，看的是玩家权限，不是剧本硬塞
+  const oaPanel =
+    flags['oa.vax.available'] === true && flags['oa.vax.done'] !== true
+      ? 'vaccine'
+      : flags['oa.dtest.available'] === true && flags['oa.dtest.submitted'] !== true
+        ? 'dtest'
+        : null
+  const oaSubmitted = flags['oa.dtest.submitted'] === true
 
   const devParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null
   const [openThread, setOpenThread] = useState<string | null>(() => devParams?.get('thread') ?? null)
@@ -127,7 +150,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
   const sub = openThread ? subState(openThread, flags) : null
   const subLines = openThread && sub ? replaySub(openThread, flags) : null
-  const lines = openThread === 'sys' ? SYS_LINES : subLines ?? logs[openThread ?? ''] ?? []
+  const lines = subLines ?? logs[openThread ?? ''] ?? []
 
   /** 往后找下一句要出现的话，用来决定「正在输入」要停多久 */
   const upcoming = (() => {
@@ -240,8 +263,12 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
   useEffect(() => {
     if (!openThread) return
-    markSeen(openThread, openThread === 'sys' ? SYS_LINES.length : lines.length)
-  }, [openThread, logs, lines.length])
+    markSeen(openThread, lines.length + (openThread === 'sys' ? SYS_NOTICES.length : 0))
+    // 看过系统通知，剧本才继续
+    if (openThread === 'sys' && lines.length > 0 && flags['notice.read'] !== true) {
+      useGame.getState().setFlag('notice.read', true)
+    }
+  }, [openThread, logs, lines.length, flags])
 
   // 有新消息进来、而且玩家没在看那个会话：闪一条横幅，点它才进（和微信一样）
   const [banner, setBanner] = useState<{ thread: string; text: string } | null>(null)
@@ -285,9 +312,10 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const meta = openThread ? PEOPLE[openThread] : null
 
   const chatUnread = threads.some((id) => {
-    const msgs = id === 'sys' ? SYS_LINES : logs[id] ?? []
+    const msgs = logs[id] ?? []
+    const base = msgs.length + (id === 'sys' ? SYS_NOTICES.length : 0)
     const pending = id === thread && !msgs.length ? nextLine(cursor) : null
-    return unreadOf(id, msgs.length + (pending ? 1 : 0)) > 0
+    return unreadOf(id, base + (pending ? 1 : 0)) > 0
   })
   const taskUnread = !seenTask
   const noticeUnread = !seenNotice
@@ -333,7 +361,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
       {banner && openThread !== banner.thread ? (
         <button
-          className="link-banner"
+          className="toast"
           type="button"
           onClick={() => {
             playSe('open')
@@ -341,8 +369,12 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
             setBanner(null)
           }}
         >
-          <span className="link-banner__from">{PEOPLE[banner.thread]?.name ?? banner.thread}</span>
-          <span className="link-banner__text">{banner.text}</span>
+          <span className="toast__avatar">{PEOPLE[banner.thread]?.name[0] ?? '?'}</span>
+          <span className="toast__main">
+            <span className="toast__from">{PEOPLE[banner.thread]?.name ?? banner.thread}</span>
+            <span className="toast__text">{banner.text}</span>
+          </span>
+          <span className="toast__time">现在</span>
         </button>
       ) : null}
 
@@ -376,10 +408,11 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
             {threads.map((id) => {
               const p = PEOPLE[id]
               if (!p) return null
-              const msgs = id === 'sys' ? SYS_LINES : logs[id] ?? []
+              const msgs = logs[id] ?? []
               const last = msgs[msgs.length - 1]
               const pending = id === thread && !last ? nextLine(cursor) : null
-              const unreadCount = unreadOf(id, msgs.length + (pending ? 1 : 0))
+              const base = msgs.length + (id === 'sys' ? SYS_NOTICES.length : 0)
+              const unreadCount = unreadOf(id, base + (pending ? 1 : 0))
               const unread = unreadCount > 0
               return (
                 <button key={id} className="link-thread" type="button" onClick={() => enterThread(id)}>
@@ -392,7 +425,9 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                       </span>
                       <span className="link-thread__time">{p.time}</span>
                     </span>
-                    <span className="link-thread__last">{last?.text ?? pending ?? '暂无消息'}</span>
+                    <span className="link-thread__last">
+                      {last?.text ?? pending ?? (id === 'sys' ? SYS_NOTICES[0].title : '暂无消息')}
+                    </span>
                   </span>
                   {unread ? <span className="link-thread__badge">{unreadCount > 99 ? '99+' : unreadCount}</span> : null}
                 </button>
@@ -437,12 +472,58 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 </div>
               ) : null}
 
-              {lines.map((m, i) => (
-                <div key={i} className={m.who === 'me' ? 'link-msg is-me' : 'link-msg'}>
-                  {m.who === 'me' ? null : <span className="link-msg__who">{PEOPLE[m.who]?.name ?? m.who}</span>}
-                  {m.text}
-                </div>
-              ))}
+              {openThread === 'sys'
+                ? SYS_NOTICES.map((n) => (
+                    <div key={n.id} className={n.warn ? 'syscard is-warn' : 'syscard'}>
+                      <div className="syscard__row">
+                        <span className="syscard__from">{n.from}</span>
+                        <span className="syscard__time">{n.time}</span>
+                      </div>
+                      <h4 className="syscard__title">{n.title}</h4>
+                      <p className="syscard__body">{n.body}</p>
+                    </div>
+                  ))
+                : null}
+
+              {lines.map((m, i) =>
+                m.file ? (
+                  <button
+                    key={i}
+                    className="filecard"
+                    type="button"
+                    onClick={() => {
+                      if (SCRIPT[cursor]?.t !== 'file') return
+                      playSe('click')
+                      useGame.getState().advance()
+                    }}
+                  >
+                    <span className="filecard__icon">APK</span>
+                    <span className="filecard__main">
+                      <span className="filecard__name">{m.file.name}</span>
+                      <span className="filecard__meta">
+                        {m.file.size}
+                        {m.file.tag ? ` · ${m.file.tag}` : ''}
+                      </span>
+                    </span>
+                    <span className="filecard__act">
+                      {SCRIPT[cursor]?.t === 'file' ? '打开' : '已安装'}
+                    </span>
+                  </button>
+                ) : m.who === 'sys' ? (
+                  <div key={i} className="syscard is-warn">
+                    <div className="syscard__row">
+                      <span className="syscard__from">OA 审批</span>
+                      <span className="syscard__time">刚刚</span>
+                    </div>
+                    <p className="syscard__body">{m.text}</p>
+                  </div>
+                ) : (
+                  <div key={i} className={m.who === 'me' ? 'link-msg is-me' : 'link-msg'}>
+                    {m.who === 'me' ? null : <span className="link-msg__who">{PEOPLE[m.who]?.name ?? m.who}</span>}
+                    {m.text}
+                  </div>
+                ),
+              )}
 
               {typing ? (
                 <div className="link-msg link-typing">
@@ -597,10 +678,16 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
         {tab === 'oa' ? (
           <div className="link-pane">
-            {linkForm ? (
-              <OAPanel form={linkForm} />
+            {oaPanel ? (
+              <OAPanel form={oaPanel} />
             ) : (
               <>
+                {oaSubmitted ? (
+                  <div className="oa__done">
+                    <p className="oa__doneid">OA-20261125-0087</p>
+                    <p className="oa__donestate">已提交 · 等待自动审批系统处理</p>
+                  </div>
+                ) : null}
                 <div className="link-oa">
                   {['模因使用申请', '模因疫苗接种', '远程精神催眠', '人员与工位查询', '会议室安排', '设备借用'].map(
                     (label) => (
@@ -619,7 +706,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                     ),
                   )}
                 </div>
-                <p className="link-empty">你的编级暂未获得流程发起权限</p>
+                <p className="link-empty">其它流程暂未对本编级开放</p>
               </>
             )}
           </div>

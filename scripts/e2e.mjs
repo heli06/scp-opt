@@ -100,9 +100,11 @@ async function click(selector, label) {
       button: 'left',
       clickCount: 1,
     })
-    await sleep(40)
+    await sleep(4)
   }
   await sleep(320)
+  const head = await evaluate(`document.querySelector('.link-chat__who')?.textContent ?? '(列表)'`)
+  console.log(`  点击「${label}」→ ${head}`)
 }
 
 const counts = () =>
@@ -197,13 +199,22 @@ async function main() {
 
   // 审讯都完了：应该只弹一条横幅，不抢当前页面
   let banner = false
-  for (let i = 0; i < 16 && !banner; i++) {
+  let seenToast = 0
+  let headTrace = ''
+  for (let i = 0; i < 20 && !banner; i++) {
     await sleep(400)
-    banner = await evaluate(`!!document.querySelector('.link-banner')`)
+    const snap = await evaluate(`({
+      toast: !!document.querySelector('.toast'),
+      head: document.querySelector('.link-chat__who')?.textContent ?? '',
+      rows: document.querySelectorAll('.link-thread').length,
+    })`)
+    if (snap.toast) seenToast++
+    banner = snap.toast
+    headTrace += `${snap.head || '(列表)'}/${snap.rows} `
   }
   if (!banner) {
     await shot('04-no-banner')
-    throw new Error('审讯结束后没有弹出新消息横幅')
+    throw new Error(`审讯结束后没有弹出新消息横幅（出现过 ${seenToast} 次；轨迹：${headTrace}）`)
   }
   const atList = await evaluate(`!document.querySelector('.link-chat__who')`)
   if (!atList) {
@@ -213,7 +224,7 @@ async function main() {
   await shot('04-banner')
 
   // 点横幅才进会话
-  await click('.link-banner', '消息横幅')
+  await click('.toast', '消息横幅')
   await sleep(600)
   const arrived = await evaluate(
     `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('有结果了没'))`,

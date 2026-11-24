@@ -2,16 +2,40 @@ import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { useGame } from '../../../core/store'
 
-type Mode = 'splash' | 'tb' | 'skip' | 'twitch'
+type Mode = 'ad' | 'tb' | 'skip' | 'twitch'
 
-/** 音浪：开屏广告 + 摇一摇跳转，第九次手会抖 */
+const COUNTDOWN = 3
+
+/** 音浪：开屏香水广告，摇不摇都会往下走 */
 export function YinlangApp({ onBack }: { onBack: () => void }) {
-  const [mode, setMode] = useState<Mode>('splash')
+  const [mode, setMode] = useState<Mode>('ad')
   const [round, setRound] = useState(0)
+  const [left, setLeft] = useState(COUNTDOWN)
   const done = useGame((s) => s.flags['ad.done'] === true)
   const fired = useRef(false)
 
-  // 第 2 次操作代表「第九次」
+  // 倒计时：数完就自动结束这次广告，不摇也行
+  useEffect(() => {
+    if (mode !== 'ad') return
+    setLeft(COUNTDOWN)
+    const timer = window.setInterval(() => {
+      setLeft((n) => {
+        if (n <= 1) {
+          window.clearInterval(timer)
+          return 0
+        }
+        return n - 1
+      })
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [mode, round])
+
+  useEffect(() => {
+    if (mode !== 'ad' || left !== 0) return
+    finishAd(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left, mode])
+
   useEffect(() => {
     if (mode !== 'twitch' || fired.current) return
     const t = window.setTimeout(() => {
@@ -21,16 +45,11 @@ export function YinlangApp({ onBack }: { onBack: () => void }) {
     return () => window.clearTimeout(t)
   }, [mode])
 
-  const shake = () => {
-    playSe('click')
-    setMode('tb')
-  }
-
-  const closeAd = () => {
-    playSe('close')
+  function finishAd(viaShake: boolean) {
     const next = round + 1
     setRound(next)
     if (next >= 2) setMode('twitch')
+    else if (viaShake) setMode('tb')
     else setMode('skip')
   }
 
@@ -45,34 +64,43 @@ export function YinlangApp({ onBack }: { onBack: () => void }) {
         <span className="yl__title">音浪</span>
       </div>
 
-      {mode === 'splash' || mode === 'twitch' ? (
+      {mode === 'ad' || mode === 'twitch' ? (
         <div className="yl__ad">
           <div className="yl__adcard">
             <span className="yl__adlabel">广告</span>
-            <h2 className="yl__adtit">摇一摇</h2>
-            <p className="yl__adsub">跳转详情 · 发现更多</p>
-            <div className="yl__adart" />
-            <button className="yl__shake" type="button" onClick={shake} disabled={done}>
-              摇一下
+
+            <div className="yl__bottle">
+              <span className="yl__cap" />
+              <span className="yl__flask" />
+              <span className="yl__shine" />
+            </div>
+
+            <h2 className="yl__brand">暮汐</h2>
+            <p className="yl__sub">夜雾 · 淡香水</p>
+            <p className="yl__line">雾气散去之前，先让别人记住你。</p>
+
+            <button className="yl__shake" type="button" onClick={() => { playSe('click'); finishAd(true) }} disabled={done}>
+              摇一摇 · 了解详情
             </button>
-            <span className="yl__power">音浪 · 让每一次心动都被听见</span>
+
+            <div className="yl__foot">
+              <span className="yl__power">音量广告位</span>
+              <span className="yl__clock">{left > 0 ? `${left}s 后关闭` : '即将关闭'}</span>
+            </div>
           </div>
-          {round > 0 && mode === 'splash' ? (
-            <p className="yl__count">第 {round === 0 ? 1 : 9} 次</p>
-          ) : null}
         </div>
       ) : null}
 
       {mode === 'skip' ? (
         <div className="yl__skip">
           <p>你又看了七次。</p>
-          <p className="yl__skip--dim">每一次都是同一个广告，同一句「摇一摇」。</p>
+          <p className="yl__skip--dim">每一次都是同一支香水广告，同一句「摇一摇」。</p>
           <button
             className="yl__again"
             type="button"
             onClick={() => {
               playSe('click')
-              setMode('splash')
+              setMode('ad')
             }}
           >
             再看一次
@@ -80,7 +108,7 @@ export function YinlangApp({ onBack }: { onBack: () => void }) {
         </div>
       ) : null}
 
-      {mode === 'tb' ? <Taobao onClose={closeAd} /> : null}
+      {mode === 'tb' ? <Taobao onClose={() => setMode('skip')} /> : null}
 
       {mode === 'twitch' ? (
         <div className="yl__inner">
@@ -102,7 +130,7 @@ function Taobao({ onClose }: { onClose: () => void }) {
   return (
     <div className="tb">
       <div className="tb__top">
-        <span className="tb__search">搜索「冬季新品」</span>
+        <span className="tb__search">搜索「暮汐 夜雾」</span>
         {ready ? (
           <button className="tb__close" type="button" onClick={onClose} aria-label="关闭">
             ×
@@ -110,17 +138,17 @@ function Taobao({ onClose }: { onClose: () => void }) {
         ) : null}
       </div>
       <div className="tb__banner">
-        <span>双旦狂欢</span>
-        <em>全场满 300 减 50</em>
+        <span>暮汐官方旗舰店</span>
+        <em>限时满 300 减 50</em>
       </div>
       <div className="tb__grid">
         {[
-          ['加厚法兰绒睡衣', '¥ 89', '#3a2f4f'],
-          ['暖手宝 充电款', '¥ 45', '#4a3524'],
-          ['速溶挂耳咖啡 40 包', '¥ 39', '#3c2b22'],
-          ['桌面暖风机', '¥ 129', '#2c3a44'],
-          ['羊毛围巾', '¥ 68', '#443038'],
-          ['加湿器 静音', '¥ 99', '#2b3a35'],
+          ['暮汐 夜雾 淡香水 50ml', '¥ 328', '#2b1a3f'],
+          ['暮汐 拾光 香氛蜡烛', '¥ 168', '#3a2a24'],
+          ['暮汐 夜雾 旅行装 10ml', '¥ 89', '#241a33'],
+          ['暮汐 丝绒香膏', '¥ 129', '#33203a'],
+          ['暮汐 沐浴露', '¥ 68', '#232a3a'],
+          ['暮汐 礼盒装', '¥ 458', '#2a1f2b'],
         ].map(([name, price, bg]) => (
           <div key={name} className="tb__card">
             <span className="tb__thumb" style={{ background: bg }} />
