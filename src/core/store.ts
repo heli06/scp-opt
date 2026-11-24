@@ -116,6 +116,10 @@ function collectLogs(idx: number, flags: Flags): ChatLogs {
       current = s.thread ?? null
       continue
     }
+    if (s.t === 'push') {
+      current = s.thread
+      continue
+    }
     if (s.t === 'chat') {
       push({ who: s.who, text: s.text })
       continue
@@ -135,6 +139,13 @@ function viewForIndex(idx: number, flags: Flags): View {
   return { ...baseView(idx), logs: collectLogs(idx, flags), choice: choiceOf(idx, flags) }
 }
 
+/** 停在投递步骤上时，重新挂上计时器（读档、跳转用） */
+function pushOf(idx: number): { thread: string; delay: number } | null {
+  const s = SCRIPT[idx]
+  if (!s || s.t !== 'push') return null
+  return { thread: s.thread, delay: s.delay ?? 2000 }
+}
+
 /** 选项是否还等着玩家点：点过就不再显示 */
 function choiceOf(idx: number, flags: Flags): View['choice'] {
   const s = SCRIPT[idx]
@@ -147,7 +158,13 @@ function baseView(idx: number): View {
   const step = SCRIPT[idx]
   if (!step) return END_VIEW
 
-  if (step.t === 'chat' || step.t === 'choice' || step.t === 'install' || step.t === 'waitFlag') {
+  if (
+    step.t === 'chat' ||
+    step.t === 'choice' ||
+    step.t === 'install' ||
+    step.t === 'waitFlag' ||
+    step.t === 'push'
+  ) {
     const base = phoneBase(idx)
     return {
       ...base,
@@ -185,6 +202,10 @@ interface GameStore extends View {
   flags: Flags
   /** 任务报告详情是否打开，大肥鱼靠它判断玩家在第几层 */
   uiOpenTask: boolean
+  /** 正在等待投递的消息（不改界面） */
+  pushing: { thread: string; delay: number } | null
+  /** 投递进行中：消息会自己进会话，不要求玩家打开 */
+  delivering: boolean
   ready: boolean
   saveable: boolean
   bootNote: string
@@ -253,6 +274,8 @@ export const useGame = create<GameStore>((set, get) => ({
   cursor: 0,
   flags: {},
   uiOpenTask: false,
+  pushing: null,
+  delivering: false,
   ready: false,
   saveable: false,
   bootNote: '正在连接 SCP-LINK',
@@ -299,10 +322,13 @@ export const useGame = create<GameStore>((set, get) => ({
     // 只要浏览器能写本地，就算能存档；云端不可用也不影响本机续玩
     const saveable = canPersist() || result.status === 'ok' || result.status === 'new'
 
+    const bootPush = pushOf(resolved.idx)
     set({
       ...viewForIndex(resolved.idx, resolved.flags),
       cursor: resolved.idx,
       flags: resolved.flags,
+      pushing: bootPush,
+      delivering: bootPush !== null,
       ready: true,
       saveable,
       bootNote: saveable ? '' : '存档不可用，本局进度不会保存',
@@ -317,12 +343,55 @@ export const useGame = create<GameStore>((set, get) => ({
   advance() {
     const { cursor, flags } = get()
     const resolved = resolve(cursor + 1, flags)
-    if (!SCRIPT[resolved.idx]) {
-      set({ ...END_VIEW, logs: collectLogs(resolved.idx, resolved.flags), cursor: resolved.idx, flags: resolved.flags })
+    const next = SCRIPT[resolved.idx]
+
+    if (!next) {
+      set({
+        ...END_VIEW,
+        logs: collectLogs(resolved.idx, resolved.flags),
+        cursor: resolved.idx,
+        flags: resolved.flags,
+        pushing: null,
+        delivering: false,
+      })
       return
     }
+
+    // 投递：只挂一个计时器，界面完全不动
+    if (next.t === 'push') {
+      set({
+        cursor: resolved.idx,
+        flags: resolved.flags,
+        logs: collectLogs(resolved.idx, resolved.flags),
+        thread: next.thread,
+        pushing: { thread: next.thread, delay: next.delay ?? 2000 },
+        delivering: true,
+      })
+      return
+    }
+
+    // 对话和选项本身不决定界面：界面由最近一条 phone 指令定，
+    // 这里保持不动，免得玩家正看着聊天页却被切回任务页
+    if (next.t === 'chat' || next.t === 'choice') {
+      set({
+        cursor: resolved.idx,
+        flags: resolved.flags,
+        logs: collectLogs(resolved.idx, resolved.flags),
+        choice: choiceOf(resolved.idx, resolved.flags),
+        pushing: null,
+        delivering: get().delivering && next.t === 'chat',
+      })
+      return
+    }
+
     // 画面与消息全部由进度推导，这里只移动进度
-    set({ ...viewForIndex(resolved.idx, resolved.flags), cursor: resolved.idx, flags: resolved.flags })
+    set({
+      ...viewForIndex(resolved.idx, resolved.flags),
+      cursor: resolved.idx,
+      flags: resolved.flags,
+      pushing: null,
+      delivering: false,
+    })
   },
 
   choose(index) {
@@ -349,7 +418,15 @@ export const useGame = create<GameStore>((set, get) => ({
       }
     }
 
-    set({ ...viewForIndex(cursor, next), cursor, flags: next })
+    // 回答之后只更新记录与选项，屏幕保持原样
+    set({
+      cursor,
+      flags: next,
+      logs: collectLogs(cursor, next),
+      choice: choiceOf(cursor, next),
+      pushing: null,
+      delivering: false,
+    })
   },
 
   finishInstall() {
@@ -362,7 +439,13 @@ export const useGame = create<GameStore>((set, get) => ({
   restart() {
     clearLocal()
     const resolved = resolve(0, {})
-    set({ ...viewForIndex(resolved.idx, resolved.flags), cursor: resolved.idx, flags: resolved.flags })
+    set({
+      ...viewForIndex(resolved.idx, resolved.flags),
+      cursor: resolved.idx,
+      flags: resolved.flags,
+      pushing: null,
+      delivering: false,
+    })
   },
 
   setUiOpenTask(v) {
@@ -409,7 +492,14 @@ export const useGame = create<GameStore>((set, get) => ({
 
     if (mode === 'reset') resetSeen()
 
-    set({ ...viewForIndex(resolved.idx, resolved.flags), cursor: resolved.idx, flags: resolved.flags })
+    const jumpPush = pushOf(resolved.idx)
+    set({
+      ...viewForIndex(resolved.idx, resolved.flags),
+      cursor: resolved.idx,
+      flags: resolved.flags,
+      pushing: jumpPush,
+      delivering: jumpPush !== null,
+    })
 
     if (get().saveable) {
       void persistNow({ v: SAVE_VERSION, cursor: resolved.idx, flags: resolved.flags })

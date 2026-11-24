@@ -195,44 +195,50 @@ async function main() {
     if (now.includes(who)) await click('.link-chat__back', '返回通讯')
   }
 
-  // 审讯都完了：Sylvia 必须自己找上来，不许测试替玩家点
-  const tEnd = Date.now()
-  let arrived = false
-  let head = ''
-  let arrivedAfter = 0
-  for (let i = 0; i < 16; i++) {
+  // 审讯都完了：应该只弹一条横幅，不抢当前页面
+  let banner = false
+  for (let i = 0; i < 16 && !banner; i++) {
     await sleep(400)
-    head = await evaluate(`document.querySelector('.link-chat__who')?.textContent ?? ''`)
-    arrived = await evaluate(
-      `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('有结果了没'))`,
-    )
-    if (arrived) {
-      arrivedAfter = Date.now() - tEnd
-      break
-    }
+    banner = await evaluate(`!!document.querySelector('.link-banner')`)
   }
-  console.log(`Sylvia 主动发来消息（约 ${arrivedAfter}ms 内被检测到）`)
-  if (!head.includes('Sylvia')) {
-    await shot('04-no-sylvia')
-    throw new Error(`审讯结束后没有自动进入 Sylvia，当前会话是「${head || '列表'}」`)
+  if (!banner) {
+    await shot('04-no-banner')
+    throw new Error('审讯结束后没有弹出新消息横幅')
   }
+  const atList = await evaluate(`!document.querySelector('.link-chat__who')`)
+  if (!atList) {
+    await shot('04-hijacked')
+    throw new Error('来消息时被强行切进了会话，应该停在原页面')
+  }
+  await shot('04-banner')
+
+  // 点横幅才进会话
+  await click('.link-banner', '消息横幅')
+  await sleep(600)
+  const arrived = await evaluate(
+    `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('有结果了没'))`,
+  )
   if (!arrived) {
     await shot('04-no-message')
-    throw new Error('Sylvia 没有主动发来「有结果了没？」')
+    throw new Error('点进会话后没有看到 Sylvia 的消息')
   }
+  const who = await evaluate(`document.querySelector('.link-chat__who')?.textContent ?? ''`)
+  if (!who.includes('Sylvia')) throw new Error(`点横幅后进错了会话：${who}`)
   await shot('04-sylvia')
 
   // 最后一条消息不能被选项条盖住
   await sleep(500)
   const overlap = await evaluate(`(() => {
+    const list = document.querySelector('.link-chat__msgs');
     const msgs = [...document.querySelectorAll('.link-msg')];
     const last = msgs[msgs.length - 1];
     const bar = document.querySelector('.link-choice');
-    if (!last) return { ok: false, why: '没有消息' };
-    if (!bar) return { ok: true };
+    const diag = list ? { st: list.scrollTop, sh: list.scrollHeight, ch: list.clientHeight } : null;
+    if (!last) return { ok: false, why: '没有消息', diag };
+    if (!bar) return { ok: true, diag };
     const a = last.getBoundingClientRect();
     const b = bar.getBoundingClientRect();
-    return { ok: a.bottom <= b.top + 1, lastBottom: Math.round(a.bottom), barTop: Math.round(b.top) };
+    return { ok: a.bottom <= b.top + 1, lastBottom: Math.round(a.bottom), barTop: Math.round(b.top), diag };
   })()`)
   if (!overlap.ok) {
     await shot('04-overlap')

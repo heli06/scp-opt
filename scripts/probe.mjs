@@ -1,5 +1,6 @@
 /**
- * 单个行为的精确测量：别人主动发消息时，应该先「正在输入」两秒再出现。
+ * 单个行为的精确测量：别人主动发消息时，
+ * 应该先等两秒，然后弹一条横幅，而不是把玩家拽进会话。
  *   node scripts/probe.mjs
  */
 import { spawn } from 'node:child_process'
@@ -61,29 +62,30 @@ async function main() {
   await send('Page.enable')
   await send('Runtime.enable')
 
-  // 直接落在「她主动发消息」那一步
+  // 落在「她主动发消息」那一步
   await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=52&ins=1&pet=1' })
 
   const t0 = Date.now()
-  let typedAt = 0
-  let msgAt = 0
-  for (let i = 0; i < 80; i++) {
+  let bannerAt = 0
+  let jumped = false
+  for (let i = 0; i < 60; i++) {
     const s = await evaluate(`({
-      typing: document.querySelectorAll('.link-typing').length,
-      msg: [...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('有结果了没')),
+      banner: !!document.querySelector('.link-banner'),
+      inChat: !!document.querySelector('.link-chat__who'),
     })`)
-    if (!typedAt && s.typing) typedAt = Date.now() - t0
-    if (s.msg) {
-      msgAt = Date.now() - t0
+    if (s.inChat) jumped = true
+    if (s.banner) {
+      bannerAt = Date.now() - t0
       break
     }
     await sleep(100)
   }
 
-  console.log(`正在输入出现：${typedAt}ms`)
-  console.log(`消息出现：${msgAt}ms`)
-  if (!msgAt) throw new Error('一直没有收到消息')
-  if (msgAt < 1500) throw new Error(`太快了：${msgAt}ms，应该等两秒`)
+  console.log(`横幅出现：${bannerAt}ms`)
+  console.log(`是否被强行拉进会话：${jumped ? '是（错误）' : '否'}`)
+  if (!bannerAt) throw new Error('一直没有弹出横幅')
+  if (bannerAt < 1500) throw new Error(`太快了：${bannerAt}ms，应该等两秒`)
+  if (jumped) throw new Error('来消息时不应该自动切进会话')
   console.log('通过')
 }
 

@@ -32,6 +32,8 @@ export type Step =
   | { t: 'openWall'; wall: string }
   | { t: 'setFlag'; key: string; value: FlagValue }
   | { t: 'mark'; key: string }
+  /** 只投递消息，不改界面：过一会儿把下面几条对话送到那个会话里 */
+  | { t: 'push'; thread: string; delay?: number }
   | { t: 'chat'; who: string; text: string }
   | { t: 'choice'; prompt?: string; options: ChoiceOption[] }
   | { t: 'install' }

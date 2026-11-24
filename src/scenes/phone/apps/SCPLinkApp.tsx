@@ -100,11 +100,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     setOpenTask(false)
   }, [tab])
 
-  useEffect(() => {
-    if (!choice) return
-    if (tab === 'task') setOpenTask(true)
-    if (tab === 'chat' && thread && !openThread) setOpenThread(thread)
-  }, [choice, tab, thread, openThread])
+
 
   useEffect(() => {
     if (openTask) seenTask = true
@@ -147,17 +143,27 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
   const replyDelay = 900 + Math.min(700, upcoming.length * 20)
 
-  // 别人主动发消息（剧本标了 auto）：直接进会话并播放；
-  // 没标的话就停在列表，让玩家自己点。
-  const stepAuto = SCRIPT[cursor]?.t === 'phone' ? SCRIPT[cursor].auto === true : false
+  // 有人发消息：只投递，不切界面。谁想什么时候看，由玩家自己决定。
+  const pushing = useGame((s) => s.pushing)
+  const delivering = useGame((s) => s.delivering)
+
   useEffect(() => {
-    if (stepType !== 'phone' || !stepThread) return
-    if (stepAuto) {
-      setOpenThread(stepThread)
-      return
-    }
-    setOpenThread((cur) => (cur && cur !== stepThread ? stepThread : cur))
-  }, [stepThread, stepType, stepAuto])
+    if (!pushing) return
+    const t = window.setTimeout(() => {
+      if (alive.current) useGame.getState().advance()
+    }, pushing.delay)
+    return () => window.clearTimeout(t)
+  }, [pushing])
+
+  // 投递中：玩家没在看这个会话，消息也照常进未读，一条一条来
+  useEffect(() => {
+    if (!delivering || !openThread || openThread === thread) return
+    if (stepType !== 'chat') return
+    const t = window.setTimeout(() => {
+      if (alive.current) useGame.getState().advance()
+    }, 1200)
+    return () => window.clearTimeout(t)
+  }, [delivering, stepType, openThread, thread, cursor])
 
   // 剧本停在某个会话上、玩家也看着它：先亮一下「正在输入」，再让第一条进来。
   // 别人主动发消息的那种，多等两秒，像是对面真的在打字。
@@ -167,12 +173,12 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     const t = window.setTimeout(() => {
       setTyping(false)
       if (alive.current) useGame.getState().advance()
-    }, stepAuto ? 2000 : 620)
+    }, 620)
     return () => {
       window.clearTimeout(t)
       setTyping(false)
     }
-  }, [stepType, stepThread, openThread, stepAuto])
+  }, [stepType, stepThread, openThread])
 
   // 审讯子流程：下一步是对话就等一会儿再放出来
   const subNext = sub && sub.kind === 'chat' && sub.step && 'text' in sub.step ? sub.step.text : ''
@@ -208,20 +214,59 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     }
   }, [cursor, stepType, answered, choice, openThread, thread, replyDelay, upcoming, sub])
 
-  // 滚动：布局完成后再贴到底。
-  // 不用 scrollIntoView —— 锚点下面还有内边距，它会让滚动停在差一截的位置。
+  // 滚动：内容变高、或者容器被选项条挤矮，都要重新贴到底
+  const stickBottom = () => {
+    const el = msgsRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }
+
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const el = msgsRef.current
-      if (el) el.scrollTop = el.scrollHeight
-    })
+    const el = msgsRef.current
+    if (!el) return
+    const id = requestAnimationFrame(stickBottom)
+    // 选项条出现/消失会改变容器高度，内容增长不会 —— 两种都要跟
+    const ro = new ResizeObserver(() => stickBottom())
+    ro.observe(el)
+    return () => {
+      cancelAnimationFrame(id)
+      ro.disconnect()
+    }
+  }, [openThread])
+
+  useEffect(() => {
+    const id = requestAnimationFrame(stickBottom)
     return () => cancelAnimationFrame(id)
-  }, [openThread, lines.length, typing])
+  }, [lines.length, typing])
 
   useEffect(() => {
     if (!openThread) return
     markSeen(openThread, openThread === 'sys' ? SYS_LINES.length : lines.length)
   }, [openThread, logs, lines.length])
+
+  // 有新消息进来、而且玩家没在看那个会话：闪一条横幅，点它才进（和微信一样）
+  const [banner, setBanner] = useState<{ thread: string; text: string } | null>(null)
+  const lenRef = useRef<Record<string, number>>({})
+  const lenInited = useRef(false)
+  useEffect(() => {
+    if (!lenInited.current) {
+      lenInited.current = true
+      for (const k of Object.keys(logs)) lenRef.current[k] = logs[k].length
+      return
+    }
+    let fresh: { thread: string; text: string } | null = null
+    for (const k of Object.keys(logs)) {
+      const n = logs[k].length
+      const prev = lenRef.current[k] ?? 0
+      if (n > prev && k !== openThread && k !== 'sys') {
+        fresh = { thread: k, text: logs[k][n - 1].text }
+      }
+      lenRef.current[k] = n
+    }
+    if (!fresh) return
+    setBanner(fresh)
+    const t = window.setTimeout(() => setBanner(null), 4200)
+    return () => window.clearTimeout(t)
+  }, [logs, openThread])
 
   const added = {
     d8832: flags['ch02.added.d8832'] === true,
@@ -260,7 +305,9 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const subOpts =
     sub && sub.kind === 'options' && sub.step && 'options' in sub.step ? sub.step.options : null
   const showSubCard = Boolean(subOpts && sub && sub.cur === 0)
-  const bottomOpts = showSubCard ? null : subOpts ?? choice?.options ?? null
+  // 选项只在看着这个会话时出现，否则玩家会在别的页面看到莫名其妙的按钮
+  const mainOpts = choice && openThread === thread ? choice.options : null
+  const bottomOpts = showSubCard ? null : subOpts ?? mainOpts
 
   const cats = Array.from(new Set(MANUAL.map((m) => m.cat)))
   const entry = openEntry ? MANUAL.find((m) => m.id === openEntry) : undefined
@@ -283,6 +330,21 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
         <span className="link__lv">LV.2 · C级</span>
         <span className="link__dot" />
       </div>
+
+      {banner && openThread !== banner.thread ? (
+        <button
+          className="link-banner"
+          type="button"
+          onClick={() => {
+            playSe('open')
+            setOpenThread(banner.thread)
+            setBanner(null)
+          }}
+        >
+          <span className="link-banner__from">{PEOPLE[banner.thread]?.name ?? banner.thread}</span>
+          <span className="link-banner__text">{banner.text}</span>
+        </button>
+      ) : null}
 
       <div className="link__body">
         {tab === 'chat' && !openThread ? (

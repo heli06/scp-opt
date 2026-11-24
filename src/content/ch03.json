@@ -2,7 +2,7 @@
   "id": "ch03",
   "steps": [
     { "t": "setFlag", "key": "stage", "value": "verdict" },
-    { "t": "phone", "app": "link", "tab": "chat", "thread": "sylvia", "auto": true },
+    { "t": "push", "thread": "sylvia", "delay": 2000 },
     { "t": "chat", "who": "sylvia", "text": "有结果了没？" },
     { "t": "mark", "key": "verdict" },
     {

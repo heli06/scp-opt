@@ -16,6 +16,7 @@ const ALLOWED = new Set([
   'waitFlag',
   'mark',
   'badend',
+  'push',
   'end',
 ])
 
@@ -95,6 +96,9 @@ for (const file of entries) {
     }
     if (step.t === 'waitFlag' && (typeof step.key !== 'string' || !step.key.trim())) {
       fail(file, i, 'waitFlag 缺少 key')
+    }
+    if (step.t === 'push' && (typeof step.thread !== 'string' || !step.thread.trim())) {
+      fail(file, i, 'push 缺少 thread')
     }
     if (step.t === 'phone' && step.tab != null) {
       const tabs = ['chat', 'task', 'notice', 'oa', 'me']
