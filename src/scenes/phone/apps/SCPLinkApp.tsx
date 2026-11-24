@@ -5,6 +5,7 @@ import { useGame } from '../../../core/store'
 import { markSeen, unreadOf } from '../../../core/unread'
 import { MANUAL, NOTICES, PROFILE } from '../../../data/link'
 import { BRIEF } from '../../../data/ch02'
+import { replaySub, subState } from '../../../data/interrogation'
 import { drawCCTV, drawHume } from './cctv'
 import { OAPanel } from './OAPanel'
 import type { LinkTab } from '../../../core/types'
@@ -17,10 +18,10 @@ const TABS: { id: LinkTab; label: string }[] = [
   { id: 'me', label: '我的' },
 ]
 
-const PEOPLE: Record<string, { name: string; role?: string; time: string }> = {
+const PEOPLE: Record<string, { name: string; role?: string; time: string; voice?: boolean }> = {
   sylvia: { name: 'Sylvia', role: '外勤 3 组组长', time: '09:12' },
-  d8832: { name: 'D-8832', role: '审讯通道', time: '15:52' },
-  d9104: { name: 'D-9104', role: '审讯通道', time: '15:53' },
+  d8832: { name: 'D-8832', role: '涉案人员', time: '15:52', voice: true },
+  d9104: { name: 'D-9104', role: '受伤人员', time: '15:53', voice: true },
   sys: { name: '站点广播', role: '系统', time: '07:30' },
 }
 
@@ -72,6 +73,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const [toast, setToast] = useState<string | null>(null)
   const [openEntry, setOpenEntry] = useState<string | null>(null)
   const [openCat, setOpenCat] = useState<string | null>(null)
+  const [q, setQ] = useState('')
+  const [typing, setTyping] = useState(false)
   const alive = useRef(true)
   const msgsRef = useRef<HTMLDivElement>(null)
 
@@ -88,7 +91,6 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     return () => window.clearTimeout(t)
   }, [toast])
 
-  // 切换页签就收起详情（值没变时不重置，兼容 StrictMode 的重复挂载）
   const prevTab = useRef(tab)
   useEffect(() => {
     if (prevTab.current === tab) return
@@ -97,16 +99,15 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     setOpenTask(false)
   }, [tab])
 
-  // 需要做选择时，把对应的详情页打开，别让玩家对着列表点按钮
   useEffect(() => {
     if (!choice) return
     if (tab === 'task') setOpenTask(true)
     if (tab === 'chat' && thread && !openThread) setOpenThread(thread)
   }, [choice, tab, thread, openThread])
 
-  // 打开过就算已读
   useEffect(() => {
     if (openTask) seenTask = true
+    useGame.getState().setUiOpenTask(openTask)
   }, [openTask])
   useEffect(() => {
     if (tab === 'notice') seenNotice = true
@@ -115,12 +116,6 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const stepType = SCRIPT[cursor]?.t
   const stepThread = SCRIPT[cursor]?.t === 'phone' ? SCRIPT[cursor].thread : undefined
 
-  const enterThread = (id: string) => {
-    playSe('open')
-    setOpenThread(id)
-  }
-
-  // 开发期模拟「点了某个会话」，用来验证自动接通
   useEffect(() => {
     const target = devParams?.get('tap')
     if (!target) return
@@ -128,9 +123,12 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     return () => window.clearTimeout(id)
   }, [])
 
-  // 剧本停在这个会话上、玩家也确实看着它 —— 对话就开始往下走。
-  // 这样「先点进去、脚本后到」也能接上，不会卡在空白会话里。
-  const isChatStep = stepType === 'chat'
+  const enterThread = (id: string) => {
+    playSe('open')
+    setOpenThread(id)
+  }
+
+  // 主线：剧本停在某个会话、玩家也看着它，对话才开始往下走
   useEffect(() => {
     if (stepType !== 'phone' || !stepThread || openThread !== stepThread) return
     const t = window.setTimeout(() => {
@@ -139,19 +137,44 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     return () => window.clearTimeout(t)
   }, [stepType, stepThread, openThread])
 
-  const lines = openThread === 'sys' ? SYS_LINES : openThread ? logs[openThread] ?? [] : []
+  const sub = openThread ? subState(openThread, flags) : null
+  const subLines = openThread && sub ? replaySub(openThread, flags) : null
+  const lines = openThread === 'sys' ? SYS_LINES : subLines ?? logs[openThread ?? ''] ?? []
 
+  const isChatStep = stepType === 'chat'
+
+  // 审讯子流程：下一步是对话就等一会儿再放出来，期间显示「正在输入」
+  const subNext = sub && sub.kind === 'chat' && sub.step && 'text' in sub.step ? sub.step.text : ''
   useEffect(() => {
-    if (!isChatStep || choice || !openThread || openThread !== thread || openThread === 'sys') return
-    const last = lines[lines.length - 1]
-    const ms = 520 + Math.min(1250, (last?.text.length ?? 0) * 32)
+    if (!openThread || !sub || sub.kind !== 'chat') return
+    setTyping(true)
+    const ms = 900 + Math.min(700, subNext.length * 20)
     const t = window.setTimeout(() => {
+      setTyping(false)
+      if (alive.current) useGame.getState().tickSub(openThread)
+    }, ms)
+    return () => {
+      window.clearTimeout(t)
+      setTyping(false)
+    }
+  }, [openThread, sub?.cur, sub?.kind, subNext])
+
+  // 主线对话：同样先「正在输入」
+  useEffect(() => {
+    if (sub || !isChatStep || choice || !openThread || openThread !== thread) return
+    setTyping(true)
+    const last = lines[lines.length - 1]
+    const ms = 900 + Math.min(700, (last?.text.length ?? 0) * 20)
+    const t = window.setTimeout(() => {
+      setTyping(false)
       if (alive.current) useGame.getState().advance()
     }, ms)
-    return () => window.clearTimeout(t)
-  }, [cursor, isChatStep, choice, openThread, thread, lines.length])
+    return () => {
+      window.clearTimeout(t)
+      setTyping(false)
+    }
+  }, [cursor, isChatStep, choice, openThread, thread, lines.length, sub])
 
-  // 打开会话先落到底部，之后来新消息跟随；玩家往上翻历史时不打断
   const openedRef = useRef<string | null>(null)
   useEffect(() => {
     const el = msgsRef.current
@@ -160,13 +183,12 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     openedRef.current = openThread
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160
     if (fresh || nearBottom) el.scrollTop = el.scrollHeight
-  }, [openThread, lines.length])
+  }, [openThread, lines.length, typing])
 
-  // 已读计数：只有真正看过的条数才算已读
   useEffect(() => {
     if (!openThread) return
-    markSeen(openThread, openThread === 'sys' ? SYS_LINES.length : logs[openThread]?.length ?? 0)
-  }, [openThread, logs])
+    markSeen(openThread, openThread === 'sys' ? SYS_LINES.length : lines.length)
+  }, [openThread, logs, lines.length])
 
   const added = {
     d8832: flags['ch02.added.d8832'] === true,
@@ -179,10 +201,6 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     playSe('click')
     st.setFlag(`ch02.added.${id}`, true)
     setToast(`已将 ${id === 'd8832' ? 'D-8832' : 'D-9104'} 加入通讯`)
-    const next = { ...st.flags, [`ch02.added.${id}`]: true }
-    if (next['ch02.added.d8832'] === true && next['ch02.added.d9104'] === true) {
-      window.setTimeout(() => useGame.getState().setFlag('ch02.added', true), 760)
-    }
   }
 
   const threads = ['sylvia', ...(added.d8832 ? ['d8832'] : []), ...(added.d9104 ? ['d9104'] : []), 'sys']
@@ -195,8 +213,30 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   })
   const taskUnread = !seenTask
   const noticeUnread = !seenNotice
+
+  // 搜索：输入编号或名字都能命中还没加入通讯的人
+  const q2 = q.trim().toLowerCase()
+  const searchHits = q2
+    ? BRIEF.people.filter((p) => {
+        const id = p.id as 'd8832' | 'd9104'
+        if (added[id]) return false
+        return p.name.toLowerCase().includes(q2) || p.name.toLowerCase().replace('d-', '').includes(q2)
+      })
+    : []
+
+  const subOpts =
+    sub && sub.kind === 'options' && sub.step && 'options' in sub.step ? sub.step.options : null
+  const showSubCard = Boolean(subOpts && sub && sub.cur === 0)
+  const bottomOpts = showSubCard ? null : subOpts ?? choice?.options ?? null
+
   const cats = Array.from(new Set(MANUAL.map((m) => m.cat)))
   const entry = openEntry ? MANUAL.find((m) => m.id === openEntry) : undefined
+
+  const pick = (i: number) => {
+    playSe('click')
+    if (subOpts && openThread) useGame.getState().pickSub(openThread, i)
+    else useGame.getState().choose(i)
+  }
 
   return (
     <div className="link">
@@ -214,6 +254,30 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
       <div className="link__body">
         {tab === 'chat' && !openThread ? (
           <div className="link-list">
+            <div className="link-search">
+              <input
+                className="link-search__input"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="搜索编号或姓名"
+              />
+            </div>
+            {searchHits.map((p) => (
+              <div key={p.id} className="link-hit">
+                <span className="link-hit__name">{p.name}</span>
+                <span className="link-hit__tag">{p.tag}</span>
+                <button
+                  className="link-hit__btn"
+                  type="button"
+                  onClick={() => {
+                    pickName(p.id as 'd8832' | 'd9104')
+                    setQ('')
+                  }}
+                >
+                  加入通讯
+                </button>
+              </div>
+            ))}
             {threads.map((id) => {
               const p = PEOPLE[id]
               if (!p) return null
@@ -249,29 +313,63 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 ‹ 通讯
               </button>
               <span className="link-chat__who">{meta.name}</span>
-              <span className="link-chat__live">
-                <i />
-                语音转文字
+              <span className={meta.voice ? 'link-chat__live' : 'link-chat__online'}>
+                {meta.voice ? (
+                  <>
+                    <i />
+                    语音转文字
+                  </>
+                ) : (
+                  '在线'
+                )}
               </span>
             </div>
             <div className="link-chat__msgs" ref={msgsRef}>
-              {lines.length === 0 ? (
+              {lines.length === 0 && !showSubCard ? (
                 <p className="link-empty">{stepThread === openThread ? '正在接通…' : '还没有记录'}</p>
-              ) : (
-                lines.map((m, i) => (
-                  <div key={i} className={m.who === 'me' ? 'link-msg is-me' : 'link-msg'}>
-                    {m.who === 'me' ? null : <span className="link-msg__who">{PEOPLE[m.who]?.name ?? m.who}</span>}
-                    {m.text}
-                  </div>
-                ))
-              )}
+              ) : null}
+
+              {showSubCard ? (
+                <div className="subcard">
+                  <p className="subcard__title">远程审讯通道</p>
+                  <p className="subcard__who">
+                    {meta.name} · {meta.role}
+                  </p>
+                  <p className="subcard__hint">语音转文字已开启</p>
+                  <button className="subcard__btn" type="button" onClick={() => pick(0)}>
+                    发起审讯
+                  </button>
+                </div>
+              ) : null}
+
+              {lines.map((m, i) => (
+                <div key={i} className={m.who === 'me' ? 'link-msg is-me' : 'link-msg'}>
+                  {m.who === 'me' ? null : <span className="link-msg__who">{PEOPLE[m.who]?.name ?? m.who}</span>}
+                  {m.text}
+                </div>
+              ))}
+
+              {typing ? (
+                <div className="link-msg link-typing">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              ) : null}
             </div>
           </div>
         ) : null}
 
         {tab === 'task' && !openTask ? (
           <div className="link-list">
-            <button className="link-thread" type="button" onClick={() => { playSe('open'); setOpenTask(true) }}>
+            <button
+              className="link-thread"
+              type="button"
+              onClick={() => {
+                playSe('open')
+                setOpenTask(true)
+              }}
+            >
               <span className="link-thread__avatar link-thread__avatar--task">T</span>
               <span className="link-thread__main">
                 <span className="link-thread__row">
@@ -320,7 +418,12 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                   if (!m) return <span key={i}>{p}</span>
                   const id = `d${m[1]}` as 'd8832' | 'd9104'
                   return (
-                    <button key={i} type="button" className={added[id] ? 'namechip is-added' : 'namechip'} onClick={() => pickName(id)}>
+                    <button
+                      key={i}
+                      type="button"
+                      className={added[id] ? 'namechip is-added' : 'namechip'}
+                      onClick={() => pickName(id)}
+                    >
                       {p}
                     </button>
                   )
@@ -478,20 +581,12 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
         ) : null}
       </div>
 
-      {choice ? (
+      {bottomOpts?.length ? (
         <div className="link-choice">
-          {choice.prompt ? <p className="link-choice__prompt">{choice.prompt}</p> : null}
+          {choice?.prompt && !subOpts ? <p className="link-choice__prompt">{choice.prompt}</p> : null}
           <div className="link-choice__row">
-            {choice.options.map((o, i) => (
-              <button
-                key={o.label}
-                type="button"
-                className="link-choice__btn"
-                onClick={() => {
-                  playSe('click')
-                  useGame.getState().choose(i)
-                }}
-              >
+            {bottomOpts.map((o, i) => (
+              <button key={o.label} type="button" className="link-choice__btn" onClick={() => pick(i)}>
                 {o.label}
               </button>
             ))}

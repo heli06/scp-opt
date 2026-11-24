@@ -1,0 +1,124 @@
+import type { Flags } from '../core/types'
+
+export type SubStep =
+  | { who: string; text: string }
+  | { options: { label: string; reply?: string }[] }
+
+/** 两段审讯各自独立，顺序随意，互不影响 */
+export const INTERROGATIONS: Record<string, SubStep[]> = {
+  d8832: [
+    {
+      options: [
+        {
+          label: 'D-8832，我是调查员李原。关于茶水间的事，你具体说说当时什么情况。',
+          reply: 'D-8832，我是调查员李原。关于茶水间的事，你具体说说当时什么情况。',
+        },
+      ],
+    },
+    { who: 'd8832', text: '领导，我真不是故意的！我当时就是……手抽了一下。' },
+    { options: [{ label: '怎么个抽法？', reply: '怎么个抽法？' }] },
+    { who: 'd8832', text: '就……我当时在饮水机接水。那个饮水机出水太慢了，我就想顺便听听歌。' },
+    {
+      who: 'd8832',
+      text: '我是想听林晚秋的歌！您知道吗，就那个唱《雨巷》的林晚秋？「音浪」上只有她有无损音质……',
+    },
+    { options: [{ label: '停停停说重点。你是说音浪对吧。', reply: '停停停说重点。你是说音浪对吧。' }] },
+    { who: 'd8832', text: '对对，我就点开了音浪。然后我的手就突然抽了一下。' },
+    {
+      options: [
+        {
+          label: '是刚打开的时候就抽了，还是你开始听歌的时候抽了？',
+          reply: '是刚打开的时候就抽了，还是你开始听歌的时候抽了？',
+        },
+      ],
+    },
+    { who: 'd8832', text: '还没进页面呢，就抽了。就页面还是那个开屏摇一摇广告。' },
+    { options: [{ label: '摇一摇广告？', reply: '摇一摇广告？' }] },
+    {
+      who: 'd8832',
+      text: '那个广告特烦人，很灵敏，所以我每次打开都很小心，尽量不动。结果那时候不知道怎么回事，手自己就抽了……我真的不是故意的啊领导！',
+    },
+    { options: [{ label: '知道了。审讯结束，有空再通知你。', reply: '知道了。审讯结束，有空再通知你。' }] },
+  ],
+
+  d9104: [
+    {
+      options: [
+        {
+          label: 'D-9104，我是调查员李原。你的伤处理了吗？',
+          reply: 'D-9104，我是调查员李原。你的伤处理了吗？',
+        },
+      ],
+    },
+    { who: 'd9104', text: '嘶……医生给抹了点药膏，死不了。领导，您是要问老八那孙子吧？' },
+    { options: [{ label: '你们平时关系怎么样？', reply: '你们平时关系怎么样？' }] },
+    { who: 'd9104', text: '就那样呗，都在这里工作，低头不见抬头见。' },
+    { options: [{ label: '没有矛盾吗？', reply: '没有矛盾吗？' }] },
+    { who: 'd9104', text: '没，没有……' },
+    {
+      options: [
+        { label: '你在试图隐瞒什么。', reply: '你在试图隐瞒什么。' },
+        { label: '没有矛盾是吧。', reply: '没有矛盾是吧。' },
+      ],
+    },
+    { who: 'd9104', text: '……就上礼拜他买的一包烤肠，被我摸了一根。他不会因为这个记我仇吧？' },
+    { options: [{ label: '你觉得他是故意烫伤你的吗？', reply: '你觉得他是故意烫伤你的吗？' }] },
+    {
+      who: 'd9104',
+      text: '你要说是吧，我觉得他不像那种人啊。你要说不是吧，当时离得那么远，水也能泼过来……哎我也想不清楚了。',
+    },
+    { options: [{ label: '你看到他手机屏幕上的内容了吗？', reply: '你看到他手机屏幕上的内容了吗？' }] },
+    { who: 'd9104', text: '没看清，我很尊重别人隐私的。' },
+    { options: [{ label: '关于D-8832，你还有什么想说的？', reply: '关于D-8832，你还有什么想说的？' }] },
+    {
+      who: 'd9104',
+      text: '嗯……他爱听那个什么晚秋的歌。那娘们儿唱歌要死要活的，我就不爱听。老八晚上熄灯了就戴个耳机在那哼哼，跟个傻子似的。',
+    },
+    { options: [{ label: '审讯结束。有情况再通知你。', reply: '审讯结束。有情况再通知你。' }] },
+  ],
+}
+
+export interface SubState {
+  steps: SubStep[]
+  cur: number
+  done: boolean
+  /** 当前这一步是什么：等对话推进 / 等玩家选 / 结束 */
+  kind: 'chat' | 'options' | 'done'
+  step?: SubStep
+}
+
+export function subState(thread: string, flags: Flags): SubState | null {
+  const steps = INTERROGATIONS[thread]
+  if (!steps) return null
+  const cur = Number(flags[`sub.${thread}.cur`] ?? 0)
+  if (cur >= steps.length) return { steps, cur, done: true, kind: 'done' }
+  const step = steps[cur]
+  return {
+    steps,
+    cur,
+    done: false,
+    kind: 'options' in step ? 'options' : 'chat',
+    step,
+  }
+}
+
+/** 按已推进的步数重放，得到这个会话的完整记录 */
+export function replaySub(thread: string, flags: Flags): { who: string; text: string }[] {
+  const steps = INTERROGATIONS[thread]
+  if (!steps) return []
+  const cur = Number(flags[`sub.${thread}.cur`] ?? 0)
+  const out: { who: string; text: string }[] = []
+  for (let i = 0; i < Math.min(cur, steps.length); i++) {
+    const s = steps[i]
+    if ('text' in s) {
+      out.push({ who: s.who, text: s.text })
+      continue
+    }
+    const pick = flags[`sub.${thread}.pick.${i}`]
+    if (typeof pick === 'number') {
+      const opt = s.options[pick]
+      if (opt?.reply) out.push({ who: 'me', text: opt.reply })
+    }
+  }
+  return out
+}

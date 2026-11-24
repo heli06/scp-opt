@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { SCRIPT } from './script'
 import { canPersist, clearLocal, loadBest, persistNow } from './save'
 import { resetSeen } from './unread'
+import { INTERROGATIONS, subState } from '../data/interrogation'
 import {
   SAVE_VERSION,
   type ChoiceOption,
@@ -175,6 +176,8 @@ function baseView(idx: number): View {
 interface GameStore extends View {
   cursor: number
   flags: Flags
+  /** 任务报告详情是否打开，大肥鱼靠它判断玩家在第几层 */
+  uiOpenTask: boolean
   ready: boolean
   saveable: boolean
   bootNote: string
@@ -184,6 +187,11 @@ interface GameStore extends View {
   finishInstall(): void
   restart(): void
   setFlag(key: string, value: FlagValue): void
+  setUiOpenTask(v: boolean): void
+  /** 推进一格审讯子流程（只在下一步是对话时有效） */
+  tickSub(thread: string): void
+  /** 审讯里选了一句 */
+  pickSub(thread: string, index: number): void
   jump(step: number, extra?: Flags, mode?: 'reset' | 'merge'): void
   notify(event: MapEvent, arg?: string): void
 }
@@ -216,6 +224,17 @@ function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
   return { idx: i, flags: f }
 }
 
+/** 一段审讯走完就记一笔；两段都走完，主线才继续 */
+function settle(flags: Flags, thread: string): Flags {
+  const steps = INTERROGATIONS[thread]
+  if (!steps) return flags
+  const cur = Number(flags[`sub.${thread}.cur`] ?? 0)
+  if (cur < steps.length) return flags
+  const out: Flags = { ...flags, [`ch02.done.${thread}`]: true }
+  if (out['ch02.done.d8832'] === true && out['ch02.done.d9104'] === true) out['ch02.done'] = true
+  return out
+}
+
 /** 把一条消息追加到指定会话 */
 function pushLine(logs: ChatLogs, thread: string | null, line: ChatLine): ChatLogs {
   const key = thread ?? 'sys'
@@ -227,6 +246,7 @@ export const useGame = create<GameStore>((set, get) => ({
   ...EMPTY,
   cursor: 0,
   flags: {},
+  uiOpenTask: false,
   ready: false,
   saveable: false,
   bootNote: '正在连接 SCP-LINK',
@@ -403,6 +423,29 @@ export const useGame = create<GameStore>((set, get) => ({
     clearLocal()
     const resolved = resolve(0, {})
     set({ ...viewForIndex(resolved.idx, resolved.flags), cursor: resolved.idx, flags: resolved.flags, logs: {} })
+  },
+
+  setUiOpenTask(v) {
+    set({ uiOpenTask: v })
+  },
+
+  tickSub(thread) {
+    const flags = get().flags
+    const st = subState(thread, flags)
+    if (!st || st.kind !== 'chat') return
+    const next = settle({ ...flags, [`sub.${thread}.cur`]: st.cur + 1 }, thread)
+    set({ flags: next })
+    if (next['ch02.done'] === true && flags['ch02.done'] !== true) get().setFlag('ch02.done', true)
+  },
+
+  pickSub(thread, index) {
+    const flags = get().flags
+    const st = subState(thread, flags)
+    if (!st || st.kind !== 'options' || !st.step || !('options' in st.step)) return
+    get().setFlag(`sub.${thread}.pick.${st.cur}`, index)
+    const next = settle({ ...get().flags, [`sub.${thread}.cur`]: st.cur + 1 }, thread)
+    set({ flags: next })
+    if (next['ch02.done'] === true && flags['ch02.done'] !== true) get().setFlag('ch02.done', true)
   },
 
   setFlag(key, value) {

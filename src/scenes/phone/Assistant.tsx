@@ -40,7 +40,8 @@ export function Assistant({ ball }: { ball: boolean }) {
     setMode('menu')
   }, [sector])
 
-  const tips = hintsAt(cursor)
+  const taskOpen = useGame((s) => s.uiOpenTask)
+  const tips = hintsAt(cursor, taskOpen)
   const stageIdx = Math.max(0, ORDER.indexOf(stage))
   const rank = (need?: string) => (need ? ORDER.indexOf(need) : -1)
 

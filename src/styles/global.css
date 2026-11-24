@@ -2231,6 +2231,130 @@ button {
   background: #e05252;
   box-shadow: 0 0 8px rgba(224, 82, 82, 0.6);
 }
+
+/* 通讯搜索 */
+.link-search {
+  padding: 18px 20px 10px;
+}
+.link-search__input {
+  width: 100%;
+  padding: 16px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 20px;
+  color: rgba(240, 246, 252, 0.92);
+  outline: none;
+}
+.link-search__input::placeholder {
+  color: rgba(233, 239, 246, 0.3);
+}
+.link-hit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 20px 10px;
+  padding: 18px 20px;
+  border: 1px solid rgba(63, 169, 201, 0.45);
+  border-radius: 14px;
+  background: rgba(63, 169, 201, 0.1);
+}
+.link-hit__name {
+  font-size: 22px;
+  color: rgba(240, 246, 252, 0.94);
+}
+.link-hit__tag {
+  font-size: 17px;
+  color: rgba(233, 239, 246, 0.45);
+}
+.link-hit__btn {
+  margin-left: auto;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 12px;
+  background: #2f8fb0;
+  font-size: 19px;
+  color: #fff;
+}
+
+/* 审讯通道卡片 */
+.subcard {
+  margin: auto 0;
+  padding: 34px 26px;
+  border: 1px solid rgba(127, 208, 232, 0.35);
+  border-radius: 18px;
+  background: rgba(63, 169, 201, 0.07);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.subcard__title {
+  margin: 0;
+  font-size: 26px;
+  color: #bfe6f4;
+}
+.subcard__who {
+  margin: 0;
+  font-size: 21px;
+  color: rgba(233, 239, 246, 0.7);
+}
+.subcard__hint {
+  margin: 0;
+  font-size: 18px;
+  color: rgba(233, 239, 246, 0.4);
+}
+.subcard__btn {
+  width: 100%;
+  margin-top: 16px;
+  padding: 24px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #2f8fb0, #3fa9c9);
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+
+/* 正在输入 */
+.link-typing {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 20px 24px;
+}
+.link-typing span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(233, 239, 246, 0.55);
+  animation: typingDot 1.2s infinite;
+}
+.link-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.link-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes typingDot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+.link-chat__online {
+  margin-left: auto;
+  font-size: 17px;
+  color: rgba(110, 231, 168, 0.8);
+}
 .link-empty {
   font-size: 19px;
 }
