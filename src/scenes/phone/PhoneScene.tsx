@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
 import { useGame } from '../../core/store'
 import { SCRIPT } from '../../core/script'
+import { unreadOf } from '../../core/unread'
 import {
   AnimeIcon,
   CameraIcon,
@@ -139,6 +140,9 @@ export function PhoneScene() {
   const phoneApp = useGame((s) => s.phoneApp)
   const activeThread = useGame((s) => s.thread)
   const installing = useGame((s) => s.installing)
+  const thread = activeThread
+  const logs = useGame((s) => s.logs)
+  const cursorNow = useGame((s) => s.cursor)
 
   const time = useClock()
   const installed = flags['link.installed'] === true
@@ -206,10 +210,31 @@ export function PhoneScene() {
   const handleDownload = useCallback(() => setPhase('terminal'), [])
 
   // 剧本直接打开某个应用时，图标必须存在（读档/跳步时标记可能还没写）
+  // SCP-Link 图标上的未读：当前会话还差几条没看；
+  // 还没进会话时，往后看一眼下一个要打开的会话
+  const nextThread = (() => {
+    for (let i = cursorNow + 1; i < SCRIPT.length; i++) {
+      const s = SCRIPT[i]
+      if (!s) break
+      if (s.t === 'phone') {
+        if (s.thread) return s.thread
+        continue
+      }
+      if (s.t === 'chat' || s.t === 'choice') break
+    }
+    return null
+  })()
+  const badgeThread = thread ?? nextThread
+  const linkUnread = (() => {
+    if (!badgeThread) return 0
+    const total = logs[badgeThread]?.length ?? 0
+    return Math.max(unreadOf(badgeThread, total), total === 0 ? 1 : 0)
+  })()
+
   const extras = [
     STORE_APP,
     ...(flags['app.yinlang'] === true || phoneApp === 'yinlang' ? [YINLANG_APP] : []),
-    ...(installed || phoneApp === 'link' ? [LINK_APP] : []),
+    ...(installed || phoneApp === 'link' ? [{ ...LINK_APP, badge: linkUnread || undefined }] : []),
   ]
   const grid = [...GRID_BASE, ...extras]
   const openApp = openId ? [...GRID_BASE, ...extras, ...DOCK_APPS].find((a) => a.id === openId) : undefined

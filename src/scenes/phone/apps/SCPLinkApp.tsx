@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { SCRIPT } from '../../../core/script'
 import { useGame } from '../../../core/store'
+import { markSeen, unreadOf } from '../../../core/unread'
 import { MANUAL, NOTICES, PROFILE } from '../../../data/link'
 import { BRIEF } from '../../../data/ch02'
 import { drawCCTV, drawHume } from './cctv'
@@ -28,8 +29,6 @@ const SYS_LINES = [
   { who: 'sys', text: '【安保处】B3 区门禁系统今晚 22:00 升级，升级期间请走侧门，刷卡无效。' },
 ]
 
-// 已读状态放在组件外：切页签、重开应用都不丢，刷新页面才重置
-const seenCounts: Record<string, number> = {}
 let seenTask = false
 let seenNotice = false
 
@@ -166,7 +165,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   // 已读计数：只有真正看过的条数才算已读
   useEffect(() => {
     if (!openThread) return
-    seenCounts[openThread] = openThread === 'sys' ? SYS_LINES.length : logs[openThread]?.length ?? 0
+    markSeen(openThread, openThread === 'sys' ? SYS_LINES.length : logs[openThread]?.length ?? 0)
   }, [openThread, logs])
 
   const added = {
@@ -192,7 +191,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const chatUnread = threads.some((id) => {
     const msgs = id === 'sys' ? SYS_LINES : logs[id] ?? []
     const pending = id === thread && !msgs.length ? nextLine(cursor) : null
-    return msgs.length + (pending ? 1 : 0) > (seenCounts[id] ?? 0)
+    return unreadOf(id, msgs.length + (pending ? 1 : 0)) > 0
   })
   const taskUnread = !seenTask
   const noticeUnread = !seenNotice
@@ -221,7 +220,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
               const msgs = id === 'sys' ? SYS_LINES : logs[id] ?? []
               const last = msgs[msgs.length - 1]
               const pending = id === thread && !last ? nextLine(cursor) : null
-              const unreadCount = msgs.length + (pending ? 1 : 0) - (seenCounts[id] ?? 0)
+              const unreadCount = unreadOf(id, msgs.length + (pending ? 1 : 0))
               const unread = unreadCount > 0
               return (
                 <button key={id} className="link-thread" type="button" onClick={() => enterThread(id)}>

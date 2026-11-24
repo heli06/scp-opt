@@ -258,6 +258,10 @@ export const useGame = create<GameStore>((set, get) => ({
       const forced: Flags = { ...resolved.flags }
       if (params.get('shifted') === '1') forced['map.shifted'] = true
       if (params.get('pet') === '1') forced['pet.installed'] = true
+      if (params.get('ins') === '1') {
+        forced['link.installed'] = true
+        forced['mail.destroyed'] = true
+      }
       if (params.get('added') === '1') {
         forced['ch02.added.d8832'] = true
         forced['ch02.added.d9104'] = true
