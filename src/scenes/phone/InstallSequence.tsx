@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../core/audio'
+import { SPEED } from '../../core/speed'
 
 /** 安装序列的完整时长，单位毫秒 */
 const LINE_DELAY = 480
@@ -30,7 +31,7 @@ export function InstallSequence({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     const start = performance.now()
-    const id = window.setInterval(() => setElapsed(performance.now() - start), 40)
+    const id = window.setInterval(() => setElapsed((performance.now() - start) / SPEED), 40)
     return () => window.clearInterval(id)
   }, [])
 

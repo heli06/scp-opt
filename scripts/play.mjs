@@ -15,6 +15,13 @@ const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const PORT = 9352
 const PROFILE = `${process.env.TEMP}/edge-play`
 const VERBOSE = process.argv.includes('--verbose')
+/** --from=里程碑名：从上次生成的快照起跑（快照必须来自一次全绿的通关） */
+const FROM = (process.argv.find((a) => a.startsWith('--from=')) ?? '').slice(7)
+/** --save：把每个里程碑的状态写下来，供下次起跑 */
+const SAVE = process.argv.includes('--save')
+const MILE_FILE = 'prototype/milestones.json'
+/** 开发期倍速：只影响等待与动画，不影响任何判定 */
+const FAST = 3
 rmSync(PROFILE, { recursive: true, force: true })
 mkdirSync('prototype/e2e', { recursive: true })
 
@@ -204,7 +211,7 @@ async function openLinkApp() {
 async function openThread(name) {
   await openLinkApp()
   await openTab('chat')
-  await sleep(260)
+  await sleep(150)
   const already = await evaluate(
     `(document.querySelector('.link-chat__who')?.textContent ?? '').includes(${JSON.stringify(name)})`,
   )
@@ -212,10 +219,10 @@ async function openThread(name) {
   // 已经在别的会话里：先退回列表
   if (await evaluate(`!!document.querySelector('.link-chat__who')`)) {
     await clickSel('.link-chat__back')
-    await sleep(360)
+    await sleep(220)
   }
   const ok = await clickText('.link-thread', name)
-  await sleep(600)
+  await sleep(420)
   return ok
 }
 
@@ -502,15 +509,33 @@ async function main() {
   await send('Page.enable')
   await send('Runtime.enable')
 
-  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1' })
+  await send('Page.navigate', { url: `http://localhost:5173/?reset=1&fast=${FAST}` })
   await sleep(2600)
+
+  // 从里程碑起跑：用上一次全绿通关存下的状态
+  let seeded = []
+  if (FROM) {
+    const { readFileSync } = await import('node:fs')
+    const all = JSON.parse(readFileSync(MILE_FILE, 'utf8'))
+    const start = all[FROM]
+    if (!start) throw new Error(`没有 ${FROM} 的快照，先跑一次 --save`)
+    await evaluate(
+      `window.__game.getState().jump(${start.cursor}, ${JSON.stringify(start.flags)}, 'merge')`,
+    )
+    await sleep(1200)
+    const at = MILESTONES.findIndex(([n]) => n === FROM)
+    seeded = MILESTONES.slice(0, at + 1).map(([n]) => n)
+    console.log(
+      `从「${FROM}」起跑（进度 ${start.cursor}）。注意：前半段剧本若改过，这份快照就作废，请跑全程。`,
+    )
+  }
 
   const t0 = Date.now()
   let lastSig = ''
   let still = 0
   let lastCursor = -1
   const log = []
-  let marked = new Set()
+  let marked = new Set(seeded)
 
   for (let step = 0; step < 900; step++) {
     const s = await snapshot()
@@ -525,6 +550,18 @@ async function main() {
         marked.add(name)
         const at = ((Date.now() - t0) / 1000).toFixed(1)
         console.log(`  ✓ ${at}s  ${name}`)
+        if (SAVE) {
+          const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs')
+          mkdirSync('prototype', { recursive: true })
+          let all = {}
+          try {
+            all = JSON.parse(readFileSync(MILE_FILE, 'utf8'))
+          } catch {
+            all = {}
+          }
+          all[name] = { cursor: s.cursor, flags: s.flags }
+          writeFileSync(MILE_FILE, JSON.stringify(all, null, 2))
+        }
       }
     }
 

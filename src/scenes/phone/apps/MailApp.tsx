@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
+import { scale } from '../../../core/speed'
 import { INBOX, type Mail } from '../../../data/mails'
 
 interface MailAppProps {
@@ -83,7 +84,7 @@ function MailDetail({
   const [cleared, setCleared] = useState(false)
   useEffect(() => {
     if (!wiping) return
-    const t = window.setTimeout(() => setCleared(true), 950)
+    const t = window.setTimeout(() => setCleared(true), scale(950))
     return () => window.clearTimeout(t)
   }, [wiping])
 
@@ -98,7 +99,7 @@ function MailDetail({
     }
     const t = window.setTimeout(() => {
       setProgress((p) => Math.min(100, (p ?? 0) + 3 + Math.random() * 8))
-    }, 80)
+    }, scale(80))
     return () => window.clearTimeout(t)
   }, [progress, onDownload])
 

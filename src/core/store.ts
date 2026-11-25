@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { SCRIPT } from './script'
 import { canPersist, clearLocal, loadBest, persistNow } from './save'
 import { SYS_NOTICES } from '../data/sys'
+import { scale } from './speed'
 import { blankCount, caseOf } from '../data/reasoning'
 import { firstWrong, slotsOf, wrongCount } from './reason'
 import { appendPath, nextOf, replaySub, subState, walkTo } from '../data/interrogation'
@@ -356,7 +357,7 @@ function peekChat(from: number): string {
 
 /** 说话前的停顿：按字数浮动，短句也不至于一闪而过 */
 function speechDelay(text: string): number {
-  return text ? 900 + Math.min(700, text.length * 20) : 520
+  return scale(text ? 900 + Math.min(700, text.length * 20) : 520)
 }
 
 let timerSlot: ReturnType<typeof setTimeout> | undefined
@@ -607,7 +608,7 @@ export const useGame = create<GameStore>((set, get) => ({
       setPending({
         owner: 'push',
         kind: 'advance',
-        at: Date.now() + bootPush.delay,
+        at: Date.now() + scale(bootPush.delay),
         speaks: true,
       })
     } else {
@@ -650,7 +651,7 @@ export const useGame = create<GameStore>((set, get) => ({
       setPending({
         owner: 'push',
         kind: 'advance',
-        at: Date.now() + (next.delay ?? 2000),
+        at: Date.now() + scale(next.delay ?? 2000),
         speaks: true,
       })
       return
@@ -915,7 +916,7 @@ export const useGame = create<GameStore>((set, get) => ({
       setPending({
         owner: 'push',
         kind: 'advance',
-        at: Date.now() + jumpPush.delay,
+        at: Date.now() + scale(jumpPush.delay),
         speaks: true,
       })
     } else {

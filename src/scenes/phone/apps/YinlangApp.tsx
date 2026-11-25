@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
+import { scale } from '../../../core/speed'
 import { useGame } from '../../../core/store'
 
 type Mode = 'ad' | 'tb' | 'skip' | 'twitch'
@@ -26,7 +27,7 @@ export function YinlangApp({ onBack }: { onBack: () => void }) {
         }
         return n - 1
       })
-    }, 1000)
+    }, scale(1000))
     return () => window.clearInterval(timer)
   }, [mode, round])
 
@@ -41,7 +42,7 @@ export function YinlangApp({ onBack }: { onBack: () => void }) {
     const t = window.setTimeout(() => {
       fired.current = true
       useGame.getState().setFlag('ad.done', true)
-    }, 900)
+    }, scale(900))
     return () => window.clearTimeout(t)
   }, [mode])
 

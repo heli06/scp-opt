@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../core/audio'
+import { scale } from '../../core/speed'
 import { useGame } from '../../core/store'
 import { TERMS } from '../../data/ch02'
 import { hintsAt } from '../../data/hints'
@@ -232,10 +233,10 @@ export function InstallPet({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     if (pct >= 100) {
-      const t = window.setTimeout(onDone, 520)
+      const t = window.setTimeout(onDone, scale(520))
       return () => window.clearTimeout(t)
     }
-    const t = window.setTimeout(() => setPct((p) => Math.min(100, p + 4 + Math.random() * 9)), 70)
+    const t = window.setTimeout(() => setPct((p) => Math.min(100, p + 4 + Math.random() * 9)), scale(70))
     return () => window.clearTimeout(t)
   }, [pct, onDone])
 
