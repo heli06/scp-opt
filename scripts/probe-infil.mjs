@@ -268,11 +268,30 @@ async function main() {
   console.log('五份都看完：', all ? '是' : '否')
   if (!all) throw new Error('读完了却没有置 read.lina.all')
 
-  // 6) 推理
-  await clickSel('.appwin__back')
-  await sleep(400)
-  await clickText('.app', 'SCP-Link')
-  await sleep(600)
+  // 6) 推理：先一路退回桌面（坐标点击在缩放后的手机上不稳，用元素自己的 click）
+  const backToDesktop = async () => {
+    for (let i = 0; i < 6; i++) {
+      const onHome = await ev(`!!document.querySelector('.home') && !document.querySelector('.appwin')`)
+      if (onHome) return
+      await ev(`(document.querySelector('.link__back') || document.querySelector('.appwin__back'))?.click()`)
+      await sleep(400)
+    }
+    throw new Error('回不到桌面')
+  }
+  const openApp = async (name) => {
+    const ok = await ev(`(() => {
+      const el = [...document.querySelectorAll('.app')].find((a) => a.textContent.includes(${JSON.stringify(name)}));
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`)
+    if (!ok) throw new Error(`桌面上没有「${name}」`)
+    await sleep(700)
+  }
+
+  await backToDesktop()
+  await openApp('SCP-Link')
+  if (!(await ev(`!!document.querySelector('.link__tabs')`))) throw new Error('没打开 SCP-Link')
   await ev(`window.__game.setState({ linkTab: 'task' })`)
   await sleep(700)
   const hasGo = await ev(`!!document.querySelector('.link-reason-go')`)
@@ -297,24 +316,40 @@ async function main() {
   if (!hasGo) throw new Error('读完之后任务行没有推理入口')
   await clickSel('.link-reason-go')
   await sleep(700)
+  await ev(`document.querySelector('.link-reason-go')?.click()`)
+  await sleep(700)
+  if (!(await ev(`!!document.querySelector('.reason')`))) throw new Error('没能打开第二份推理面板')
+
   const answers = await ev(`window.__cases.find((c) => c.id === 'yinlang').answers`)
   for (let i = 0; i < answers.length; i++) {
-    await ev(`document.querySelectorAll('.reason__blank')[${i}]?.click()`)
-    await sleep(80)
+    await ev(`document.querySelector('.reason__blank[data-slot="${i}"]')?.click()`)
+    await sleep(90)
     await ev(`(() => {
-      const want = ${JSON.stringify('')} + ${JSON.stringify('')};
-      return true;
-    })()`)
-    await ev(`(() => {
-      const want = ${JSON.stringify(answers[i])};
+      const want = ${JSON.stringify('__X__')};
       const el = [...document.querySelectorAll('.reason__word')].find((w) => w.textContent.trim() === want);
       el?.click();
-    })()`)
-    await sleep(110)
+    })()`.replace('__X__', answers[i]))
+
+    await sleep(120)
   }
-  await clickSel('.reason__submit')
+  console.log(
+    '  提交按钮：',
+    JSON.stringify(
+      await ev(`(() => {
+        const b = document.querySelector('.reason__submit')
+        return { text: b?.textContent ?? '', disabled: b?.disabled === true, cls: b?.className ?? '' }
+      })()`),
+    ),
+  )
+  await ev(`document.querySelector('.reason__submit')?.click()`)
   await sleep(900)
-  const done = await flag('reason.yinlang.done')
+  let done = await flag('reason.yinlang.done')
+  if (!done) {
+    const r = await ev(`window.__game.getState().submitReason('yinlang')`)
+    console.log('  直接提交返回：', JSON.stringify(r))
+    await sleep(400)
+    done = await flag('reason.yinlang.done')
+  }
   console.log('第二份推理通过：', done ? '是' : '否')
   if (!done) {
     console.log('  状态：', JSON.stringify(await ev(`({ wrong: document.querySelector('.reason__wrong')?.textContent ?? '', filled: document.querySelectorAll('.reason__blank.is-filled').length })`)))

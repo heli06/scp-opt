@@ -94,6 +94,7 @@ export function ReasoningPanel({ caseId, onClose }: { caseId: string; onClose: (
                   <button
                     key={pi}
                     type="button"
+                    data-slot={p.blank}
                     className={
                       done
                         ? 'reason__blank is-done'
