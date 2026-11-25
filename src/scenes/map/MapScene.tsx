@@ -476,6 +476,106 @@ function drawDecor(ctx: CanvasRenderingContext2D, d: DecorItem, warm: boolean) {
   ctx.strokeStyle = edge
 
   switch (d.kind) {
+    case 'desk': {
+      // 桌面
+      ctx.fillStyle = warm ? '#2b2416' : '#151b22'
+      ctx.fillRect(x, y, w, h * 0.52)
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h * 0.52 - 1)
+      // 显示器
+      ctx.fillStyle = warm ? 'rgba(255,226,150,0.40)' : 'rgba(120,190,220,0.42)'
+      ctx.fillRect(x + w * 0.3, y + h * 0.56, w * 0.4, h * 0.2)
+      // 椅子
+      ctx.strokeStyle = dim
+      ctx.beginPath()
+      ctx.arc(x + w * 0.5, y + h * 0.88, Math.min(w, h) * 0.17, 0, Math.PI * 2)
+      ctx.stroke()
+      break
+    }
+    case 'counter': {
+      ctx.fillStyle = warm ? '#302718' : '#171e26'
+      ctx.fillRect(x, y, w, h)
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
+      ctx.strokeStyle = warm ? 'rgba(255,236,180,0.35)' : 'rgba(180,220,240,0.35)'
+      ctx.beginPath()
+      ctx.moveTo(x + 3, y + h * 0.3)
+      ctx.lineTo(x + w - 3, y + h * 0.3)
+      ctx.stroke()
+      break
+    }
+    case 'plant': {
+      ctx.fillStyle = warm ? '#1f2617' : '#131a14'
+      ctx.fillRect(x + w * 0.22, y + h * 0.55, w * 0.56, h * 0.4)
+      ctx.strokeStyle = 'rgba(120,200,140,0.42)'
+      ctx.fillStyle = 'rgba(90,170,120,0.22)'
+      for (let i = 0; i < 4; i++) {
+        const a = (Math.PI / 4) * i + 0.4
+        ctx.beginPath()
+        ctx.ellipse(
+          x + w * 0.5 + Math.cos(a) * w * 0.22,
+          y + h * 0.42 + Math.sin(a) * h * 0.2,
+          w * 0.2,
+          h * 0.16,
+          a,
+          0,
+          Math.PI * 2,
+        )
+        ctx.fill()
+        ctx.stroke()
+      }
+      break
+    }
+    case 'gate': {
+      // 闸机：两侧机身 + 中间的挡板
+      ctx.fillStyle = warm ? '#2a2317' : '#151b22'
+      ctx.fillRect(x, y + h * 0.2, w * 0.22, h * 0.7)
+      ctx.fillRect(x + w * 0.78, y + h * 0.2, w * 0.22, h * 0.7)
+      ctx.strokeStyle = 'rgba(120,190,220,0.35)'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(x + w * 0.24, y + h * 0.55)
+      ctx.lineTo(x + w * 0.76, y + h * 0.55)
+      ctx.stroke()
+      break
+    }
+    case 'sofa': {
+      ctx.fillStyle = warm ? '#2c2418' : '#161d24'
+      ctx.beginPath()
+      ctx.roundRect(x, y, w, h, Math.min(w, h) * 0.18)
+      ctx.fill()
+      ctx.stroke()
+      ctx.strokeStyle = dim
+      ctx.beginPath()
+      ctx.moveTo(x + w / 2, y + 3)
+      ctx.lineTo(x + w / 2, y + h - 3)
+      ctx.stroke()
+      break
+    }
+    case 'staff': {
+      // 站着的员工：会小幅左右走动，看着像在忙
+      const sway = Math.sin(performance.now() / 900 + d.x * 3) * CELL * 0.3
+      const cx = x + w / 2 + sway
+      const body = warm ? 'rgba(255,232,170,0.20)' : 'rgba(150,195,225,0.20)'
+      const line = warm ? 'rgba(255,236,180,0.5)' : 'rgba(170,205,235,0.5)'
+      // 影子
+      ctx.beginPath()
+      ctx.ellipse(cx, y + h * 0.98, w * 0.42, h * 0.08, 0, 0, Math.PI * 2)
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'
+      ctx.fill()
+      // 身子
+      ctx.beginPath()
+      ctx.roundRect(cx - w * 0.26, y + h * 0.38, w * 0.52, h * 0.5, w * 0.18)
+      ctx.fillStyle = body
+      ctx.fill()
+      ctx.strokeStyle = line
+      ctx.stroke()
+      // 头
+      ctx.beginPath()
+      ctx.arc(cx, y + h * 0.24, w * 0.22, 0, Math.PI * 2)
+      ctx.fillStyle = body
+      ctx.fill()
+      ctx.stroke()
+      break
+    }
     case 'puddle': {
       ctx.beginPath()
       ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2)

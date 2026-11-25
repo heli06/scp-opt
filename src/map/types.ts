@@ -23,6 +23,12 @@ export type DecorKind =
   | 'wire'
   | 'laundry'
   | 'lightpool'
+  | 'desk'
+  | 'counter'
+  | 'plant'
+  | 'gate'
+  | 'sofa'
+  | 'staff'
 
 export interface DecorItem {
   kind: DecorKind
