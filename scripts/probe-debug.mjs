@@ -124,6 +124,8 @@ async function main() {
       const r = rows.find((x) => x.textContent.includes('Sylvia'));
       return r?.querySelector('.link-thread__last')?.textContent ?? '';
     })()`)
+    // 现在审讯完是先等推理，她不再立刻发消息
+    if (await evaluate(`window.__game.getState().waitingFlag === 'reason.pantry.done'`)) break
     if (preview.includes('有结果了没')) break
   }
 
@@ -142,7 +144,10 @@ async function main() {
   })()`)
   console.log('状态：', JSON.stringify(snap))
   console.log(`Sylvia 那一行：${preview}`)
-  if (!preview.includes('有结果了没')) throw new Error('从检查点进入后，审讯完成 Sylvia 没有来消息')
+  const gate = await evaluate(`window.__game.getState().waitingFlag ?? ''`)
+  if (gate !== 'reason.pantry.done' && !preview.includes('有结果了没')) {
+    throw new Error(`从检查点进入后，审讯做完却没有进入推理等待（waiting=${gate}）`)
+  }
   console.log('通过')
 }
 

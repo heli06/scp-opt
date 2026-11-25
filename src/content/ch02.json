@@ -11,31 +11,88 @@
         "你坐下掏出手机，看到SCP-Link有未读消息。"
       ]
     },
-    { "t": "phone", "hint": "点开 SCP-Link 看新消息" },
-    { "t": "phone", "app": "link", "tab": "chat", "thread": "sylvia" },
-    { "t": "setFlag", "key": "stage", "value": "intro" },
-
-    { "t": "chat", "who": "sylvia", "text": "又见面了，李原。" },
+    {
+      "t": "phone",
+      "hint": "点开 SCP-Link 看新消息"
+    },
+    {
+      "t": "phone",
+      "app": "link",
+      "tab": "chat",
+      "thread": "sylvia"
+    },
+    {
+      "t": "setFlag",
+      "key": "stage",
+      "value": "intro"
+    },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "又见面了，李原。"
+    },
     {
       "t": "choice",
-      "options": [{ "label": "兔兔？你在哪儿，我没看到你。", "reply": "兔兔？你在哪儿，我没看到你。" }]
+      "options": [
+        {
+          "label": "兔兔？你在哪儿，我没看到你。",
+          "reply": "兔兔？你在哪儿，我没看到你。"
+        }
+      ]
     },
-    { "t": "chat", "who": "sylvia", "text": "你不需要看到我。既然你已经到了，那就开始干活吧。" },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "你不需要看到我。既然你已经到了，那就开始干活吧。"
+    },
     {
       "t": "choice",
-      "options": [{ "label": "SCP基金会竟然没有新人培训吗？", "reply": "SCP基金会竟然没有新人培训吗？" }]
+      "options": [
+        {
+          "label": "SCP基金会竟然没有新人培训吗？",
+          "reply": "SCP基金会竟然没有新人培训吗？"
+        }
+      ]
     },
-    { "t": "chat", "who": "sylvia", "text": "本来有的，最近基金会也在搞降本增效，这块经费暂时没批下来。" },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "本来有的，最近基金会也在搞降本增效，这块经费暂时没批下来。"
+    },
     {
       "t": "chat",
       "who": "sylvia",
       "text": "事情不复杂，就几个D级人员惹出了事，你判断下是什么情况，汇报给我就行。不用你去现场。"
     },
-    { "t": "chat", "who": "sylvia", "text": "任务已经发到你的SCP-Link了，退出去查看一下。" },
-    { "t": "choice", "options": [{ "label": "等等，什么是D级人员？", "reply": "等等，什么是D级人员？" }] },
-    { "t": "chat", "who": "sylvia", "text": "你安装一下这个智能助手，这些概念性问题你问她就好了。" },
-    { "t": "chat", "who": "sylvia", "text": "或者你看下SCP-Link的新人指引手册也可以。" },
-    { "t": "setFlag", "key": "stage", "value": "install" },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "任务已经发到你的SCP-Link了，退出去查看一下。"
+    },
+    {
+      "t": "choice",
+      "options": [
+        {
+          "label": "等等，什么是D级人员？",
+          "reply": "等等，什么是D级人员？"
+        }
+      ]
+    },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "你安装一下这个智能助手，这些概念性问题你问她就好了。"
+    },
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "或者你看下SCP-Link的新人指引手册也可以。"
+    },
+    {
+      "t": "setFlag",
+      "key": "stage",
+      "value": "install"
+    },
     {
       "t": "file",
       "who": "sylvia",
@@ -43,11 +100,17 @@
       "size": "18.6 MB",
       "tag": "SCP 内部分发 · 已通过签名校验"
     },
-    { "t": "install" },
-
+    {
+      "t": "install"
+    },
     {
       "t": "choice",
-      "options": [{ "label": "为什么基金会的智能助手是蓝色大肥鱼？", "reply": "为什么基金会的智能助手是蓝色大肥鱼？" }]
+      "options": [
+        {
+          "label": "为什么基金会的智能助手是蓝色大肥鱼？",
+          "reply": "为什么基金会的智能助手是蓝色大肥鱼？"
+        }
+      ]
     },
     {
       "t": "chat",
@@ -56,13 +119,31 @@
     },
     {
       "t": "choice",
-      "options": [{ "label": "我原本以为基金会是一个很高级的地方……", "reply": "我原本以为基金会是一个很高级的地方……" }]
+      "options": [
+        {
+          "label": "我原本以为基金会是一个很高级的地方……",
+          "reply": "我原本以为基金会是一个很高级的地方……"
+        }
+      ]
     },
-    { "t": "chat", "who": "sylvia", "text": "赶紧去干活吧。祝你好运。" },
-
-    { "t": "setFlag", "key": "stage", "value": "add" },
-    { "t": "phone", "hint": "大肥鱼已经在你桌面上，点开 SCP-Link 看任务" },
-    { "t": "phone", "app": "link", "tab": "task" },
-    { "t": "waitFlag", "key": "ch02.done" }
+    {
+      "t": "chat",
+      "who": "sylvia",
+      "text": "赶紧去干活吧。祝你好运。"
+    },
+    {
+      "t": "setFlag",
+      "key": "stage",
+      "value": "add"
+    },
+    {
+      "t": "phone",
+      "app": "link",
+      "tab": "task"
+    },
+    {
+      "t": "waitFlag",
+      "key": "ch02.done"
+    }
   ]
 }

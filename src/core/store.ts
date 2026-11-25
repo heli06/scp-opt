@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import { SCRIPT } from './script'
 import { canPersist, clearLocal, loadBest, persistNow } from './save'
 import { SYS_NOTICES } from '../data/sys'
+import { blankCount, caseOf } from '../data/reasoning'
+import { firstWrong, slotsOf, wrongCount } from './reason'
 import { appendPath, nextOf, replaySub, subState, walkTo } from '../data/interrogation'
 import {
   SAVE_VERSION,
@@ -276,6 +278,14 @@ interface GameStore extends View {
   setViewThread(v: string | null): void
   setViewNotice(v: boolean): void
   setOpenReq(v: string | null): void
+  /** 打开哪一份推理卷宗；null 表示关着 */
+  reasonOpen: string | null
+  setReasonOpen(v: string | null): void
+  setReasonSlot(caseId: string, index: number, word: string | null): void
+  /** 提交：返回还错几处；0 表示通过，并把完成标记写进去 */
+  submitReason(caseId: string): number
+  /** 大肥鱼帮忙修一处（从左到右第一个错） */
+  helpReason(caseId: string): void
   /** 某个「标记点」在剧本里的位置；从剧本里找，不依赖玩家是怎么走到这儿的 */
   markOf(key: string): number
   /** 推进一格审讯子流程（只在下一步是对话时有效） */
@@ -530,6 +540,7 @@ export const useGame = create<GameStore>((set, get) => ({
   viewThread: null,
   viewNotice: false,
   openReq: null,
+  reasonOpen: null,
   pushing: null,
   delivering: false,
   pending: [],
@@ -771,6 +782,38 @@ export const useGame = create<GameStore>((set, get) => ({
 
   setOpenReq(v) {
     set({ openReq: v })
+  },
+
+  setReasonOpen(v) {
+    set({ reasonOpen: v })
+  },
+
+  setReasonSlot(caseId, index, word) {
+    const c = caseOf(caseId)
+    if (!c || index < 0 || index >= blankCount(c)) return
+    const next = slotsOf(get().flags, caseId).slice()
+    next[index] = word
+    set((s) => ({ flags: { ...s.flags, [`reason.${caseId}.slots`]: JSON.stringify(next) } }))
+  },
+
+  submitReason(caseId) {
+    const c = caseOf(caseId)
+    if (!c) return 0
+    const flags = get().flags
+    const slots = slotsOf(flags, caseId)
+    const full = slots.every((v) => v !== null)
+    const wrong = wrongCount(flags, caseId)
+    if (!full || wrong > 0) return Math.max(wrong, full ? 1 : 1)
+    get().setFlag(`reason.${caseId}.done`, true)
+    return 0
+  },
+
+  helpReason(caseId) {
+    const c = caseOf(caseId)
+    if (!c) return
+    const i = firstWrong(get().flags, caseId)
+    if (i < 0) return
+    get().setReasonSlot(caseId, i, c.answers[i])
   },
 
   markOf(key) {

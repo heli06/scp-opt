@@ -100,7 +100,7 @@ async function main() {
   await send('Page.enable')
   await send('Runtime.enable')
 
-  await send('Page.navigate', { url: 'http://localhost:5173/?cp=8&ins=1&pet=1' })
+  await send('Page.navigate', { url: 'http://localhost:5173/?cp=7&ins=1&pet=1' })
   await sleep(2600)
   await click('.link__tabs .link-tab:nth-child(4)', 'OA 页签')
 

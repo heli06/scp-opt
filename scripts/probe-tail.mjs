@@ -100,7 +100,7 @@ async function main() {
   await send('Runtime.enable')
 
   /* ---------- 1. OA 接种疫苗 ---------- */
-  await send('Page.navigate', { url: 'http://localhost:5173/?cp=9' })
+  await send('Page.navigate', { url: 'http://localhost:5173/?cp=8' })
   await sleep(2600)
   await click('.link__tabs .link-tab:nth-child(4)', 'OA 页签')
 

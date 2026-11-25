@@ -115,6 +115,25 @@ async function main() {
     if ((await header()).includes(who)) await click('.link-chat__back', '返回通讯')
   }
 
+  // 审讯完之后先推理，她才会发消息
+  await evaluate(`window.__game.getState().setReasonOpen('pantry')`)
+  await sleep(700)
+  const answers = await evaluate(`window.__cases.find((c) => c.id === 'pantry').answers`)
+  for (let i = 0; i < answers.length; i++) {
+    await evaluate(`document.querySelectorAll('.reason__blank')[${i}]?.click()`)
+    await sleep(80)
+    await evaluate(`(() => {
+      const want = ${JSON.stringify(answers[i])};
+      const el = [...document.querySelectorAll('.reason__word')].find((w) => w.textContent.trim() === want);
+      el?.click();
+    })()`)
+    await sleep(110)
+  }
+  await evaluate(`document.querySelector('.reason__submit')?.click()`)
+  await sleep(800)
+  await evaluate(`document.querySelector('.reason__submit')?.click()`)
+  await sleep(500)
+
   // 关键一步：退到桌面，让应用关掉
   await click('.link__back', '退出 SCP-Link')
   await sleep(400)

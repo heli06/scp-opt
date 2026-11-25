@@ -25,6 +25,7 @@ import { YinlangApp } from './apps/YinlangApp'
 import { InstallSequence } from './InstallSequence'
 import { PhoneToast } from './PhoneToast'
 import { Assistant, InstallPet } from './Assistant'
+import { ReasoningPanel } from './ReasoningPanel'
 import { playSe } from '../../core/audio'
 import { useSceneAudio } from '../../core/useSceneAudio'
 import wallpaper from '../../assets/wallpaper/bg.jpg'
@@ -150,6 +151,8 @@ export function PhoneScene() {
   const installing = useGame((s) => s.installing)
   const thread = activeThread
   const openReq = useGame((s) => s.openReq)
+  const reasonOpen = useGame((s) => s.reasonOpen)
+  const setReasonOpen = useGame((s) => s.setReasonOpen)
   const logs = useGame((s) => s.logs)
   const cursorNow = useGame((s) => s.cursor)
 
@@ -180,13 +183,7 @@ export function PhoneScene() {
     if (phoneApp) setOpenId(phoneApp)
   }, [phoneApp, activeThread])
 
-  // 剧本停在「桌面」这一步（没有指定应用）：把当前应用收起来，
-  // 否则玩家明明在应用里，剧本却要他「点开应用」，两边对不上就卡住了
-  useEffect(() => {
-    const st = SCRIPT[cursorNow]
-    if (!st || st.t !== 'phone') return
-    if (!st.app && !st.tab && !st.thread) setOpenId((id) => (id === null ? id : null))
-  }, [cursorNow])
+
 
   // 点了通知条：不管当前在哪个应用，先把 SCP-Link 打开
   useEffect(() => {
@@ -394,15 +391,11 @@ export function PhoneScene() {
 
       {phase === 'terminal' ? <InstallSequence onDone={() => setPhase('wipe')} /> : null}
 
-      {/* 装完退回桌面：下一步剧本是「点开 SCP-Link 看任务」，
-          应用还开着的话玩家没有图标可点，就卡在这儿了 */}
-      {installing ? (
-        <InstallPet
-          onDone={() => {
-            setOpenId(null)
-            useGame.getState().finishInstall()
-          }}
-        />
+      {/* 装完留在原地：桌面上多一个图标就够了，不用把玩家踢回桌面 */}
+      {installing ? <InstallPet onDone={() => useGame.getState().finishInstall()} /> : null}
+
+      {reasonOpen ? (
+        <ReasoningPanel caseId={reasonOpen} onClose={() => setReasonOpen(null)} />
       ) : null}
     </div>
   )

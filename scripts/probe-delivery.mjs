@@ -122,7 +122,31 @@ async function main() {
     }
   }
 
-  const base = await evaluate(`(window.__game.getState().logs.sylvia ?? []).length`)
+  // 审讯完之后，剧本先等推理；这一步做完，才会开始投递
+const waitReason = await evaluate(`window.__game.getState().waitingFlag ?? ''`)
+console.log('审讯后的等待：', waitReason || '(无)')
+if (waitReason === 'reason.pantry.done') {
+  await evaluate(`window.__game.getState().setReasonOpen('pantry')`)
+  await sleep(700)
+  const answers = await evaluate(`window.__cases.find((c) => c.id === 'pantry').answers`)
+  for (let i = 0; i < answers.length; i++) {
+    await evaluate(`document.querySelectorAll('.reason__blank')[${i}]?.click()`)
+    await sleep(80)
+    await evaluate(`(() => {
+      const want = ${JSON.stringify(answers[i])};
+      const el = [...document.querySelectorAll('.reason__word')].find((w) => w.textContent.trim() === want);
+      el?.click();
+    })()`)
+    await sleep(110)
+  }
+  await evaluate(`document.querySelector('.reason__submit')?.click()`)
+  await sleep(800)
+  await evaluate(`document.querySelector('.reason__submit')?.click()`)
+  await sleep(500)
+  console.log('推理完成：', await evaluate(`window.__game.getState().flags['reason.pantry.done'] === true`))
+}
+
+const base = await evaluate(`(window.__game.getState().logs.sylvia ?? []).length`)
   console.log(`审讯完成，停在 D-9104 会话里开始采样（Sylvia 现有 ${base} 条）…\n`)
   const t0 = Date.now()
   let arrivedAt = 0

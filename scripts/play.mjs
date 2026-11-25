@@ -166,9 +166,17 @@ const ui = () =>
 
 const TABS = { chat: 0, task: 1, notice: 2, oa: 3, me: 4 }
 
+/** 大肥鱼的气泡会盖住桌面图标和页签，点之前先关掉 */
+async function dismissPet() {
+  if (!(await evaluate(`!!document.querySelector('.pet-bubble')`))) return
+  if (!(await clickText('.pet-act', '等一下'))) await clickSel('.pet')
+  await sleep(320)
+}
+
 const TAB_LABEL = { chat: '通讯', task: '任务', notice: '通知', oa: 'OA', me: '我的' }
 
 async function openTab(name) {
+  await dismissPet();
   const label = TAB_LABEL[name]
   if (!label) return false
   const on = await evaluate(
@@ -318,6 +326,7 @@ async function oaVax() {
 }
 
 async function installYinlang() {
+  await dismissPet();
   if (await evaluate(`window.__game.getState().flags['app.yinlang'] === true`)) return true
   if (await evaluate(`!!document.querySelector('.appwin')`)) {
     await clickSel('.link__back, .appwin__back')
@@ -336,9 +345,49 @@ async function installYinlang() {
 }
 
 async function watchAd() {
+  await dismissPet();
   if (await evaluate(`window.__game.getState().flags['ad.done'] === true`)) return true
-  await clickText('.app', '音浪')
-  await sleep(800)
+  // 打开音浪：必须先真的回到桌面，再点图标；点完要确认打开
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (await evaluate(`!!document.querySelector('.yl')`)) break
+    // 还有应用开着（或正在收起）：先关掉，这一轮不点图标
+    if (await evaluate(`!!document.querySelector('.appwin')`)) {
+      await clickSel('.link__back, .appwin__back')
+      await sleep(700)
+      continue
+    }
+    if (!(await evaluate(`!!document.querySelector('.home')`))) {
+      await sleep(500)
+      continue
+    }
+    await clickText('.app', '音浪')
+    await sleep(1100)
+  }
+
+  if (!(await evaluate(`!!document.querySelector('.yl')`))) {
+    const info = await evaluate(`(() => {
+      const el = [...document.querySelectorAll('.app')].find((a) => a.textContent.includes('音浪'));
+      const r = el?.getBoundingClientRect();
+      const hit = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+      return {
+        home: !!document.querySelector('.home'),
+        appwin: !!document.querySelector('.appwin'),
+        hit: hit ? hit.tagName + '.' + (hit.className.baseVal ?? hit.className) : 'none',
+      };
+    })()`)
+    console.log('  [广告] 坐标点不开，图标上盖着：', JSON.stringify(info))
+    // 兜底：直接触发元素自己的点击，确认是「被遮住」还是「按钮没接线」
+    await evaluate(`(() => {
+      const el = [...document.querySelectorAll('.app')].find((a) => a.textContent.includes('音浪'));
+      el?.click();
+    })()`)
+    await sleep(900)
+    if (!(await evaluate(`!!document.querySelector('.yl')`))) {
+      console.log('  [广告] 脚本点击也打不开')
+      return false
+    }
+    console.log('  [广告] 脚本点击能打开 → 图标被别的东西挡住了')
+  }
   for (let i = 0; i < 30; i++) {
     if (await evaluate(`window.__game.getState().flags['ad.done'] === true`)) break
     if (await evaluate(`!!document.querySelector('.yl__again')`)) {
@@ -381,6 +430,33 @@ async function bumpWall() {
 
 /* ---------- 里程碑 ---------- */
 
+/** 推理：从任务列表那一行的「推理」进去，按答案点词，再提交 */
+async function solveReason(id) {
+  if (await evaluate(`window.__game.getState().flags['reason.${id}.done'] === true`)) return true
+  await openLinkApp()
+  await openTab('task')
+  await sleep(300)
+  const opened = await clickText('.link-reason-go', '推理')
+  if (!opened) return false
+  await sleep(700)
+  const answers = await evaluate(
+    `(window.__cases || []).find((c) => c.id === ${JSON.stringify(id)})?.answers ?? []`,
+  )
+  for (let i = 0; i < answers.length; i++) {
+    await clickSel('.reason__blank', i)
+    await sleep(100)
+    await clickText('.reason__word', answers[i])
+    await sleep(100)
+  }
+  await clickSel('.reason__submit')
+  await sleep(900)
+  const done = await evaluate(`window.__game.getState().flags['reason.${id}.done'] === true`)
+  // 收起卷宗，否则面板一直盖着页签
+  if (done) await clickText('.reason__submit', '收起卷宗')
+  await sleep(500)
+  return done
+}
+
 const MILESTONES = [
   ['装好 SCP-Link', (s) => s.flags['link.installed'] === true],
   ['大肥鱼装好', (s) => s.flags['pet.installed'] === true],
@@ -388,7 +464,7 @@ const MILESTONES = [
   ['到达基金会楼层', (s) => (s.texts.sylvia ?? '').includes('又见面了')],
   ['两段审讯完成', (s) => s.flags['ch02.done'] === true],
   ['Sylvia 来消息', (s) => (s.texts.sylvia ?? '').includes('有结果了没')],
-  ['定性完成', (s) => (s.texts.sylvia ?? '').includes('给我说说你的推理')],
+  ['推理完成', (s) => s.flags['reason.pantry.done'] === true],
   ['OA 驳回送达', (s) => s.flags['oa.rejected'] === true],
   ['主动汇报', (s) => (s.texts.sylvia ?? '').includes('站点不给批')],
   ['疫苗完成', (s) => s.flags['oa.vax.done'] === true],
@@ -532,6 +608,12 @@ async function main() {
       continue
     }
 
+    // 0.5) 推理面板开着：交给专门的流程，别在外面乱点
+    if (await evaluate(`!!document.querySelector('.reason')`)) {
+      await sleep(400)
+      continue
+    }
+
     // 1) 任何「继续」类按钮
     if (d.cont) {
       await clickSel('.link-continue')
@@ -649,6 +731,10 @@ async function main() {
       }
 
       if (s.step === 'waitFlag') {
+        if (s.key === 'reason.pantry.done') {
+          await solveReason('pantry')
+          continue
+        }
         if (s.key === 'ch02.done') {
           await addContact('D-8832')
           await addContact('D-9104')

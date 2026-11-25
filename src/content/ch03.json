@@ -7,6 +7,10 @@
       "value": "verdict"
     },
     {
+      "t": "waitFlag",
+      "key": "reason.pantry.done"
+    },
+    {
       "t": "push",
       "thread": "sylvia",
       "delay": 2000
@@ -17,89 +21,9 @@
       "text": "有结果了没？"
     },
     {
-      "t": "mark",
-      "key": "verdict"
-    },
-    {
-      "t": "choice",
-      "prompt": "根据我的判断，这件事应该是",
-      "options": [
-        {
-          "label": "普通违规",
-          "reply": "根据我的判断，这件事应该是普通违规。",
-          "goto": "taunt"
-        },
-        {
-          "label": "异常事件",
-          "reply": "根据我的判断，这件事应该是异常事件。"
-        }
-      ]
-    },
-    {
       "t": "chat",
       "who": "sylvia",
-      "text": "有点意思，那出异常的是什么？"
-    },
-    {
-      "t": "choice",
-      "options": [
-        {
-          "label": "音浪APP的广告",
-          "reply": "音浪APP的广告。"
-        },
-        {
-          "label": "D-8832",
-          "reply": "D-8832。",
-          "goto": "taunt"
-        },
-        {
-          "label": "林晚秋的歌",
-          "reply": "林晚秋的歌。",
-          "goto": "taunt"
-        }
-      ]
-    },
-    {
-      "t": "chat",
-      "who": "sylvia",
-      "text": "给我说说你的推理。"
-    },
-    {
-      "t": "choice",
-      "options": [
-        {
-          "label": "在D-8832打开音浪触发摇一摇广告时，休谟指数有波动，就是最直接的证据。",
-          "reply": "在D-8832打开音浪触发摇一摇广告时，休谟指数有波动，就是最直接的证据。"
-        }
-      ]
-    },
-    {
-      "t": "choice",
-      "options": [
-        {
-          "label": "别的什么林晚秋的歌，都是干扰项罢了。",
-          "reply": "别的什么林晚秋的歌，都是干扰项罢了。"
-        }
-      ]
-    },
-    {
-      "t": "chat",
-      "who": "sylvia",
-      "text": "看来这个广告里藏了什么模因，让人看了手会抖。"
-    },
-    {
-      "t": "choice",
-      "options": [
-        {
-          "label": "模因又是什么？",
-          "reply": "模因又是什么？"
-        }
-      ]
-    },
-    {
-      "t": "chat",
-      "who": "sylvia",
-      "text": "去问大肥鱼，别问我。"
+      "text": "我看了你那份梳理。异常事件，模因载体经视觉触发——和我这边的读数对得上。"
     },
     {
       "t": "setFlag",
@@ -290,8 +214,8 @@
       "t": "choice",
       "options": [
         {
-          "label": "抖了。就在看广告的时候。",
-          "reply": "抖了。就在看广告的时候。"
+          "label": "我的手真的在看广告的时候自己抽了。",
+          "reply": "我的手真的在看广告的时候自己抽了。"
         }
       ],
       "thread": "sylvia"
@@ -311,41 +235,6 @@
       "title": "第三幕 · 完",
       "lines": [
         "下一幕：确认"
-      ]
-    },
-    {
-      "t": "label",
-      "id": "taunt"
-    },
-    {
-      "t": "chat",
-      "who": "sylvia",
-      "text": "你在和我开玩笑吗？",
-      "hold": "click"
-    },
-    {
-      "t": "chat",
-      "who": "sylvia",
-      "text": "招你进基金会真是个错误。",
-      "hold": "click"
-    },
-    {
-      "t": "chat",
-      "who": "sylvia",
-      "text": "在工位别动，稍后会有人带你去进行记忆清除。",
-      "hold": "click"
-    },
-    {
-      "t": "chat",
-      "who": "sylvia",
-      "text": "再也不见，李原。",
-      "hold": "click"
-    },
-    {
-      "t": "badend",
-      "title": "记忆清除",
-      "lines": [
-        "你不再记得这两天发生过什么。"
       ]
     }
   ]

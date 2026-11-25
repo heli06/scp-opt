@@ -62,7 +62,7 @@ async function main() {
   await send('Runtime.enable')
 
   // 落在投递那一步：Sylvia 会在两秒后发消息
-  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=50&ins=1&pet=1' })
+  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=51&ins=1&pet=1' })
   await sleep(1800)
 
   // 立刻退出 SCP-Link，回到桌面

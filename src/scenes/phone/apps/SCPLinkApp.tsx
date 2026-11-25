@@ -8,6 +8,8 @@ import { SYS_NOTICES } from '../../../data/sys'
 import { MANUAL, NOTICES, PROFILE } from '../../../data/link'
 import { BRIEF } from '../../../data/ch02'
 import { taskState, visibleTasks } from '../../../data/tasks'
+import { caseOfTask } from '../../../data/reasoning'
+import { canReason, isDone } from '../../../core/reason'
 import { replaySub, subState } from '../../../data/interrogation'
 import { drawCCTV, drawHume } from './cctv'
 import { OAPanel } from './OAPanel'
@@ -209,6 +211,11 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const tasks = visibleTasks(flags)
   const openTaskItem = openTask ? tasks.find((t) => t.code === openTask) ?? null : null
   const stateOf = (t: (typeof tasks)[number]) => taskState(t, flags)
+
+  // 卷宗对应的推理：证据链区块用它决定显示什么
+  const reasonCase = caseOfTask(BRIEF.code)
+  const reasonReady = reasonCase ? canReason(flags, reasonCase) : false
+  const reasonDone = reasonCase ? isDone(flags, reasonCase.id) : false
 
   // OA 首页的流程入口：可用性由标记决定，点进去才填表
   const dtestOn = flags['oa.dtest.available'] === true && flags['oa.dtest.submitted'] !== true
@@ -463,8 +470,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
         {tab === 'task' && !openTask ? (
           <div className="link-list">
             {tasks.map((t) => (
+              <div key={t.code} className="link-row">
               <button
-                key={t.code}
                 className="link-thread"
                 type="button"
                 onClick={() => {
@@ -483,6 +490,24 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                   </span>
                 </span>
               </button>
+              {/* 待推理时直接在列表上给一个入口，不用点进卷宗 */}
+              {(() => {
+                const rc = caseOfTask(t.code)
+                if (!rc || !canReason(flags, rc) || isDone(flags, rc.id)) return null
+                return (
+                  <button
+                    type="button"
+                    className="link-reason-go"
+                    onClick={() => {
+                      playSe('open')
+                      useGame.getState().setReasonOpen(rc.id)
+                    }}
+                  >
+                    推理
+                  </button>
+                )
+              })()}
+            </div>
             ))}
             {tasks.length === 0 ? <p className="link-empty">暂无任务</p> : null}
           </div>
@@ -604,6 +629,27 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
               <h4>备注</h4>
               <p className="report__note">{BRIEF.note}</p>
             </section>
+
+            {reasonCase ? (
+              <section className="report__sec report__sec--reason">
+                <h4>证据链</h4>
+                <p className="report__note">
+                  {reasonDone
+                    ? '梳理已完成，结论已归档。'
+                    : reasonReady
+                      ? '两份口供已归档，可以把案发经过理一遍。'
+                      : '证据不足 · 还差 1 份口供'}
+                </p>
+                <button
+                  type="button"
+                  className={reasonReady ? 'report__reason' : 'report__reason is-off'}
+                  disabled={!reasonReady}
+                  onClick={() => useGame.getState().setReasonOpen(reasonCase.id)}
+                >
+                  {reasonDone ? '查看结论' : '梳理案情'}
+                </button>
+              </section>
+            ) : null}
             </>
             )}
           </div>

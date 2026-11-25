@@ -3599,3 +3599,206 @@ button {
   color: rgba(160, 220, 240, 0.9);
   pointer-events: none;
 }
+
+/* 任务行外层的定位容器 */
+.link-row {
+  position: relative;
+}
+
+/* 待推理：列表行右侧的入口 */
+.link-reason-go {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 10px 18px;
+  border: 1px solid rgba(63, 169, 201, 0.55);
+  border-radius: 999px;
+  background: rgba(63, 169, 201, 0.16);
+  font-size: 16px;
+  color: #bfe6f4;
+}
+
+/* 卷宗末尾的证据链入口 */
+.report__reason {
+  margin-top: 12px;
+  padding: 14px 22px;
+  border: 1px solid rgba(63, 169, 201, 0.5);
+  border-radius: 10px;
+  background: rgba(63, 169, 201, 0.12);
+  font-size: 17px;
+  color: #bfe6f4;
+}
+.report__reason.is-off {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(233, 239, 246, 0.4);
+}
+
+/* ---------- 推理面板 ---------- */
+.reason {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+}
+.reason__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+}
+.reason__sheet {
+  position: relative;
+  width: 100%;
+  max-height: 92%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(180deg, #10161c, #0b1015);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.reason__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.reason__title {
+  flex: 1;
+  font-size: 17px;
+  color: rgba(233, 239, 246, 0.9);
+}
+.reason__count {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 15px;
+  color: rgba(160, 200, 220, 0.6);
+}
+.reason__body {
+  padding: 16px 18px 4px;
+  overflow-y: auto;
+}
+.reason__line {
+  margin: 0 0 16px;
+  font-size: 17px;
+  line-height: 2;
+  color: rgba(226, 235, 244, 0.86);
+}
+.reason__blank {
+  display: inline-block;
+  min-width: 76px;
+  margin: 0 3px;
+  padding: 2px 8px;
+  border: 0;
+  border-bottom: 1px solid rgba(120, 190, 215, 0.5);
+  background: transparent;
+  font-size: 17px;
+  color: #9fd8ec;
+  vertical-align: baseline;
+}
+.reason__blank.is-on {
+  border-bottom-color: #6fd0ee;
+  background: rgba(63, 169, 201, 0.16);
+}
+.reason__blank.is-filled {
+  color: #cdeef9;
+}
+.reason__blank.is-done {
+  color: #7fd0a8;
+  border-bottom-color: rgba(127, 208, 168, 0.5);
+}
+.reason__bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.reason__word {
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 15px;
+  color: rgba(233, 239, 246, 0.8);
+}
+.reason__foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px 20px;
+}
+.reason__hint,
+.reason__wrong {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  color: rgba(200, 215, 225, 0.5);
+}
+.reason__wrong {
+  color: #e0a0a0;
+}
+.reason__submit {
+  padding: 13px 26px;
+  border: 1px solid rgba(63, 169, 201, 0.5);
+  border-radius: 999px;
+  background: rgba(63, 169, 201, 0.16);
+  font-size: 17px;
+  color: #bfe6f4;
+}
+.reason__submit.is-off {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(233, 239, 246, 0.35);
+}
+.reason__pet {
+  margin: 0 18px 20px;
+  padding: 14px 16px;
+  border: 1px solid rgba(88, 150, 200, 0.35);
+  border-radius: 12px;
+  background: rgba(40, 80, 110, 0.22);
+}
+.reason__pet-name {
+  font-size: 14px;
+  color: #8cc6e0;
+}
+.reason__pet-text {
+  margin: 4px 0 10px;
+  font-size: 16px;
+  color: rgba(233, 239, 246, 0.85);
+}
+.reason__pet-acts {
+  display: flex;
+  gap: 10px;
+}
+.reason__pet-btn {
+  padding: 10px 16px;
+  border: 1px solid rgba(88, 150, 200, 0.5);
+  border-radius: 8px;
+  background: rgba(88, 150, 200, 0.18);
+  font-size: 15px;
+  color: #cbe8f5;
+}
+.reason__pet-btn.is-ghost {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: rgba(233, 239, 246, 0.55);
+}
+.reason__done {
+  margin: 8px 0 16px;
+  padding: 14px 16px;
+  border: 1px solid rgba(127, 208, 168, 0.35);
+  border-radius: 12px;
+  background: rgba(60, 120, 90, 0.16);
+}
+.reason__done-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: #8fd8b0;
+}
+.reason__done-text {
+  margin: 0;
+  font-size: 16px;
+  color: rgba(226, 240, 232, 0.9);
+}

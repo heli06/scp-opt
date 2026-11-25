@@ -11,11 +11,13 @@ import { MapScene } from './scenes/map/MapScene'
 import { EndScene } from './scenes/EndScene'
 import { DebugMenu } from './ui/DebugMenu'
 import { SCRIPT } from './core/script'
+import { CASES } from './data/reasoning'
 
 if (import.meta.env.DEV) {
   const w = window as unknown as Record<string, unknown>
   w.__game = useGame
   w.__script = SCRIPT
+  w.__cases = CASES
 }
 
 export default function App() {

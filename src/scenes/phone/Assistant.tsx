@@ -27,6 +27,8 @@ export function Assistant({ ball }: { ball: boolean }) {
   const [text, setText] = useState('主人，有事叫我～')
   const [level, setLevel] = useState(0)
   const [bottom, setBottom] = useState(200)
+  /** 主动提示：审讯做完、案件还没梳理时，冒一次 */
+  const [nudge, setNudge] = useState(false)
   const drag = useRef<{ y: number; from: number; moved: boolean } | null>(null)
 
   // 换了大节点就把提示层数重置
@@ -39,6 +41,16 @@ export function Assistant({ ball }: { ball: boolean }) {
     setText('主人，有事叫我～')
     setMode('menu')
   }, [sector])
+
+  // 审讯做完、案件还没梳理：主动提示一次，玩家看完就不再打扰
+  useEffect(() => {
+    if (flags['ch02.done'] !== true) return
+    if (flags['reason.pantry.done'] === true) return
+    if (flags['reason.pantry.prompted'] === true) return
+    setNudge(true)
+    setOpen(true)
+    useGame.getState().setFlag('reason.pantry.prompted', true)
+  }, [flags])
 
   const tips = hintsAt(cursor, flags)
   const stageIdx = Math.max(0, ORDER.indexOf(stage))
@@ -116,7 +128,37 @@ export function Assistant({ ball }: { ball: boolean }) {
 
       {open ? (
         <div className={ball ? 'pet-bubble is-ball' : 'pet-bubble'} style={ball ? { bottom: bottom + 96 } : undefined}>
-          {mode === 'terms' ? (
+          {nudge ? (
+            <>
+              <p className="pet-bubble__title">大肥鱼</p>
+              <p className="pet-bubble__text">主人，两份口供都到手了，要不要把案发经过理一遍？</p>
+              <div className="pet-bubble__acts">
+                <button
+                  type="button"
+                  className="pet-act is-primary"
+                  onClick={() => {
+                    playSe('open')
+                    setNudge(false)
+                    setOpen(false)
+                    useGame.getState().setReasonOpen('pantry')
+                  }}
+                >
+                  带我去
+                </button>
+                <button
+                  type="button"
+                  className="pet-act"
+                  onClick={() => {
+                    playSe('click')
+                    setNudge(false)
+                    setOpen(false)
+                  }}
+                >
+                  等一下
+                </button>
+              </div>
+            </>
+          ) : mode === 'terms' ? (
             <>
               <p className="pet-bubble__title">想问哪个？最近听到的排在前面</p>
               <div className="pet-bubble__terms">

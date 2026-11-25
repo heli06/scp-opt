@@ -38,6 +38,8 @@ const RUNTIME_FLAGS = [
   /^link\.installed$/,
   /^mail\.[a-z]+$/,
   /^seen\..+$/,
+  // 推理完成由面板写入
+  /^reason\.[a-z]+\.done$/,
 ]
 
 const THREADS = new Set(['sylvia', 'd8832', 'd9104', 'sys'])

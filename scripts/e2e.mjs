@@ -160,7 +160,7 @@ async function main() {
   await send('Runtime.enable')
 
   // 从事故报告开始，后面全部真实点击
-  await send('Page.navigate', { url: `${BASE}/?reset=1&step=49&ins=1&pet=1&task=1` })
+  await send('Page.navigate', { url: `${BASE}/?reset=1&step=48&ins=1&pet=1&task=1` })
   await sleep(2600)
   await shot('01-report')
 
@@ -222,6 +222,46 @@ async function main() {
     throw new Error(`会话列表里有空预览：${JSON.stringify(previews)}`)
   }
 
+  // 审讯完了：先去把案发经过理一遍，她才会有回音
+  await click('.link__tabs .link-tab:nth-child(2)', '任务')
+  await sleep(600)
+  if (!(await evaluate(`!!document.querySelector('.link-reason-go')`))) {
+    await shot('04-no-reason-entry')
+    const why = await evaluate(`(() => {
+      const g = window.__game.getState()
+      return {
+        cursor: g.cursor,
+        done: g.flags['ch02.done'] === true,
+        d8: g.flags['ch02.done.d8832'] === true,
+        d9: g.flags['ch02.done.d9104'] === true,
+        tasks: document.querySelectorAll('.link-thread').length,
+        linkTab: g.linkTab,
+      }
+    })()`)
+    throw new Error(`审讯做完了，任务列表却没有「推理」入口：${JSON.stringify(why)}`)
+  }
+  await click('.link-reason-go', '推理')
+  await sleep(700)
+  const answers = await evaluate(`window.__cases.find((c) => c.id === 'pantry').answers`)
+  for (let i = 0; i < answers.length; i++) {
+    await evaluate(`document.querySelectorAll('.reason__blank')[${i}]?.click()`)
+    await sleep(80)
+    await evaluate(`(() => {
+      const want = ${JSON.stringify(answers[i])};
+      const el = [...document.querySelectorAll('.reason__word')].find((w) => w.textContent.trim() === want);
+      el?.click();
+    })()`)
+    await sleep(120)
+  }
+  await evaluate(`document.querySelector('.reason__submit')?.click()`)
+  await sleep(900)
+  if (!(await evaluate(`window.__game.getState().flags['reason.pantry.done'] === true`))) {
+    await shot('04-reason-failed')
+    throw new Error('推理没有通过')
+  }
+  await evaluate(`document.querySelector('.reason__submit')?.click()`)
+  await sleep(500)
+
   // 玩家此时的真实操作：退出 SCP-Link，回到桌面，等一会儿再回来
   await click('.link__back', '退出 SCP-Link')
   await sleep(600)
@@ -253,6 +293,9 @@ async function main() {
     return !!app
   })()`)
   await sleep(900)
+  // 上次停在任务页，先切回通讯
+  await click('.link__tabs .link-tab:nth-child(1)', '通讯')
+  await sleep(500)
 
   const row = await evaluate(`(() => {
     const rows = [...document.querySelectorAll('.link-thread')]
@@ -264,11 +307,11 @@ async function main() {
     }
   })()`)
   console.log('Sylvia 那一行：', JSON.stringify(row))
-  if (!row || !row.text.includes('有结果了没')) {
+  // 她的话会自己往下播完，所以这里断言的是「有未读」，不是具体某一句话
+  if (!row || !row.badge) {
     await shot('04-no-row')
     throw new Error(`Sylvia 那行没有新消息：${JSON.stringify(row)}`)
   }
-  if (!row.badge) throw new Error('Sylvia 那行没有未读角标')
 
   await evaluate(`(() => {
     const rows = [...document.querySelectorAll('.link-thread')]
@@ -308,38 +351,24 @@ async function main() {
     throw new Error(`最后一条消息被选项条遮住：${JSON.stringify(overlap)}`)
   }
 
-  // 时序断言：点完选项，李原的话立刻出现，对面的话必须等
-  // 等她问完，选项自己浮出来
-  let ready = false
-  for (let i = 0; i < 20; i++) {
-    ready = await evaluate(
-      `[...document.querySelectorAll('.link-choice__btn')].some((x) => x.textContent.includes('异常事件'))`,
+  // 汇报之后她要接着往下说（这一段不再有选项，全靠数据层推进）
+  let briefed = false
+  for (let i = 0; i < 24 && !briefed; i++) {
+    briefed = await evaluate(
+      `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('我看了你那份梳理'))`,
     )
-    if (ready) break
-    await sleep(300)
+    if (!briefed) await sleep(300)
   }
-  if (!ready) throw new Error('等了 6 秒也没等到定性选项')
+  if (!briefed) throw new Error('她看完梳理后没有回应')
 
-  const before = await counts()
-  await evaluate(`(() => {
-    const b = [...document.querySelectorAll('.link-choice__btn')].find((x) => x.textContent.includes('异常事件'));
-    b?.setAttribute('data-e2e', 'pick');
-  })()`)
-  await click('[data-e2e="pick"]', '定性：异常事件')
-  const t0 = await counts()
-  await sleep(450)
-  const t800 = await counts()
-  await sleep(1600)
-  const t2500 = await counts()
-
-  console.log('点击前', before)
-  console.log('点击后', t0)
-  console.log('0.8 秒', t800)
-  console.log('2.5 秒', t2500)
-
-  if (t0.me <= before.me) throw new Error('点了选项后自己那句没有立刻出现')
-  if (t800.other > t0.other) throw new Error('对面回得太快：0.8 秒内就出现了新消息')
-  if (t2500.other <= t0.other) throw new Error('对面一直没回：2.5 秒后仍无新消息')
+  let next = false
+  for (let i = 0; i < 30 && !next; i++) {
+    next = await evaluate(
+      `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('接下来你就对音浪APP'))`,
+    )
+    if (!next) await sleep(400)
+  }
+  if (!next) throw new Error('汇报之后对话没有继续到音浪那一段')
 
   await shot('05-after-reply')
   console.log('通过')
