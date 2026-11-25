@@ -450,10 +450,11 @@ async function solveReason(id) {
     `(window.__cases || []).find((c) => c.id === ${JSON.stringify(id)})?.answers ?? []`,
   )
   for (let i = 0; i < answers.length; i++) {
-    await clickSel('.reason__blank', i)
-    await sleep(100)
+    // 按空位编号点，不能按 DOM 顺序（模板里编号可以不连续）
+    await evaluate(`document.querySelector('.reason__blank[data-slot="${i}"]')?.click()`)
+    await sleep(110)
     await clickText('.reason__word', answers[i])
-    await sleep(100)
+    await sleep(110)
   }
   await clickSel('.reason__submit')
   await sleep(900)
@@ -464,19 +465,140 @@ async function solveReason(id) {
   return done
 }
 
+/* ---------- 第四幕：钓鱼、读记录、特遣队 ---------- */
+
+/** 一路退回桌面；应用自己的返回键可能是 .link__back 或 .appwin__back */
+async function toDesktop() {
+  for (let i = 0; i < 6; i++) {
+    if (await evaluate(`!!document.querySelector('.home') && !document.querySelector('.appwin')`)) return true
+    await evaluate(
+      `(document.querySelector('.link__back') || document.querySelector('.appwin__back'))?.click()`,
+    )
+    await sleep(420)
+  }
+  return false
+}
+
+/** OA 申请钓鱼工具：选类型 → 生成 → 复制 */
+async function applyPhish() {
+  if (await evaluate(`window.__game.getState().flags['oa.phish.done'] === true`)) return true
+  await openLinkApp()
+  await openTab('oa')
+  await sleep(300)
+  if (!(await clickText('.link-oa__item', '钓鱼攻击工具'))) return false
+  await sleep(500)
+  await clickSel('.oa__selbtn')
+  await sleep(300)
+  await clickText('.oa__opt', '二次元周边')
+  await sleep(300)
+  await clickSel('.oa__submit')
+  await sleep(700)
+  for (let i = 0; i < 4; i++) {
+    await clickText('.oa__copy', '复制')
+    await sleep(320)
+    if (await evaluate(`!!window.__game.getState().clipboard`)) break
+  }
+  return evaluate(`!!window.__game.getState().clipboard`)
+}
+
+/** 微信里把链接粘给莉娜 */
+async function sendPhish() {
+  if (await evaluate(`window.__game.getState().flags['phish.sent.ok'] === true`)) return true
+  await dismissPet()
+  await toDesktop()
+  if (!(await clickText('.app', '微信'))) return false
+  await sleep(650)
+  if (!(await clickText('.wx__row', '莉娜'))) return false
+  await sleep(500)
+  if (!(await clickSel('.wx__paste'))) return false
+  await sleep(600)
+  return evaluate(`window.__game.getState().flags['phish.sent.ok'] === true`)
+}
+
+/** 莉娜手机里把五份记录都读到底，再看一眼屠夫的名片 */
+async function readAllRecords() {
+  if (await evaluate(`window.__game.getState().flags['read.lina.all'] === true`)) return true
+  await dismissPet()
+  await toDesktop()
+  if (!(await evaluate(`!!document.querySelector('.lina__grid')`))) {
+    if (!(await clickText('.app', '莉娜的手机'))) return false
+    await sleep(700)
+  }
+
+  const backToLinaHome = async () => {
+    for (let i = 0; i < 3; i++) {
+      if (await evaluate(`!!document.querySelector('.lina__grid')`)) return
+      await evaluate(`document.querySelector('.lina .appwin__back')?.click()`)
+      await sleep(350)
+    }
+  }
+  const readDoc = async (app, name) => {
+    await backToLinaHome()
+    await evaluate(
+      `[...document.querySelectorAll('.lina__grid .app')].find((a) => a.textContent.includes(${JSON.stringify(app)}))?.click()`,
+    )
+    await sleep(420)
+    await evaluate(
+      `[...document.querySelectorAll('.link-thread')].find((a) => a.textContent.includes(${JSON.stringify(name)}))?.click()`,
+    )
+    await sleep(520)
+    await evaluate(`(() => {
+      const el = document.querySelector('.lina__body');
+      if (!el) return;
+      el.scrollTop = el.scrollHeight;
+      el.dispatchEvent(new Event('scroll', { bubbles: true }));
+    })()`)
+    await sleep(520)
+  }
+
+  await readDoc('钉钉', '技术研发大群')
+  // 屠夫的名片：办公室在 9 楼
+  await evaluate(
+    `[...document.querySelectorAll('.lina__msg-who')].find((b) => b.textContent.includes('屠夫'))?.click()`,
+  )
+  await sleep(500)
+  await evaluate(`document.querySelector('.lina .appwin__back')?.click()`)
+  await sleep(350)
+
+  await readDoc('钉钉', '余斌')
+  await readDoc('微信', '老周')
+  await readDoc('微信', '如厕')
+  await readDoc('日记', '日记')
+  await evaluate(`document.querySelector('.lina .appwin__back')?.click()`)
+  await sleep(400)
+  return evaluate(`window.__game.getState().flags['read.lina.all'] === true`)
+}
+
+/** OA 申请机动特遣队（这次会被打回） */
+async function submitTeam() {
+  if (await evaluate(`window.__game.getState().flags['oa.team.submitted'] === true`)) return true
+  await openLinkApp()
+  await openTab('oa')
+  await sleep(300)
+  if (!(await clickText('.link-oa__item', '机动特遣队'))) return false
+  await sleep(500)
+  await clickSel('.oa__submit')
+  await sleep(600)
+  return evaluate(`window.__game.getState().flags['oa.team.submitted'] === true`)
+}
+
 const MILESTONES = [
   ['装好 SCP-Link', (s) => s.flags['link.installed'] === true],
   ['大肥鱼装好', (s) => s.flags['pet.installed'] === true],
   ['撞墙穿过去', (s) => s.flags['wall.north'] === true],
   ['到达基金会楼层', (s) => (s.texts.sylvia ?? '').includes('又见面了')],
   ['两段审讯完成', (s) => s.flags['ch02.done'] === true],
-  ['Sylvia 来消息', (s) => (s.texts.sylvia ?? '').includes('有结果了没')],
+  ['Sylvia 来消息', (s) => (s.texts.sylvia ?? '').includes('我看了你那份梳理')],
   ['推理完成', (s) => s.flags['reason.pantry.done'] === true],
   ['OA 驳回送达', (s) => s.flags['oa.rejected'] === true],
   ['主动汇报', (s) => (s.texts.sylvia ?? '').includes('站点不给批')],
   ['疫苗完成', (s) => s.flags['oa.vax.done'] === true],
   ['音浪装好', (s) => s.flags['app.yinlang'] === true],
   ['广告看完', (s) => s.flags['ad.done'] === true],
+  ['拿到莉娜的手机', (s) => s.flags['app.lina'] === true],
+  ['读完五份记录', (s) => s.flags['read.lina.all'] === true],
+  ['第二份推理', (s) => s.flags['reason.yinlang.done'] === true],
+  ['拿到访客许可', (s) => s.flags['sms.permit'] === true],
   ['走到结局', (s) => s.scene === 'end'],
 ]
 
@@ -798,6 +920,26 @@ async function main() {
         }
         if (s.key === 'ad.done') {
           await watchAd()
+          continue
+        }
+        if (s.key === 'oa.phish.done') {
+          await applyPhish()
+          continue
+        }
+        if (s.key === 'phish.sent.ok') {
+          await sendPhish()
+          continue
+        }
+        if (s.key === 'read.lina.all') {
+          await readAllRecords()
+          continue
+        }
+        if (s.key === 'reason.yinlang.done') {
+          await solveReason('yinlang')
+          continue
+        }
+        if (s.key === 'oa.team.submitted') {
+          await submitTeam()
           continue
         }
       }
