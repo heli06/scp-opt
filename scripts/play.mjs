@@ -424,6 +424,37 @@ async function walkZone(zone) {
     return null;
   })()`)
   if (!cell) return false
+
+  // 有巡逻保安：等这条路上没人在看，再走过去
+  const clear = async () =>
+    evaluate(`(() => {
+      const m = window.__map;
+      if (!m || !m.guards) return true;
+      const gs = m.guards();
+      if (!gs.length) return true;
+      const p = m.player();
+      if (!p) return true;
+      const steps = 10;
+      for (let i = 0; i <= steps; i++) {
+        const px = p.x + ((${cell.x} + 0.5) - p.x) * (i / steps);
+        const py = p.y + ((${cell.y} + 0.5) - p.y) * (i / steps);
+        for (const g of gs) {
+          const d = Math.hypot(g.x - px, g.y - py);
+          if (d > g.r) continue;
+          const a = Math.atan2(py - g.y, px - g.x);
+          let diff = Math.abs(a - g.dir) % (Math.PI * 2);
+          if (diff > Math.PI) diff = Math.PI * 2 - diff;
+          if (diff < g.half) return false;
+        }
+      }
+      return true;
+    })()`)
+
+  for (let i = 0; i < 60; i++) {
+    if (await clear()) break
+    await sleep(220)
+  }
+
   await evaluate(`window.__map.moveTo(${cell.x}, ${cell.y})`)
   return true
 }
@@ -777,6 +808,13 @@ async function main() {
     // 0) 安装动画挡着屏幕：等它演完，别在底下乱点
     if (await evaluate(`!!document.querySelector('.term') || !!document.querySelector('.pet-install')`)) {
       await sleep(700)
+      continue
+    }
+
+    // 0.4) 被保安看到：点重来，等一会儿再走
+    if (await evaluate(`!!document.querySelector('.map__caught')`)) {
+      await clickSel('.map__caught-btn')
+      await sleep(1400)
       continue
     }
 

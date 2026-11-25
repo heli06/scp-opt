@@ -54,8 +54,19 @@ export interface MapDef {
   props: { x: number; y: number; w: number; h: number }[]
   decor?: DecorItem[]
   labels: { text: string; x: number; y: number }[]
-  /** 夜里的保安：在两个点之间来回走，进到半径里就算被发现 */
-  guards?: { x: number; y: number; tx: number; ty: number; r: number }[]
+  /** 夜里的保安：在两个点之间来回走，落到视野扇形里就算被发现 */
+  guards?: {
+    x: number
+    y: number
+    tx: number
+    ty: number
+    /** 视野半径（格） */
+    r: number
+    /** 扇形半角（弧度），默认 45° */
+    half?: number
+    /** 站着不动的保安朝向（弧度）；会走路的按行进方向 */
+    facing?: number
+  }[]
   /** 玩家形象：默认李原，夜里操控莉娜 */
   avatar?: 'lina'
   /** 建筑体，剧情触发后才亮起 */

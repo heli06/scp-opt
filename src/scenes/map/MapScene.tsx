@@ -244,20 +244,23 @@ export function MapScene() {
       const s = rt.current!
       const st = useGame.getState()
 
-      // 夜里躲保安：进到视野圈里就算被发现
+      // 夜里躲保安：落进扇形视野才算被发现（背后是安全的）
       if (def.guards && !caughtRef.current) {
         const t = now / 1000
         for (const g of def.guards) {
-          const k = (Math.sin(t * 0.45 + g.x) + 1) / 2
-          const gx = (g.x + (g.tx - g.x) * k) * CELL
-          const gy = (g.y + (g.ty - g.y) * k) * CELL
-          if (Math.hypot(gx - s.px, gy - s.py) < g.r * CELL) {
-            caughtRef.current = true
-            s.path = []
-            playSe('deny')
-            setCaught(true)
-            break
-          }
+          const p = guardAt(g, t)
+          const gx = p.x * CELL
+          const gy = p.y * CELL
+          if (Math.hypot(gx - s.px, gy - s.py) >= p.r * CELL) continue
+          const a = Math.atan2(s.py - gy, s.px - gx)
+          let diff = Math.abs(a - p.dir) % (Math.PI * 2)
+          if (diff > Math.PI) diff = Math.PI * 2 - diff
+          if (diff > p.half) continue
+          caughtRef.current = true
+          s.path = []
+          playSe('deny')
+          setCaught(true)
+          break
         }
       }
 
@@ -367,6 +370,17 @@ export function MapScene() {
           zones: () => def.zones,
           /** 墙的位置，供自动通关点墙 */
           phantom: () => def.phantom ?? null,
+          /** 玩家此刻的格坐标，供自动通关算安全窗口 */
+          player: () => {
+            const s = rt.current
+            return s ? { x: s.px / CELL, y: s.py / CELL } : null
+          },
+          /** 保安此刻的位置与扇形，供自动通关挑时机 */
+          guards: () =>
+            (def.guards ?? []).map((g) => {
+              const p = guardAt(g, performance.now() / 1000)
+              return { x: p.x, y: p.y, r: p.r, dir: p.dir, half: p.half }
+            }),
           /** 格子中心在屏幕上的位置，测试用它发真实鼠标事件 */
           screen: (x: number, y: number) => {
             const r = canvas.getBoundingClientRect()
@@ -511,6 +525,24 @@ export function MapScene() {
       <div className={flash ? 'map__flash is-on' : 'map__flash'} />
     </div>
   )
+}
+
+type Guard = NonNullable<MapDef['guards']>[number]
+
+/** 保安在某一刻的位置与朝向：会走路的按行进方向，站着不动的用 facing */
+function guardAt(g: Guard, t: number) {
+  const k = (Math.sin(t * 0.45 + g.x) + 1) / 2
+  const x = g.x + (g.tx - g.x) * k
+  const y = g.y + (g.ty - g.y) * k
+  const moving = g.x !== g.tx || g.y !== g.ty
+  let dir = g.facing ?? 0
+  if (moving) {
+    const k2 = (Math.sin((t + 0.12) * 0.45 + g.x) + 1) / 2
+    const nx = g.x + (g.tx - g.x) * k2
+    const ny = g.y + (g.ty - g.y) * k2
+    dir = Math.atan2(ny - y, nx - x)
+  }
+  return { x, y, dir, half: g.half ?? Math.PI / 4, r: g.r }
 }
 
 function drawDecor(ctx: CanvasRenderingContext2D, d: DecorItem, warm: boolean) {
@@ -896,18 +928,20 @@ function render(ctx: CanvasRenderingContext2D, def: MapDef, s: Runtime) {
     for (const d of def.decor) drawDecor(ctx, d, warm)
   }
 
-  // 夜里的巡逻保安：视野圈 + 人
+  // 夜里的巡逻保安：扇形视野 + 人
   if (def.guards) {
     const t = performance.now() / 1000
     for (const g of def.guards) {
-      const k = (Math.sin(t * 0.45 + g.x) + 1) / 2
-      const gx = (g.x + (g.tx - g.x) * k) * CELL
-      const gy = (g.y + (g.ty - g.y) * k) * CELL
+      const p = guardAt(g, t)
+      const gx = p.x * CELL
+      const gy = p.y * CELL
       ctx.beginPath()
-      ctx.arc(gx, gy, g.r * CELL, 0, Math.PI * 2)
-      ctx.fillStyle = 'rgba(255,110,110,0.07)'
+      ctx.moveTo(gx, gy)
+      ctx.arc(gx, gy, p.r * CELL, p.dir - p.half, p.dir + p.half)
+      ctx.closePath()
+      ctx.fillStyle = 'rgba(255,110,110,0.10)'
       ctx.fill()
-      ctx.strokeStyle = 'rgba(255,110,110,0.25)'
+      ctx.strokeStyle = 'rgba(255,110,110,0.28)'
       ctx.lineWidth = 1
       ctx.stroke()
       drawDecor(ctx, { kind: 'staff', x: gx / CELL - 0.45, y: gy / CELL - 1.1, w: 0.9, h: 1.5 }, false)
