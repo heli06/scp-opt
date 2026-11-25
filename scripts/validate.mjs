@@ -207,7 +207,9 @@ for (const { file, i, key } of waitFlags) {
 }
 
 // 等待的区域必须在实际地图里
-const mapSrc = readFileSync(MAP_FILE, 'utf8')
+// 区域名从所有地图文件里收集
+const MAP_FILES = ['src/map/alley.ts', 'src/map/company.ts']
+const mapSrc = MAP_FILES.map((f) => readFileSync(f, 'utf8')).join('\n')
 const zones = new Set([...mapSrc.matchAll(/\b(z_[a-z_0-9]+)\s*:/g)].map((m) => m[1]))
 for (const { file, i, zone } of waitZones) {
   if (!zones.has(zone)) {

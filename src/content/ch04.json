@@ -38,10 +38,24 @@
     { "t": "setFlag", "key": "sms.permit", "value": true },
     { "t": "push", "thread": "sys", "delay": 1600 },
     { "t": "chat", "who": "sys", "text": "「音浪科技」访客申请已通过，凭短信与证件于前台换取访客卡。" },
+    { "t": "map", "scene": "lobby" },
+    { "t": "bubble", "text": "音浪科技，1 楼。先去前台换张访客卡。" },
+    { "t": "bubble", "text": "前台说，技术 VP 的办公室在 9 楼 C 区。" },
+    { "t": "wait", "event": "arrive", "zone": "z_lift" },
+    { "t": "bubble", "text": "电梯来了。" },
+    { "t": "map", "scene": "floor9" },
+    { "t": "bubble", "text": "9 楼。C 区在最里面，门口是刷卡门。" },
+    { "t": "wait", "event": "arrive", "zone": "z_door" },
+    { "t": "bubble", "text": "门推不开——要刷卡。" },
+    { "t": "bubble", "text": "有人在里面刷卡出来了。跟上去。" },
+    { "t": "openWall", "wall": "door9" },
+    { "t": "wait", "event": "arrive", "zone": "z_office" },
+    { "t": "bubble", "text": "就是这间。把窃听器贴到桌子底下。" },
+    { "t": "bubble", "text": "好了。出去吧——原路返回。" },
     {
       "t": "end",
       "title": "第四幕 · 完",
-      "lines": ["下一幕：白天，音浪科技。"]
+      "lines": ["下一幕：夜里回来取。"]
     }
   ]
 }

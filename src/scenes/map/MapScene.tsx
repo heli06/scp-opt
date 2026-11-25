@@ -4,10 +4,11 @@ import { playMe, playSe, startSteps, stopSteps } from '../../core/audio'
 import { useSceneAudio } from '../../core/useSceneAudio'
 import { SCRIPT } from '../../core/script'
 import { ALLEY, ALLEY_SHIFTED } from '../../map/alley'
+import { FLOOR9, LOBBY } from '../../map/company'
 import { findPath, inRect, isSolid } from '../../map/astar'
 import { CELL, type DecorItem, type MapDef, type Rect } from '../../map/types'
 
-const BASE: Record<string, MapDef> = { alley: ALLEY }
+const BASE: Record<string, MapDef> = { alley: ALLEY, lobby: LOBBY, floor9: FLOOR9 }
 const SHIFTED: Record<string, MapDef> = { alley: ALLEY_SHIFTED }
 
 const VIEW_W = 750
@@ -88,7 +89,9 @@ export function MapScene() {
   const hudRef = useRef('')
 
   // 离场时把自己的背景音乐、风声、脚步一起收掉
-  useSceneAudio({ bgm: shifted ? 'alley_shifted' : 'alley', bgs: 'town' })
+  // 巷子有风声和巷子曲；公司里是室内，不要外面的风声
+  const indoor = map?.sceneId === 'lobby' || map?.sceneId === 'floor9'
+  useSceneAudio({ bgm: indoor ? null : shifted ? 'alley_shifted' : 'alley', bgs: indoor ? null : 'town' })
 
   useEffect(() => {
     if (!shifted) return
