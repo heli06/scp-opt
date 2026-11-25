@@ -569,6 +569,19 @@ async function readAllRecords() {
   return evaluate(`window.__game.getState().flags['read.lina.all'] === true`)
 }
 
+/** OA 申请远程精神催眠 */
+async function submitHypno() {
+  if (await evaluate(`window.__game.getState().flags['oa.hypno.done'] === true`)) return true
+  await openLinkApp()
+  await openTab('oa')
+  await sleep(300)
+  if (!(await clickText('.link-oa__item', '远程精神催眠'))) return false
+  await sleep(500)
+  await clickSel('.oa__submit')
+  await sleep(600)
+  return evaluate(`window.__game.getState().flags['oa.hypno.done'] === true`)
+}
+
 /** OA 申请机动特遣队（这次会被打回） */
 async function submitTeam() {
   if (await evaluate(`window.__game.getState().flags['oa.team.submitted'] === true`)) return true
@@ -940,6 +953,10 @@ async function main() {
         }
         if (s.key === 'oa.team.submitted') {
           await submitTeam()
+          continue
+        }
+        if (s.key === 'oa.hypno.done') {
+          await submitHypno()
           continue
         }
       }

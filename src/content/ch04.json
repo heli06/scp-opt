@@ -52,10 +52,24 @@
     { "t": "wait", "event": "arrive", "zone": "z_office" },
     { "t": "bubble", "text": "就是这间。把窃听器贴到桌子底下。" },
     { "t": "bubble", "text": "好了。出去吧——原路返回。" },
+    { "t": "setFlag", "key": "sms.expired", "value": true },
+    { "t": "push", "thread": "sylvia", "delay": 1600 },
+    { "t": "chat", "who": "sylvia", "text": "夜里再回去一趟。东西还在里面。" },
+    { "t": "chat", "who": "sylvia", "text": "你的访客权限已经过期了，走正门进不去。" },
+    { "t": "chat", "who": "sylvia", "text": "去 OA 申请远程精神催眠和同步模因，控制莉娜带你进去。" },
+    { "t": "setFlag", "key": "oa.hypno.available", "value": true },
+    { "t": "waitFlag", "key": "oa.hypno.done" },
+    { "t": "chat", "who": "sylvia", "text": "她的精神抗性不低。用强模因，别省。" },
+    { "t": "chat", "who": "sylvia", "text": "还有——别被保安看到。" },
+    { "t": "map", "scene": "floor9night" },
+    { "t": "bubble", "text": "莉娜在梦游。你借她的眼睛看路。" },
+    { "t": "wait", "event": "arrive", "zone": "z_office" },
+    { "t": "bubble", "text": "窃听器还在桌下。取走。" },
+    { "t": "bubble", "text": "拿到了。剩下的路，慢慢走出去。" },
     {
       "t": "end",
       "title": "第四幕 · 完",
-      "lines": ["下一幕：夜里回来取。"]
+      "lines": ["下一幕：把录音交回去。"]
     }
   ]
 }

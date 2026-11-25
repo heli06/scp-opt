@@ -140,3 +140,22 @@ export const FLOOR9: MapDef = {
     { text: '技术 VP 办公室', x: 15.6, y: 7.2 },
   ],
 }
+
+/** 夜里的 9 楼：同一套结构，加了巡逻保安；玩家换成莉娜 */
+export const FLOOR9_NIGHT: MapDef = {
+  ...FLOOR9,
+  id: 'floor9night',
+  name: '音浪科技 · 9F（夜）',
+  avatar: 'lina',
+  spawn: { entry: { x: 3.5, y: 10 } },
+  guards: [
+    // 南侧走廊来回走；正路（电梯厅→刷卡门）不经过它
+    { x: 7.5, y: 16.5, tx: 12.5, ty: 16.5, r: 2.0 },
+    // 办公室角落留守
+    { x: 19.5, y: 13.0, tx: 19.5, ty: 13.0, r: 1.6 },
+  ],
+  labels: [
+    { text: '电梯厅', x: 2.0, y: 8.4 },
+    { text: '别被看到', x: 9.0, y: 17.4 },
+  ],
+}

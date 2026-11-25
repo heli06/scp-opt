@@ -66,7 +66,33 @@ export function OAPanel({
   if (form === 'vaccine') return <VaccineForm onClose={onClose} />
   if (form === 'phish') return <PhishForm onClose={onClose} />
   if (form === 'team') return <TeamForm onClose={onClose} />
+  if (form === 'hypno') return <HypnoForm onClose={onClose} />
   return <DTestForm tasks={tasks} onClose={onClose} />
+}
+
+/** 远程精神催眠 + 同步模因：批准，但要强模因才压得住 */
+function HypnoForm({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="oa">
+      <h3 className="oa__title">远程精神催眠 / 同步模因</h3>
+      <p className="oa__hint">申请人：李原 · HZ-0417 · 外勤 3 组</p>
+      <div className="oa__warn">
+        <p>用途：对目标实施短时精神催眠，同步感官画面。</p>
+        <p>注意：目标精神抗性未知，必要时提升模因强度。</p>
+      </div>
+      <button
+        className="oa__submit"
+        type="button"
+        onClick={() => {
+          playSe('open')
+          useGame.getState().setFlag('oa.hypno.done', true)
+          onClose()
+        }}
+      >
+        提交申请
+      </button>
+    </div>
+  )
 }
 
 /** 机动特遣队支援申请：这次会被系统打回 */

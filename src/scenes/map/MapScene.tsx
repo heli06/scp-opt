@@ -4,11 +4,16 @@ import { playMe, playSe, startSteps, stopSteps } from '../../core/audio'
 import { useSceneAudio } from '../../core/useSceneAudio'
 import { SCRIPT } from '../../core/script'
 import { ALLEY, ALLEY_SHIFTED } from '../../map/alley'
-import { FLOOR9, LOBBY } from '../../map/company'
+import { FLOOR9, FLOOR9_NIGHT, LOBBY } from '../../map/company'
 import { findPath, inRect, isSolid } from '../../map/astar'
 import { CELL, type DecorItem, type MapDef, type Rect } from '../../map/types'
 
-const BASE: Record<string, MapDef> = { alley: ALLEY, lobby: LOBBY, floor9: FLOOR9 }
+const BASE: Record<string, MapDef> = {
+  alley: ALLEY,
+  lobby: LOBBY,
+  floor9: FLOOR9,
+  floor9night: FLOOR9_NIGHT,
+}
 const SHIFTED: Record<string, MapDef> = { alley: ALLEY_SHIFTED }
 
 const VIEW_W = 750
@@ -82,6 +87,9 @@ export function MapScene() {
   const [flash, setFlash] = useState(false)
   // 站在墙前、剧情也在等撞墙时，底部改成「按一下墙」
   const [nearWall, setNearWall] = useState(false)
+  // 被保安发现：停下来，给一个重来的按钮
+  const [caught, setCaught] = useState(false)
+  const caughtRef = useRef(false)
   const nearRef = useRef(false)
   // ?debug=1 时在屏幕上显示坐标，方便玩家把"卡在哪"直接告诉我
   const debugHud = import.meta.env.DEV && new URLSearchParams(window.location.search).get('debug') === '1'
@@ -235,6 +243,23 @@ export function MapScene() {
       last = now
       const s = rt.current!
       const st = useGame.getState()
+
+      // 夜里躲保安：进到视野圈里就算被发现
+      if (def.guards && !caughtRef.current) {
+        const t = now / 1000
+        for (const g of def.guards) {
+          const k = (Math.sin(t * 0.45 + g.x) + 1) / 2
+          const gx = (g.x + (g.tx - g.x) * k) * CELL
+          const gy = (g.y + (g.ty - g.y) * k) * CELL
+          if (Math.hypot(gx - s.px, gy - s.py) < g.r * CELL) {
+            caughtRef.current = true
+            s.path = []
+            playSe('deny')
+            setCaught(true)
+            break
+          }
+        }
+      }
 
       // 走进墙里：保持原样平移，进入墙体后被墙盖住
       if (s.enter) {
@@ -457,6 +482,32 @@ export function MapScene() {
         {bubble ? '点击可跳过' : nearWall ? '按一下墙' : '点击地面移动'}
       </div>
       {debugHud && hud ? <div className="map__hud">{hud}</div> : null}
+
+      {caught ? (
+        <div className="map__caught">
+          <p className="map__caught-title">被发现了</p>
+          <p className="map__caught-text">保安听见了动静。先退回去，再来一次。</p>
+          <button
+            className="map__caught-btn"
+            type="button"
+            onClick={() => {
+              const s = rt.current
+              const spawn = def?.spawn.entry
+              if (s && spawn) {
+                s.px = spawn.x * CELL
+                s.py = spawn.y * CELL
+                s.path = []
+                s.enter = null
+              }
+              caughtRef.current = false
+              setCaught(false)
+            }}
+          >
+            重来
+          </button>
+        </div>
+      ) : null}
+
       <div className={flash ? 'map__flash is-on' : 'map__flash'} />
     </div>
   )
@@ -843,6 +894,24 @@ function render(ctx: CanvasRenderingContext2D, def: MapDef, s: Runtime) {
 
   if (def.decor) {
     for (const d of def.decor) drawDecor(ctx, d, warm)
+  }
+
+  // 夜里的巡逻保安：视野圈 + 人
+  if (def.guards) {
+    const t = performance.now() / 1000
+    for (const g of def.guards) {
+      const k = (Math.sin(t * 0.45 + g.x) + 1) / 2
+      const gx = (g.x + (g.tx - g.x) * k) * CELL
+      const gy = (g.y + (g.ty - g.y) * k) * CELL
+      ctx.beginPath()
+      ctx.arc(gx, gy, g.r * CELL, 0, Math.PI * 2)
+      ctx.fillStyle = 'rgba(255,110,110,0.07)'
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(255,110,110,0.25)'
+      ctx.lineWidth = 1
+      ctx.stroke()
+      drawDecor(ctx, { kind: 'staff', x: gx / CELL - 0.45, y: gy / CELL - 1.1, w: 0.9, h: 1.5 }, false)
+    }
   }
 
   ctx.fillStyle = warm ? 'rgba(255,238,190,0.28)' : 'rgba(255,255,255,0.26)'

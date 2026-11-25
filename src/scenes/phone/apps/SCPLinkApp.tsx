@@ -256,7 +256,18 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
       hint: flags['oa.vax.done'] === true ? '已接种' : vaxOn ? '可接种' : '未开放',
       form: 'vaccine',
     },
-    { key: 'hyp', label: '远程精神催眠', on: false, hint: '未开放', form: '' },
+    {
+      key: 'hyp',
+      label: '远程精神催眠',
+      on: flags['oa.hypno.available'] === true && flags['oa.hypno.done'] !== true,
+      hint:
+        flags['oa.hypno.done'] === true
+          ? '已批准'
+          : flags['oa.hypno.available'] === true
+            ? '可申请'
+            : '未开放',
+      form: 'hypno',
+    },
     { key: 'who', label: '人员与工位查询', on: false, hint: '未开放', form: '' },
     { key: 'meet', label: '会议室安排', on: false, hint: '未开放', form: '' },
   ]

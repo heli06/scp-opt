@@ -47,6 +47,8 @@ const RUNTIME_FLAGS = [
   /^read\.lina\.[a-z_]+$/,
   // 特遣队
   /^oa\.team\.(available|submitted|rejected)$/,
+  // 精神催眠
+  /^oa\.hypno\.(available|done)$/,
   // 访客许可
   /^sms\.permit$/,
   /^sms\.expired$/,

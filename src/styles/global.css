@@ -3971,3 +3971,36 @@ button {
   border: 0;
   background: transparent;
 }
+
+/* 夜里被保安发现 */
+.map__caught {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: rgba(8, 6, 8, 0.82);
+}
+.map__caught-title {
+  margin: 0;
+  font-size: 30px;
+  letter-spacing: 6px;
+  color: #f0b0b0;
+}
+.map__caught-text {
+  margin: 0;
+  font-size: 17px;
+  color: rgba(230, 215, 215, 0.6);
+}
+.map__caught-btn {
+  margin-top: 8px;
+  padding: 12px 34px;
+  border: 1px solid rgba(230, 150, 150, 0.5);
+  border-radius: 999px;
+  background: rgba(230, 150, 150, 0.14);
+  font-size: 18px;
+  color: #f2c8c8;
+}
