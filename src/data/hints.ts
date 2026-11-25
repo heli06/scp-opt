@@ -47,6 +47,10 @@ export function hintsAt(cursor: number, flags: Flags): string[] {
     return ['两段都审完了，Sylvia 马上会来找你。']
   }
 
+  if (stage === 'verdict' && flags['oa.rejected'] === true) {
+    return ['OA 把你打回来了。', '去「通讯」里找 Sylvia 商量下一步。']
+  }
+
   if (stage === 'verdict' || stage === 'track') {
     if (stage === 'track') return ['去 OA 填一张测试申请。', '三栏都要选，关联任务选音浪那条。']
     return ['Sylvia 在问你话，照着你想的说。', '拿不准的话，就去看看休谟曲线掉下去的那一秒。']

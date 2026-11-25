@@ -26,6 +26,9 @@ import { InstallSequence } from './InstallSequence'
 import { PhoneToast } from './PhoneToast'
 import { Assistant, InstallPet } from './Assistant'
 import { ReasoningPanel } from './ReasoningPanel'
+import { WeChatApp } from './apps/WeChatApp'
+import { LinaPhone } from './apps/LinaPhone'
+import { SmsApp } from './apps/SmsApp'
 import { playSe } from '../../core/audio'
 import { useSceneAudio } from '../../core/useSceneAudio'
 import wallpaper from '../../assets/wallpaper/bg.jpg'
@@ -67,6 +70,21 @@ const YINLANG_APP: AppDef = {
   label: '音浪',
   Icon: WaveIcon,
   tint: 'linear-gradient(160deg,#a83a7c,#33102b)',
+}
+
+/** 被钓鱼链接注入出来的东西：莉娜的手机 */
+const LINA_APP: AppDef = {
+  id: 'lina',
+  label: '莉娜的手机',
+  Icon: ChatIcon,
+  tint: 'linear-gradient(160deg,#7a8fa8,#243040)',
+}
+
+const SMS_APP: AppDef = {
+  id: 'sms',
+  label: '短信',
+  Icon: ChatIcon,
+  tint: 'linear-gradient(160deg,#5fb87a,#12482a)',
 }
 
 const GRID_BASE: AppDef[] = [
@@ -245,6 +263,8 @@ export function PhoneScene() {
     ...(flags['app.yinlang'] === true || phoneApp === 'yinlang' ? [YINLANG_APP] : []),
     // 只给红点不给数字：外部和内部的算法再对齐，也没必要让玩家在小图标上读两位数
     ...(installed || phoneApp === 'link' ? [{ ...LINK_APP, dot: linkUnread > 0 }] : []),
+    ...(flags['app.lina'] === true ? [LINA_APP] : []),
+    ...(flags['sms.permit'] === true || flags['app.sms'] === true ? [SMS_APP] : []),
   ]
   const grid = [...GRID_BASE, ...extras]
   const openApp = openId ? [...GRID_BASE, ...extras, ...DOCK_APPS].find((a) => a.id === openId) : undefined
@@ -364,6 +384,12 @@ export function PhoneScene() {
             <StoreApp onBack={closeApp} />
           ) : openApp.id === 'yinlang' ? (
             <YinlangApp onBack={closeApp} />
+          ) : openApp.id === 'chat' ? (
+            <WeChatApp onBack={closeApp} />
+          ) : openApp.id === 'lina' ? (
+            <LinaPhone onBack={closeApp} />
+          ) : openApp.id === 'sms' ? (
+            <SmsApp onBack={closeApp} />
           ) : (
             <>
               <div className="appwin__bar">

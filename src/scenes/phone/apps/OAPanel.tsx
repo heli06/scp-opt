@@ -64,7 +64,122 @@ export function OAPanel({
   onClose: () => void
 }) {
   if (form === 'vaccine') return <VaccineForm onClose={onClose} />
+  if (form === 'phish') return <PhishForm onClose={onClose} />
+  if (form === 'team') return <TeamForm onClose={onClose} />
   return <DTestForm tasks={tasks} onClose={onClose} />
+}
+
+/** 机动特遣队支援申请：这次会被系统打回 */
+function TeamForm({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="oa">
+      <h3 className="oa__title">机动特遣队支援申请</h3>
+      <p className="oa__hint">申请人：李原 · HZ-0417 · 外勤 3 组</p>
+      <div className="oa__warn">
+        <p>申请理由：音浪科技存在模因载体，建议派遣机动特遣队介入。</p>
+        <p>优先级：中</p>
+      </div>
+      <button
+        className="oa__submit"
+        type="button"
+        onClick={() => {
+          playSe('open')
+          useGame.getState().setFlag('oa.team.submitted', true)
+          onClose()
+        }}
+      >
+        提交申请
+      </button>
+    </div>
+  )
+}
+
+/** 钓鱼攻击工具：选伪造的信息类型，系统生成对应的诱饵链接 */
+const PHISH_TYPES = ['二次元周边', '健身器材', '母婴用品', '数码新品']
+
+function PhishForm({ onClose }: { onClose: () => void }) {
+  const flags = useGame((s) => s.flags)
+  const [type, setType] = useState<string | null>(null)
+  const [made, setMade] = useState(flags['phish.link'] !== undefined)
+
+  const link = String(flags['phish.link'] ?? '')
+  const tip = String(flags['phish.tip'] ?? '')
+
+  const submit = () => {
+    if (!type) return
+    playSe('open')
+    const st = useGame.getState()
+    const bait =
+      type === '二次元周边'
+        ? '【限时】原神新手办发售！点开看看 →'
+        : type === '健身器材'
+          ? '【限时】家用划船机五折，点开看看 →'
+          : type === '母婴用品'
+            ? '【限时】婴儿车以旧换新，点开看看 →'
+            : '【限时】新款降噪耳机首发，点开看看 →'
+    st.setFlag('phish.type', type)
+    st.setFlag('phish.link', bait)
+    st.setFlag('phish.tip', `伪装说明：以「${type}」为诱饵，目标点开即注入远程控制程序。`)
+    st.setFlag('oa.phish.done', true)
+    st.setFlag('phish.sent', false)
+    st.setFlag('phish.wrong', false)
+    st.setFlag('phish.sent.ok', false)
+    setMade(true)
+  }
+
+  if (made) {
+    return (
+      <div className="oa">
+        <h3 className="oa__title">钓鱼攻击工具 · 已生成</h3>
+        <p className="oa__hint">{tip}</p>
+        <div className="oa__link">
+          <p className="oa__linktext">{link}</p>
+          <button
+            className="oa__copy"
+            type="button"
+            onClick={() => {
+              playSe('click')
+              useGame.getState().setClipboard(link)
+            }}
+          >
+            复制
+          </button>
+        </div>
+        <p className="oa__hint">复制后到微信里发给目标，对方点开即完成注入。</p>
+        <button className="oa__submit" type="button" onClick={onClose}>
+          关闭
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="oa">
+      <h3 className="oa__title">钓鱼攻击工具</h3>
+      <p className="oa__hint">申请人：李原 · HZ-0417 · 外勤 3 组</p>
+
+      <div className="oa__field">
+        <span className="oa__label">伪造信息类型</span>
+        <Select
+          value={type}
+          options={PHISH_TYPES}
+          placeholder="请选择诱饵类型"
+          onChange={setType}
+        />
+      </div>
+
+      <p className="oa__hint">工具会按所选类型生成一条带注入载荷的链接。</p>
+
+      <button
+        className={type ? 'oa__submit' : 'oa__submit is-off'}
+        type="button"
+        disabled={!type}
+        onClick={submit}
+      >
+        {type ? '提交申请' : '请先选择类型'}
+      </button>
+    </div>
+  )
 }
 
 function DTestForm({ tasks, onClose }: { tasks: string[]; onClose: () => void }) {

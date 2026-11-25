@@ -220,7 +220,27 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   // OA 首页的流程入口：可用性由标记决定，点进去才填表
   const dtestOn = flags['oa.dtest.available'] === true && flags['oa.dtest.submitted'] !== true
   const vaxOn = flags['oa.vax.available'] === true && flags['oa.vax.done'] !== true
+  const phishOn = flags['oa.phish.available'] === true && flags['oa.phish.done'] !== true
   const oaItems: { key: string; label: string; on: boolean; hint: string; form: string }[] = [
+    {
+      key: 'phish',
+      label: '钓鱼攻击工具',
+      on: phishOn,
+      hint: flags['oa.phish.done'] === true ? '已生成' : phishOn ? '可申请' : '未开放',
+      form: 'phish',
+    },
+    {
+      key: 'team',
+      label: '机动特遣队支援申请',
+      on: flags['oa.team.available'] === true && flags['oa.team.submitted'] !== true,
+      hint:
+        flags['oa.team.submitted'] === true
+          ? '已提交'
+          : flags['oa.team.available'] === true
+            ? '可申请'
+            : '未开放',
+      form: 'team',
+    },
     { key: 'meme', label: '模因使用申请', on: false, hint: '未开放', form: '' },
     {
       key: 'dtest',

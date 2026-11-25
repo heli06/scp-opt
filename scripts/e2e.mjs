@@ -322,7 +322,7 @@ async function main() {
   await sleep(600)
 
   const arrived = await evaluate(
-    `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('有结果了没'))`,
+    `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('我看了你那份梳理'))`,
   )
   if (!arrived) {
     await shot('04-no-message')

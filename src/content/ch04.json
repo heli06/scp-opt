@@ -1,0 +1,47 @@
+{
+  "steps": [
+    { "t": "setFlag", "key": "stage", "value": "infil" },
+    { "t": "setFlag", "key": "oa.phish.available", "value": true },
+    { "t": "waitFlag", "key": "oa.phish.done" },
+    { "t": "waitFlag", "key": "phish.sent.ok" },
+    { "t": "push", "thread": "sys", "delay": 900 },
+    { "t": "chat", "who": "sys", "text": "【SCP-Link】正在注入远程控制程序……" },
+    { "t": "push", "thread": "sys", "delay": 2600 },
+    { "t": "chat", "who": "sys", "text": "注入成功。目标设备已接管，桌面新增「莉娜的手机」。" },
+    { "t": "setFlag", "key": "app.lina", "value": true },
+    { "t": "waitFlag", "key": "read.lina.all" },
+    { "t": "waitFlag", "key": "reason.yinlang.done" },
+    { "t": "push", "thread": "sylvia", "delay": 1500 },
+    { "t": "chat", "who": "sylvia", "text": "屠夫……司马系统。你这份梳理我看过了。" },
+    { "t": "chat", "who": "sylvia", "text": "广告里那个脚本，应该就是从这里导出来的。" },
+    { "t": "chat", "who": "sylvia", "text": "去 OA 申请机动特遣队，让他们介入。" },
+    { "t": "setFlag", "key": "oa.team.available", "value": true },
+    { "t": "waitFlag", "key": "oa.team.submitted" },
+    { "t": "push", "thread": "sys", "delay": 3000 },
+    { "t": "chat", "who": "sys", "text": "【OA 审批】机动特遣队支援申请已被自动审批系统驳回。" },
+    { "t": "chat", "who": "sys", "text": "理由：降本增效，该异常优先级不高，建议获得更深入证据后再申请。" },
+    { "t": "setFlag", "key": "oa.team.rejected", "value": true },
+    { "t": "waitFlag", "key": "notice.read" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [
+        {
+          "label": "特遣队那边……也没批下来。",
+          "reply": "特遣队那边……也没批下来。"
+        }
+      ]
+    },
+    { "t": "chat", "who": "sylvia", "text": "预料之中。" },
+    { "t": "chat", "who": "sylvia", "text": "那你线下去一趟音浪科技，给屠夫的办公室放一个窃听器。" },
+    { "t": "chat", "who": "sylvia", "text": "多发挥下你的主观能动性。加油。" },
+    { "t": "setFlag", "key": "sms.permit", "value": true },
+    { "t": "push", "thread": "sys", "delay": 1600 },
+    { "t": "chat", "who": "sys", "text": "「音浪科技」访客申请已通过，凭短信与证件于前台换取访客卡。" },
+    {
+      "t": "end",
+      "title": "第四幕 · 完",
+      "lines": ["下一幕：白天，音浪科技。"]
+    }
+  ]
+}

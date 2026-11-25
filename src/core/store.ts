@@ -255,6 +255,9 @@ interface GameStore extends View {
   uiOpenTask: boolean
   /** 玩家此刻正在看哪个会话（没有就是 null）；通知条靠它判断要不要弹 */
   viewThread: string | null
+  /** 剪贴板：OA 生成的钓鱼链接，微信里「粘贴」用它 */
+  clipboard: string | null
+  setClipboard(v: string | null): void
   /** 玩家是不是正看着「通知」页签（系统通知在那页也算看到了） */
   viewNotice: boolean
   /** 通知条被点开时，请求 SCP-Link 直接打开这个会话 */
@@ -540,6 +543,7 @@ export const useGame = create<GameStore>((set, get) => ({
   uiOpenTask: false,
   viewThread: null,
   viewNotice: false,
+  clipboard: null,
   openReq: null,
   reasonOpen: null,
   pushing: null,
@@ -771,6 +775,10 @@ export const useGame = create<GameStore>((set, get) => ({
 
   setUiOpenTask(v) {
     set({ uiOpenTask: v })
+  },
+
+  setClipboard(v) {
+    set({ clipboard: v })
   },
 
   setViewNotice(v) {

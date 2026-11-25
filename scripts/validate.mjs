@@ -40,6 +40,16 @@ const RUNTIME_FLAGS = [
   /^seen\..+$/,
   // 推理完成由面板写入
   /^reason\.[a-z]+\.done$/,
+  // 钓鱼工具与注入
+  /^oa\.phish\.(available|done)$/,
+  /^phish\.[a-z.]+$/,
+  // 莉娜手机：读完每一份、看完名片
+  /^read\.lina\.[a-z_]+$/,
+  // 特遣队
+  /^oa\.team\.(available|submitted|rejected)$/,
+  // 访客许可
+  /^sms\.permit$/,
+  /^sms\.expired$/,
 ]
 
 const THREADS = new Set(['sylvia', 'd8832', 'd9104', 'sys'])

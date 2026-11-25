@@ -13,6 +13,8 @@ export interface Mail {
   preview: string
   unread?: boolean
   body?: string[]
+  /** 需要加粗的段落下标 */
+  bold?: number[]
   attachments?: MailAttachment[]
 }
 
@@ -25,6 +27,7 @@ export const INBOX: Mail[] = [
     time: '今天 08:47',
     preview: '经评估委员会审议，你已被纳入SCP基金会人员编制。',
     unread: true,
+    bold: [4],
     body: [
       '李原 先生：',
       '经评估委员会审议，你已被纳入SCP基金会人员编制。',

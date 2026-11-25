@@ -192,7 +192,7 @@ async function main() {
     await sleep(500)
     arrived = await evaluate(`(() => {
       const g = window.__game.getState()
-      return (g.logs.sylvia ?? []).some((l) => l.text.includes('有结果了没'))
+      return (g.logs.sylvia ?? []).some((l) => l.text.includes('我看了你那份梳理'))
     })()`)
   }
   console.log('Sylvia 来消息：', arrived ? '是' : '否')

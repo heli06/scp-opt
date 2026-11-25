@@ -29,7 +29,7 @@ export function Assistant({ ball }: { ball: boolean }) {
   const [level, setLevel] = useState(0)
   const [bottom, setBottom] = useState(200)
   /** 主动提示：审讯做完、案件还没梳理时，冒一次 */
-  const [nudge, setNudge] = useState(false)
+  const [nudge, setNudge] = useState<{ text: string; go?: () => void } | null>(null)
   const drag = useRef<{ y: number; from: number; moved: boolean } | null>(null)
 
   // 换了大节点就把提示层数重置
@@ -43,14 +43,49 @@ export function Assistant({ ball }: { ball: boolean }) {
     setMode('menu')
   }, [sector])
 
-  // 审讯做完、案件还没梳理：主动提示一次，玩家看完就不再打扰
+  // 主动插话：条件满足时冒一次，玩家点掉就不再重复
+  const saidRef = useRef<Set<string>>(new Set())
   useEffect(() => {
-    if (flags['ch02.done'] !== true) return
-    if (flags['reason.pantry.done'] === true) return
-    if (flags['reason.pantry.prompted'] === true) return
-    setNudge(true)
+    const queue: { key: string; text: string; go?: () => void }[] = []
+    if (flags['ch02.done'] === true && flags['reason.pantry.done'] !== true) {
+      queue.push({
+        key: 'pet.said.pantry',
+        text: '主人，两份口供都到手了，要不要把案发经过理一遍？',
+        go: () => useGame.getState().setReasonOpen('pantry'),
+      })
+    }
+    if (flags['oa.phish.done'] === true && flags['phish.sent.ok'] !== true) {
+      queue.push({ key: 'pet.said.phish', text: '链接生成好了，主人。去微信里发给莉娜吧。' })
+    }
+    if (flags['app.lina'] === true && flags['read.lina.all'] !== true) {
+      queue.push({ key: 'pet.said.lina', text: '桌面上多了个东西——我能进去了。里面应该有不少能看的。' })
+    }
+    if (flags['read.lina.ding_main'] === true) {
+      queue.push({
+        key: 'pet.said.tufu',
+        text: '这个屠夫……看来是司马的推行者呢。要不要点一下他的头像，看看详细资料？',
+      })
+    }
+    if (flags['read.lina.wx_group'] === true) {
+      queue.push({ key: 'pet.said.group', text: '莉娜的同事们突然都变得好可怕……' })
+    }
+    if (flags['read.lina.diary'] === true) {
+      queue.push({ key: 'pet.said.diary', text: '莉娜好像状态不太好呢……她能支撑多久？' })
+    }
+    if (flags['read.lina.all'] === true) {
+      queue.push({
+        key: 'pet.said.reason2',
+        text: '主人可以去推理面板进行推理了。当然，想再看看也可以。',
+        go: () => useGame.getState().setReasonOpen('yinlang'),
+      })
+    }
+
+    const next = queue.find((q) => flags[q.key] !== true && !saidRef.current.has(q.key))
+    if (!next) return
+    saidRef.current.add(next.key)
+    setNudge({ text: next.text, go: next.go })
     setOpen(true)
-    useGame.getState().setFlag('reason.pantry.prompted', true)
+    useGame.getState().setFlag(next.key, true)
   }, [flags])
 
   const tips = hintsAt(cursor, flags)
@@ -127,35 +162,40 @@ export function Assistant({ ball }: { ball: boolean }) {
         </button>
       )}
 
+      {/* 气泡会盖住桌面图标：点屏幕任何地方先把它收起来 */}
+      {open ? <button className="pet-scrim" type="button" aria-label="收起" onClick={() => { setOpen(false); setNudge(null) }} /> : null}
+
       {open ? (
         <div className={ball ? 'pet-bubble is-ball' : 'pet-bubble'} style={ball ? { bottom: bottom + 96 } : undefined}>
           {nudge ? (
             <>
               <p className="pet-bubble__title">大肥鱼</p>
-              <p className="pet-bubble__text">主人，两份口供都到手了，要不要把案发经过理一遍？</p>
+              <p className="pet-bubble__text">{nudge.text}</p>
               <div className="pet-bubble__acts">
-                <button
-                  type="button"
-                  className="pet-act is-primary"
-                  onClick={() => {
-                    playSe('open')
-                    setNudge(false)
-                    setOpen(false)
-                    useGame.getState().setReasonOpen('pantry')
-                  }}
-                >
-                  带我去
-                </button>
+                {nudge.go ? (
+                  <button
+                    type="button"
+                    className="pet-act is-primary"
+                    onClick={() => {
+                      playSe('open')
+                      nudge.go?.()
+                      setNudge(null)
+                      setOpen(false)
+                    }}
+                  >
+                    带我去
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="pet-act"
                   onClick={() => {
                     playSe('click')
-                    setNudge(false)
+                    setNudge(null)
                     setOpen(false)
                   }}
                 >
-                  等一下
+                  {nudge.go ? '等一下' : '知道了'}
                 </button>
               </div>
             </>

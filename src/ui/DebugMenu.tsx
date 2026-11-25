@@ -69,7 +69,7 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
   },
   {
     label: '第三幕 · 收尾',
-    step: 87,
+    step: 86,
     flags: {
       ...WITH_TASK,
       stage: 'after',

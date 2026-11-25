@@ -128,11 +128,11 @@ function MailDetail({
         ) : null}
 
         {!gone ? (
-          <>
-            <div className="maildetail__body">
-              {(mail.body ?? []).map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
+        <>
+        <div className="maildetail__body">
+          {(mail.body ?? []).map((p, i) => (
+            <p key={i} className={mail.bold?.includes(i) ? 'is-bold' : undefined}>{p}</p>
+          ))}
             </div>
 
             {mail.attachments?.length ? (
