@@ -102,7 +102,7 @@ async function main() {
   await send('Page.enable')
   await send('Runtime.enable')
 
-  await send('Page.navigate', { url: 'http://localhost:5173/?cp=11' })
+  await send('Page.navigate', { url: 'http://localhost:5173/?cp=12' })
   await sleep(3000)
 
   console.log(
@@ -132,7 +132,8 @@ async function main() {
     await clickText('.link-thread', 'Sylvia')
     await sleep(700)
   }
-  if (!(await clickText('.link-choice__btn', '抽了'))) throw new Error('找不到收尾选项')
+  // 从「第四幕 · 钓鱼取证」检查点起跑时，这一步没有选项，直接往下
+
   await waitFor(() => ev(`window.__game.getState().waitingFlag === 'oa.phish.done'`), 9000, '进入第四幕')
   console.log('进入第四幕：', JSON.stringify(await ev(`({ cur: window.__game.getState().cursor })`)))
 
@@ -214,9 +215,11 @@ async function main() {
     await sleep(450)
     const opened = await ev(`(() => {
       const row = [...document.querySelectorAll('.link-thread')].find((a) => a.textContent.includes(${JSON.stringify(name)}));
-      if (!row) return false;
-      row.click();
-      return true;
+      if (row) { row.click(); return true }
+      // 日记是卡片列表
+      const card = document.querySelector('.diary__card');
+      if (card) { card.click(); return true }
+      return false
     })()`)
     if (!opened) {
       console.log(
