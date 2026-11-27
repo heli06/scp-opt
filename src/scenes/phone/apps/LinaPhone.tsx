@@ -13,18 +13,25 @@ export function LinaPhone({ onBack }: { onBack: () => void }) {
 
   const open = doc ? docOf(doc) : undefined
 
-  // 读完（滚到底）才算看过
-  useEffect(() => {
+  const markRead = () => {
     if (!open) return
-    const el = bodyRef.current
-    if (!el) return
-    if (flags['read.lina.all'] !== true) {
-      const done = DOCS.every((d) => useGame.getState().flags[d.flag] === true)
-      if (done && useGame.getState().flags['read.lina.tufu'] === true) {
+    const st = useGame.getState()
+    if (st.flags[open.flag] !== true) st.setFlag(open.flag, true)
+    const all = DOCS.every((d) => useGame.getState().flags[d.flag] === true)
+    if (all && useGame.getState().flags['read.lina.tufu'] === true) {
+      if (useGame.getState().flags['read.lina.all'] !== true) {
         useGame.getState().setFlag('read.lina.all', true)
       }
     }
-  }, [flags, open])
+  }
+
+  // 打开时先看一眼：内容不满一屏就永远不会有滚动事件，直接算读完
+  useEffect(() => {
+    const el = bodyRef.current
+    if (!open || !el) return
+    if (el.scrollHeight <= el.clientHeight + 8) markRead()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   if (profile) {
     return (
@@ -73,13 +80,29 @@ export function LinaPhone({ onBack }: { onBack: () => void }) {
             if (el.scrollTop + el.clientHeight < el.scrollHeight - 12) return
             if (useGame.getState().flags[open.flag] === true) return
             playSe('click')
-            useGame.getState().setFlag(open.flag, true)
-            const done = DOCS.every((d) => useGame.getState().flags[d.flag] === true)
-            if (done && useGame.getState().flags['read.lina.tufu'] === true) {
-              useGame.getState().setFlag('read.lina.all', true)
-            }
+            markRead()
           }}
         >
+          {open.key === 'ding_main' ? (
+            <button
+              className="lina__tufu"
+              type="button"
+              onClick={() => {
+                playSe('open')
+                useGame.getState().setFlag('read.lina.tufu', true)
+                setProfile(true)
+              }}
+            >
+              <span className="link-thread__avatar" style={{ background: '#3a4f66' }}>
+                屠
+              </span>
+              <span className="lina__tufu-main">
+                <span className="lina__tufu-name">屠夫 · 技术 VP</span>
+                <span className="lina__tufu-hint">司马系统项目主导人</span>
+              </span>
+              <span className="lina__tufu-go">看资料 ›</span>
+            </button>
+          ) : null}
           {open.lines.map((l, i) => {
             if (l.t === 'day') return <p key={i} className="lina__day">{l.text}</p>
             if (l.t === 'sys') return <p key={i} className="lina__sys">{l.text}</p>

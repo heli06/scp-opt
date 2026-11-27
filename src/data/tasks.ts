@@ -1,3 +1,5 @@
+import { caseOfTask } from './reasoning'
+
 export interface TaskItem {
   code: string
   title: string
@@ -48,7 +50,12 @@ export function visibleTasks(flags: Record<string, unknown>): TaskItem[] {
 
 /** 状态按进度算：定性提交之后，烫伤事故就结案了 */
 export function taskState(t: TaskItem, flags: Record<string, unknown>): string {
+  // 推理做完就算归档，不再看“阶段”这种间接信号
+  const rc = caseOfTask(t.code)
+  if (rc && flags[`reason.${rc.id}.done`] === true) return '已归档'
   if (!t.report) return t.state
   const stage = flags.stage
-  return stage === 'track' || stage === 'vax' || stage === 'after' ? '已结案' : t.state
+  return stage === 'track' || stage === 'vax' || stage === 'after' || stage === 'infil'
+    ? '已归档'
+    : t.state
 }

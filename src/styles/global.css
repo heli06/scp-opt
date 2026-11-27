@@ -4004,3 +4004,70 @@ button {
   font-size: 18px;
   color: #f2c8c8;
 }
+
+/* ===== 统一字号阶梯：所有应用只用这几档 ===== */
+:root {
+  --fs-title: 24px;
+  --fs-body: 22px;
+  --fs-sub: 18px;
+  --fs-note: 15px;
+  --fs-time: 14px;
+}
+
+/* 大肥鱼整体提到应用之上（进应用也能看到气泡） */
+.pet { z-index: 60; }
+.pet-bubble { z-index: 62; }
+.pet-scrim { z-index: 59; }
+
+/* 微信：按阶梯放大 */
+.wx__row-name { font-size: var(--fs-body); }
+.wx__row-last { font-size: var(--fs-sub); }
+.wx__msg { font-size: var(--fs-body); line-height: 1.6; }
+.wx__sys { font-size: var(--fs-note); }
+.wx__moment-name { font-size: var(--fs-sub); }
+.wx__moment-text { font-size: var(--fs-body); }
+.wx__moment-time { font-size: var(--fs-time); }
+.wx__clip { font-size: var(--fs-sub); }
+.wx__paste { font-size: var(--fs-sub); }
+
+/* 莉娜手机：同样放大 */
+.lina__msg-text { font-size: var(--fs-body); line-height: 1.7; }
+.lina__entry { font-size: var(--fs-body); }
+.lina__msg-who { font-size: var(--fs-sub); }
+.lina__msg-time { font-size: var(--fs-time); }
+.lina__day { font-size: var(--fs-note); }
+.lina__sub { font-size: var(--fs-note); }
+.lina__card-name { font-size: var(--fs-title); }
+.lina__card-meta { font-size: var(--fs-body); }
+
+/* 头像 */
+.wx__avatar, .link-thread__avatar {
+  display: flex; align-items: center; justify-content: center;
+  width: 54px; height: 54px; border-radius: 10px;
+  font-size: 22px; font-weight: 600; color: #e9f2f8;
+}
+
+/* 屠夫名片卡：放在记录顶部，不用再去点名字 */
+.lina__tufu {
+  display: flex; align-items: center; gap: 14px; margin: 14px 0 18px; padding: 16px;
+  border: 1px solid rgba(63, 169, 201, 0.35); border-radius: 14px;
+  background: rgba(63, 169, 201, 0.08); text-align: left; width: 100%;
+}
+.lina__tufu-main { display: flex; flex-direction: column; gap: 4px; }
+.lina__tufu-name { font-size: var(--fs-sub); color: #cfe8f4; }
+.lina__tufu-hint { font-size: var(--fs-note); color: rgba(200, 225, 240, 0.55); }
+.lina__tufu-go { margin-left: auto; font-size: var(--fs-note); color: #7fd0a8; }
+
+.oa__linkmain { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.oa__linktext { margin: 0; font-size: var(--fs-body); color: #cfe8f4; }
+.oa__linkcode { margin: 0; font-size: var(--fs-note); color: rgba(180, 215, 235, 0.55); }
+
+/* 微信里发出去的诱饵卡片：只是 div，没有 href */
+.wx__card {
+  align-self: flex-end; width: 78%; border-radius: 12px; overflow: hidden;
+  background: #1d2a35; border: 1px solid rgba(255,255,255,0.08);
+}
+.wx__card-thumb { height: 96px; background: linear-gradient(135deg, #2b3f52, #1a2733); }
+.wx__card-main { padding: 10px 12px 12px; }
+.wx__card-title { margin: 0 0 6px; font-size: var(--fs-sub); color: #dceaf3; }
+.wx__card-meta { margin: 0; font-size: var(--fs-time); color: rgba(190, 215, 230, 0.5); }

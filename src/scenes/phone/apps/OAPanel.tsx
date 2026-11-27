@@ -129,6 +129,7 @@ function PhishForm({ onClose }: { onClose: () => void }) {
   const [made, setMade] = useState(flags['phish.link'] !== undefined)
 
   const link = String(flags['phish.link'] ?? '')
+  const code = String(flags['phish.code'] ?? '')
   const tip = String(flags['phish.tip'] ?? '')
 
   const submit = () => {
@@ -145,6 +146,8 @@ function PhishForm({ onClose }: { onClose: () => void }) {
             : '【限时】新款降噪耳机首发，点开看看 →'
     st.setFlag('phish.type', type)
     st.setFlag('phish.link', bait)
+    // 给一个“看起来像链接”的短码，但不含协议、也不是 a 标签，避免被判外链
+    st.setFlag('phish.code', 'YL-' + Math.random().toString(36).slice(2, 8).toUpperCase())
     st.setFlag('phish.tip', `伪装说明：以「${type}」为诱饵，目标点开即注入远程控制程序。`)
     st.setFlag('oa.phish.done', true)
     st.setFlag('phish.sent', false)
@@ -159,7 +162,10 @@ function PhishForm({ onClose }: { onClose: () => void }) {
         <h3 className="oa__title">钓鱼攻击工具 · 已生成</h3>
         <p className="oa__hint">{tip}</p>
         <div className="oa__link">
-          <p className="oa__linktext">{link}</p>
+          <div className="oa__linkmain">
+            <p className="oa__linktext">{link}</p>
+            <p className="oa__linkcode">网页链接 · {code}</p>
+          </div>
           <button
             className="oa__copy"
             type="button"

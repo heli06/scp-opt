@@ -62,8 +62,14 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
         <div className="wx__body">
           <Chat lines={LINA_CHAT} />
           {sent ? (
-            <div className={ok ? 'wx__msg is-me' : 'wx__msg is-me'}>
-              {ok ? '【限时】原神新手办发售！点开看看 →' : '【限时】好物推荐，点开看看 →'}
+            <div className="wx__card">
+              <div className="wx__card-thumb" />
+              <div className="wx__card-main">
+                <p className="wx__card-title">
+                  {String(flags['phish.link'] ?? '好物推荐，点开看看')}
+                </p>
+                <p className="wx__card-meta">网页链接 · {String(flags['phish.code'] ?? 'YL-000000')}</p>
+              </div>
             </div>
           ) : null}
           {wrong ? <div className="wx__msg is-other">这是什么玩意儿？我没兴趣。</div> : null}
