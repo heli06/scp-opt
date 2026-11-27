@@ -125,7 +125,7 @@ export function ReasoningPanel({ caseId, onClose }: { caseId: string; onClose: (
           <>
             <div className="reason__bank">
               {c.bank.map((w, i) => (
-                <button key={`${w}-${i}`} type="button" className="reason__word" onClick={() => putWord(w)}>
+                <button key={`${w}-${i}`} type="button" data-test="reason-word" className="reason__word" onClick={() => putWord(w)}>
                   {w}
                 </button>
               ))}
@@ -141,7 +141,7 @@ export function ReasoningPanel({ caseId, onClose }: { caseId: string; onClose: (
               )}
               <button
                 type="button"
-                className={full ? 'reason__submit' : 'reason__submit is-off'}
+                data-test="reason-submit" className={full ? 'reason__submit' : 'reason__submit is-off'}
                 disabled={!full}
                 onClick={submit}
               >
@@ -166,7 +166,7 @@ export function ReasoningPanel({ caseId, onClose }: { caseId: string; onClose: (
           </>
         ) : (
           <div className="reason__foot">
-            <button type="button" className="reason__submit" onClick={onClose}>
+            <button type="button" data-test="reason-close" className="reason__submit" onClick={onClose}>
               收起卷宗
             </button>
           </div>

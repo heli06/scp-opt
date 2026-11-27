@@ -1,3 +1,5 @@
+import { TU_FU_OFFICE } from './site'
+
 /**
  * 莉娜的手机（只读）。文案照 raw/3，只调整了时间。
  *
@@ -233,6 +235,6 @@ export const TU_FU = {
   name: '屠夫',
   title: '技术 VP · 效能平台负责人',
   dept: '技术研发中心',
-  office: '9楼C区08号',
+  office: TU_FU_OFFICE,
   note: '把复杂留给系统，把简单留给用户。',
 }

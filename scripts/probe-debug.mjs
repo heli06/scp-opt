@@ -55,7 +55,7 @@ async function click(selector, label) {
 }
 
 const header = () => evaluate(`document.querySelector('.link-chat__who')?.textContent ?? ''`)
-const opts = () => evaluate(`document.querySelectorAll('.link-choice__btn').length`)
+const opts = () => evaluate(`document.querySelectorAll('[data-test="choice"]').length`)
 
 async function main() {
   let url
@@ -108,7 +108,7 @@ async function main() {
       if (done) break
       const h = await header()
       if (!h.includes(who)) break
-      if ((await opts()) > 0) await click('.link-choice__btn', `${who} 选项 ${i + 1}`)
+      if ((await opts()) > 0) await click('[data-test="choice"]', `${who} 选项 ${i + 1}`)
       await sleep(900)
     }
 

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
-import { useGame } from '../../../core/store'
-import { BOARD_GROUP, LINA_CHAT, LINA_MOMENTS, ZHOU_CHAT, type WxLine } from '../../../data/wechat'
+import { SCRIPT } from '../../../core/script'
+import { useGame, type ChatLine } from '../../../core/store'
+import { BOARD_GROUP, LINA_CHAT, LINA_MOMENTS, TEAM_SEED, TUTU_CHAT, WX_NAMES, ZHOU_CHAT, type WxLine } from '../../../data/wechat'
 
 type Tab = 'chat' | 'contacts' | 'find' | 'me'
 
@@ -24,6 +25,15 @@ function needDivider(prev: WxLine | undefined, cur: WxLine): boolean {
   return b.min - a.min >= 5 || b.min < a.min
 }
 
+/** 剧本里的会话记录转成微信气泡：自己说的话靠右，其余靠左 */
+function scriptLines(list: ChatLine[] | undefined): WxLine[] {
+  return (list ?? []).map((l) => ({
+    who: l.who === 'me' ? 'me' : 'other',
+    name: WX_NAMES[l.who] || l.who,
+    text: l.file ? `[文件] ${l.file.name}` : l.text,
+  }))
+}
+
 function avatarOf(name: string) {
   let h = 0
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360
@@ -34,12 +44,71 @@ function avatarOf(name: string) {
 export function WeChatApp({ onBack }: { onBack: () => void }) {
   const flags = useGame((s) => s.flags)
   const clipboard = useGame((s) => s.clipboard)
+  const logs = useGame((s) => s.logs)
+  const thread = useGame((s) => s.thread)
+  const cursor = useGame((s) => s.cursor)
+  const choice = useGame((s) => s.choice)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const wantChoice = SCRIPT[cursor]?.t === 'choice' ? choice : null
   const [tab, setTab] = useState<Tab>('chat')
-  const [view, setView] = useState<'list' | 'lina' | 'zhou' | 'group' | 'moments'>('list')
+  const [view, setView] = useState<'list' | 'lina' | 'zhou' | 'group' | 'team' | 'tutu' | 'moments'>('list')
+
+  const linaAll = [...LINA_CHAT, ...scriptLines(logs.lina)]
+  const teamAll = [...TEAM_SEED, ...scriptLines(logs.team)]
+  const tutuAll = [...TUTU_CHAT, ...scriptLines(logs.tutu)]
+  const hasTeam = flags['wx.team'] === true
+  const lastOf = (ls: WxLine[]) => ls[ls.length - 1]?.text ?? ''
+
+  // 剧本指到哪个会话，就打开哪个会话
+  const opened = useRef<string | null>(null)
+  useEffect(() => {
+    if (thread !== 'lina' && thread !== 'team' && thread !== 'tutu') return
+    if (opened.current === thread) return
+    opened.current = thread
+    setTab('chat')
+    setView(thread)
+  }, [thread])
+
+  const step = SCRIPT[cursor]
+  // 停在 phone 指令上：会话已打开就把流程放过去，后面的对话才开始投递
+  useEffect(() => {
+    if (!step || step.t !== 'phone' || !step.thread) return
+    if (step.thread !== thread || view !== thread) return
+    const t = window.setTimeout(() => useGame.getState().advance(), 140)
+    return () => window.clearTimeout(t)
+  }, [step, thread, view, cursor])
+
+  useEffect(() => {
+    const el = bodyRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [logs, view, choice])
 
   const sent = flags['phish.sent'] === true
   const wrong = flags['phish.wrong'] === true
   const ok = flags['phish.sent.ok'] === true
+
+  const opts = wantChoice && step?.t === 'choice' && step.thread === view ? wantChoice : null
+  const choiceBar = opts ? (
+    <div className="link-choice">
+      {opts.prompt ? <p className="link-choice__prompt">{opts.prompt}</p> : null}
+      <div className="link-choice__row">
+        {opts.options.map((o, i) => (
+          <button
+            key={o.label}
+            type="button"
+            data-test="choice"
+            className="link-choice__btn"
+            onClick={() => {
+              playSe('click')
+              useGame.getState().choose(i)
+            }}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  ) : null
 
   const paste = () => {
     playSe('click')
@@ -102,8 +171,8 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
     return (
       <div className="wx">
         {header('莉娜', () => setView('list'))}
-        <div className="wx__body">
-          <Chat lines={LINA_CHAT} self="me" />
+        <div className="wx__body" ref={bodyRef}>
+          <Chat lines={linaAll} self="me" />
           {sent ? (
             <div className="wx__card">
               <div className="wx__card-thumb" />
@@ -124,17 +193,22 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
             </button>
           </div>
         ) : null}
+        {choiceBar}
       </div>
     )
   }
 
-  if (view === 'zhou' || view === 'group') {
+  if (view === 'zhou' || view === 'group' || view === 'team' || view === 'tutu') {
+    const title = view === 'zhou' ? '老周' : view === 'team' ? '临时行动组' : view === 'tutu' ? '兔兔' : '我们桌游群'
+    const lines =
+      view === 'zhou' ? ZHOU_CHAT : view === 'team' ? teamAll : view === 'tutu' ? tutuAll : BOARD_GROUP
     return (
       <div className="wx">
-        {header(view === 'zhou' ? '老周' : '我们桌游群', () => setView('list'))}
-        <div className="wx__body">
-          <Chat lines={view === 'zhou' ? ZHOU_CHAT : BOARD_GROUP} self="me" />
+        {header(title, () => setView('list'))}
+        <div className="wx__body" ref={bodyRef}>
+          <Chat lines={lines} self="me" />
         </div>
+        {choiceBar}
       </div>
     )
   }
@@ -145,33 +219,31 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
 
       {tab === 'chat' ? (
         <div className="wx__body">
-          <button className="wx__row" type="button" onClick={() => { playSe('open'); setView('lina') }}>
-            <span className="link-thread__avatar" style={avatarOf('莉娜') as never}>
-              {avatarOf('莉娜').text}
-            </span>
-            <span className="wx__row-main">
-              <span className="wx__row-name">莉娜</span>
-              <span className="wx__row-last">周末那局还开吗？</span>
-            </span>
-          </button>
-          <button className="wx__row" type="button" onClick={() => { playSe('open'); setView('group') }}>
-            <span className="link-thread__avatar" style={{ background: '#3a3040' }}>
-              群
-            </span>
-            <span className="wx__row-main">
-              <span className="wx__row-name">我们桌游群</span>
-              <span className="wx__row-last">莉娜：又是你开局就疯</span>
-            </span>
-          </button>
-          <button className="wx__row" type="button" onClick={() => { playSe('open'); setView('zhou') }}>
-            <span className="link-thread__avatar" style={avatarOf('老周') as never}>
-              {avatarOf('老周').text}
-            </span>
-            <span className="wx__row-main">
-              <span className="wx__row-name">老周</span>
-              <span className="wx__row-last">你那边的活儿什么时候结？</span>
-            </span>
-          </button>
+          {[
+            { id: 'lina', name: '莉娜', last: lastOf(linaAll), group: false },
+            ...(flags['wx.tutu'] ? [{ id: 'tutu', name: '兔兔', last: lastOf(tutuAll), group: false }] : []),
+            ...(hasTeam ? [{ id: 'team', name: '临时行动组', last: lastOf(teamAll), group: true }] : []),
+            { id: 'group', name: '我们桌游群', last: '莉娜：又是你开局就疯', group: true },
+            { id: 'zhou', name: '老周', last: '你那边的活儿什么时候结？', group: false },
+          ].map((r) => (
+            <button
+              key={r.id}
+              className="wx__row"
+              type="button"
+              onClick={() => {
+                playSe('open')
+                setView(r.id as 'lina' | 'team' | 'group' | 'zhou' | 'tutu')
+              }}
+            >
+              <span className="link-thread__avatar" style={r.group ? { background: '#3a3040' } : (avatarOf(r.name) as never)}>
+                {r.group ? '群' : avatarOf(r.name).text}
+              </span>
+              <span className="wx__row-main">
+                <span className="wx__row-name">{r.name}</span>
+                <span className="wx__row-last">{r.last}</span>
+              </span>
+            </button>
+          ))}
         </div>
       ) : null}
 

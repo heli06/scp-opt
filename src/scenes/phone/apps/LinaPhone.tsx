@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { playSe } from '../../../core/audio'
+import { dayKeyOf, minuteOf } from '../../../core/chatTime'
 import { useGame } from '../../../core/store'
 import { DOCS, TU_FU, docOf, type RDoc } from '../../../data/lina'
 import { avatarOf } from './avatars'
@@ -28,12 +29,6 @@ const DECOR = [
   { id: 'settings', label: '设置', tint: 'linear-gradient(160deg,#6c7885,#1d2329)', Icon: SettingsIcon },
 ]
 
-/** 把 "15:20" 拆成分钟数，用来判断要不要插时间 */
-function minutesOf(t: string): number {
-  const m = t.match(/(\d{1,2}):(\d{2})/)
-  return m ? Number(m[1]) * 60 + Number(m[2]) : 0
-}
-
 /** 会话列表上的最后时间：11/20 10:31 */
 function lastStamp(d: RDoc): string {
   let day = ''
@@ -42,8 +37,8 @@ function lastStamp(d: RDoc): string {
     if (l.t === 'day') day = l.text
     if (l.t === 'msg') time = l.time
   }
-  const md = day.match(/(\d{1,2})月(\d{1,2})日/)
-  const date = md ? `${md[1]}/${md[2]}` : ''
+  const key = dayKeyOf(day)
+  const date = key === null ? '' : `${Math.floor(key / 100)}/${String(key % 100).padStart(2, '0')}`
   return [date, time].filter(Boolean).join(' ')
 }
 
@@ -81,6 +76,7 @@ function Ava({
       <button
         type="button"
         className={`${cls} is-link`}
+        data-test={`avatar-${a.text}`}
         style={{ background: a.bg, color: a.fg }}
         onClick={onClick}
         aria-label={`查看${name}的资料`}
@@ -124,7 +120,7 @@ function Chat({ doc, onProfile }: { doc: RDoc; onProfile: () => void }) {
     }
     if (l.t !== 'msg') return
 
-    const min = minutesOf(l.time)
+    const min = minuteOf(l.time)
     const gap = prevMin >= 0 && (min - prevMin >= 5 || min < prevMin)
     const same = prevWho === l.who && !gap
     const mine = l.who.endsWith('莉娜')
@@ -621,7 +617,7 @@ export function LinaPhone({ onBack }: { onBack: () => void }) {
         {list.map((d) => {
           const first = d.lines.find((l) => l.t === 'entry')
           return (
-            <button key={d.key} className="diary__card" type="button" onClick={() => openDoc(d.key)}>
+            <button key={d.key} className="diary__card" data-test="diary-card" type="button" onClick={() => openDoc(d.key)}>
               <span className="diary__date">{d.title}</span>
               <span className="diary__excerpt">{first && first.t === 'entry' ? first.text : ''}</span>
               <span className="diary__meta">{d.sub}</span>

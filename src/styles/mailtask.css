@@ -1,0 +1,107 @@
+/* 任务详情里的只读邮件区 */
+
+.mailcrawl__count {
+  margin-left: 12px;
+  font-size: var(--fs-time);
+  font-weight: 400;
+  color: rgba(190, 210, 225, 0.45);
+}
+.mailcrawl__list {
+  display: flex;
+  flex-direction: column;
+}
+.mailcrawl__row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 4px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: transparent;
+  text-align: left;
+}
+.mailcrawl__row-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.mailcrawl__from {
+  font-size: var(--fs-sub);
+  color: #cfe3f2;
+}
+.mailcrawl__time {
+  font-size: var(--fs-time);
+  color: rgba(190, 210, 225, 0.4);
+  white-space: nowrap;
+}
+.mailcrawl__row-subj {
+  font-size: var(--fs-note);
+  color: rgba(200, 220, 235, 0.65);
+}
+.mailcrawl__row.is-read .mailcrawl__row-subj {
+  color: rgba(200, 220, 235, 0.35);
+}
+
+.mailcrawl__detail {
+  padding: 6px 2px 10px;
+}
+.mailcrawl__back {
+  margin-bottom: 18px;
+  border: 0;
+  background: transparent;
+  color: #7fb3d5;
+  font-size: var(--fs-note);
+  padding: 6px 0;
+}
+.mailcrawl__subj {
+  margin: 0 0 12px;
+  font-size: var(--fs-sub);
+  color: #e6f1fb;
+}
+.mailcrawl__meta {
+  margin: 0 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: var(--fs-time);
+  color: rgba(190, 210, 225, 0.45);
+}
+.mailcrawl__body {
+  margin: 0 0 16px;
+  font-size: var(--fs-note);
+  line-height: 1.85;
+  color: rgba(219, 230, 239, 0.82);
+}
+.mailcrawl__mark {
+  background: rgba(201, 162, 39, 0.28);
+  color: #ffe9a8;
+  padding: 0 3px;
+}
+
+.mailcrawl__alarm {
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid rgba(201, 162, 39, 0.45);
+  border-radius: 12px;
+  background: rgba(201, 162, 39, 0.08);
+}
+.mailcrawl__alarm p {
+  margin: 0 0 12px;
+  font-size: var(--fs-note);
+  line-height: 1.7;
+  color: #f0dda6;
+}
+.mailcrawl__report {
+  width: 100%;
+  height: 76px;
+  border: 0;
+  border-radius: 10px;
+  background: #8f2f2a;
+  color: #ffe9e7;
+  font-size: var(--fs-sub);
+  letter-spacing: 0.08em;
+}
+.mailcrawl__report:disabled {
+  background: #2a323a;
+  color: rgba(220, 235, 245, 0.4);
+}

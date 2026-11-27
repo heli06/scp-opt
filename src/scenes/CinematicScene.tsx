@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGame } from '../core/store'
 import { playBgm, playSe } from '../core/audio'
+import { scale } from '../core/speed'
 
 /** 每行字幕之间的间隔 */
 const LINE_INTERVAL = 1500
@@ -15,6 +16,7 @@ export function CinematicScene() {
 
   if (!cinematic) return null
 
+  if (cinematic.style === 'mss19') return <Mss19 onNext={advance} />
   if ((cinematic.style ?? 'subtitle') === 'type') {
     return <TypeCinematic text={cinematic.lines.join('\n')} sub={cinematic.sub} onNext={advance} />
   }
@@ -114,6 +116,23 @@ function TypeCinematic({ text, sub, onNext }: { text: string; sub?: string; onNe
       <div className="cine__foot">
         <span className={done ? 'cine__hint is-on' : 'cine__hint'}>点击继续</span>
       </div>
+    </div>
+  )
+}
+
+/** MSS19 权限模块加载：只闪一下，自动继续 */
+function Mss19({ onNext }: { onNext: () => void }) {
+  useEffect(() => {
+    const t = window.setTimeout(onNext, scale(1700))
+    return () => window.clearTimeout(t)
+  }, [onNext])
+  return (
+    <div className="cine cine--mss" onClick={onNext}>
+      <div className="mss">
+        <span className="mss__badge">MSS19</span>
+        <p className="mss__text">权限模块 · 已加载</p>
+      </div>
+      <div className="mss__scan" />
     </div>
   )
 }

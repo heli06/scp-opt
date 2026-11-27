@@ -65,6 +65,7 @@ async function clickSel(sel, nth = 0) {
     const els = document.querySelectorAll(${JSON.stringify(sel)});
     const el = els[${nth}];
     if (!el) return null;
+    el.scrollIntoView({ block: 'center', inline: 'center' });
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return null;
     if (r.top < 0 || r.left < 0 || r.top > innerHeight || r.left > innerWidth) return null;
@@ -88,6 +89,7 @@ async function clickText(sel, text) {
   const box = await evaluate(`(() => {
     const el = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.textContent.includes(${JSON.stringify(text)}));
     if (!el) return null;
+    el.scrollIntoView({ block: 'center', inline: 'center' });
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return null;
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -154,7 +156,7 @@ const ui = () =>
       home: has('.home'),
       app: has('.appwin'),
       tabs: has('.link__tabs'),
-      choices: document.querySelectorAll('.link-choice__btn').length,
+      choices: document.querySelectorAll('[data-test="choice"]').length,
       subStart: has('.subcard__btn'),
       cont: has('.link-continue'),
       file: has('.filecard'),
@@ -177,20 +179,20 @@ const TABS = { chat: 0, task: 1, notice: 2, oa: 3, me: 4 }
 async function dismissPet() {
   if (!(await evaluate(`!!document.querySelector('.pet-bubble')`))) return
   // 主动提示：有跳转的是「等一下」，纯提示是「知道了」
-  if (await clickText('.pet-act', '等一下')) {
+  if (await clickText('[data-test="pet-dismiss"]', '等一下')) {
     await sleep(320)
     return
   }
-  if (await clickText('.pet-act', '知道了')) {
+  if (await clickText('[data-test="pet-dismiss"]', '知道了')) {
     await sleep(320)
     return
   }
   // 手动打开的气泡
-  if (await clickText('.pet-act', '没事了')) {
+  if (await clickText('[data-test="pet-dismiss"]', '没事了')) {
     await sleep(320)
     return
   }
-  if (!(await clickSel('.pball'))) await clickSel('.pet')
+  if (!(await clickSel('[data-test="pet-ball"]'))) await clickSel('[data-test="pet-ball"]')
   await sleep(320)
 }
 
@@ -220,6 +222,30 @@ async function openLinkApp() {
     await clickText('.app', 'SCP-Link')
     await sleep(700)
   }
+}
+
+/** 在小游戏画布里按 750x1150 的坐标点一下 */
+async function clickArena(x, y) {
+  const r = await evaluate(`(() => {
+    const el = document.querySelector('.mg__arena');
+    if (!el) return null;
+    const b = el.getBoundingClientRect();
+    return { x: b.left, y: b.top, w: b.width, h: b.height };
+  })()`)
+  if (!r) return false
+  const px = r.x + (x / 750) * r.w
+  const py = r.y + (y / 1150) * r.h
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await send('Input.dispatchMouseEvent', {
+      type,
+      x: Math.round(px),
+      y: Math.round(py),
+      button: 'left',
+      clickCount: 1,
+    })
+    await sleep(4)
+  }
+  return true
 }
 
 async function openThread(name) {
@@ -276,8 +302,8 @@ async function interrogate(who, key) {
     if (await evaluate(`window.__game.getState().flags['ch02.done.${key}'] === true`)) break
     const inThread = await evaluate(`!!document.querySelector('.link-chat__who')`)
     if (!inThread) break
-    if ((await evaluate(`document.querySelectorAll('.link-choice__btn').length`)) > 0) {
-      await clickSel('.link-choice__btn')
+    if ((await evaluate(`document.querySelectorAll('[data-test="choice"]').length`)) > 0) {
+      await clickSel('[data-test="choice"]')
       await sleep(900)
     } else {
       await sleep(700)
@@ -480,6 +506,58 @@ async function bumpWall() {
   return true
 }
 
+/* ---------- 第六幕：邮件、夺权、劝降、救援 ---------- */
+
+async function openMailTask() {
+  await openLinkApp()
+  await openTab('task')
+  await sleep(350)
+  if (await evaluate(`!!document.querySelector('.link-chat__back--top')`)) {
+    await clickSel('.link-chat__back--top')
+    await sleep(350)
+  }
+  const opened = await clickText('[data-test="task-card"]', '屠明远邮件分析')
+  await sleep(700)
+  return opened
+}
+
+async function readMails() {
+  if (await evaluate(`window.__game.getState().flags['read.mail.all'] === true`)) return true
+  const opened = await openMailTask()
+  if (!opened) return false
+  for (const id of ['zhou', 'margin', 'pitch', 'reply', 'better', 'accept']) {
+    const ok = await clickSel(`[data-test="mail-${id}"]`)
+    if (!ok) continue
+    await sleep(420)
+    await clickSel('.mailcrawl__back')
+    await sleep(240)
+  }
+  return evaluate(`window.__game.getState().flags['read.mail.all'] === true`)
+}
+
+async function readProAndReport() {
+  if (await evaluate(`window.__game.getState().flags['mail.report'] === true`)) return true
+  const opened = await openMailTask()
+  if (!opened) return false
+  await clickSel('[data-test="mail-pro"]')
+  await sleep(500)
+  await clickSel('.mailcrawl__back')
+  await sleep(240)
+  const ok = await clickSel('[data-test="mail-report"]')
+  await sleep(600)
+  return ok
+}
+
+async function openMcdMail() {
+  if (!(await evaluate(`!!document.querySelector('.mailapp')`))) {
+    await clickText('.app', '邮件')
+    await sleep(700)
+  }
+  const ok = await clickText('.mailitem', '关于您人生的下一步选择')
+  await sleep(700)
+  return ok
+}
+
 /* ---------- 里程碑 ---------- */
 
 /** 推理：从任务列表那一行的「推理」进去，按答案点词，再提交 */
@@ -488,7 +566,11 @@ async function solveReason(id) {
   await openLinkApp()
   await openTab('task')
   await sleep(300)
-  const opened = await clickText('.task-card__go', '推理')
+  if (await evaluate(`!!document.querySelector('.link-chat__back--top')`)) {
+    await clickSel('.link-chat__back--top')
+    await sleep(300)
+  }
+  const opened = await clickText('[data-test="task-reason"]', '推理')
   if (!opened) return false
   await sleep(700)
   const answers = await evaluate(
@@ -498,14 +580,14 @@ async function solveReason(id) {
     // 按空位编号点，不能按 DOM 顺序（模板里编号可以不连续）
     await evaluate(`document.querySelector('.reason__blank[data-slot="${i}"]')?.click()`)
     await sleep(110)
-    await clickText('.reason__word', answers[i])
+    await clickText('[data-test="reason-word"]', answers[i])
     await sleep(110)
   }
-  await clickSel('.reason__submit')
+  await clickSel('[data-test="reason-submit"]')
   await sleep(900)
   const done = await evaluate(`window.__game.getState().flags['reason.${id}.done'] === true`)
   // 收起卷宗，否则面板一直盖着页签
-  if (done) await clickText('.reason__submit', '收起卷宗')
+  if (done) await clickText('[data-test="reason-close"]', '收起卷宗')
   await sleep(500)
   return done
 }
@@ -587,7 +669,7 @@ async function readAllRecords() {
       const row = [...document.querySelectorAll('.link-thread')].find((a) => a.textContent.includes(${JSON.stringify(name)}));
       if (row) { row.click(); return true }
       // 日记是卡片列表，点第一张就进正文
-      const card = document.querySelector('.diary__card');
+      const card = document.querySelector('[data-test="diary-card"]');
       if (card) { card.click(); return true }
       return false
     })()`)
@@ -603,7 +685,7 @@ async function readAllRecords() {
 
   await readDoc('钉钉', '技术研发大群')
   // 屠夫的名片：点消息里的头像进资料页
-  await evaluate(`document.querySelector('.ava--btn')?.click()`)
+  await evaluate(`document.querySelector('[data-test="avatar-屠"]')?.click()`)
   await sleep(500)
   await evaluate(`document.querySelector('.lina .appwin__back')?.click()`)
   await sleep(350)
@@ -660,6 +742,18 @@ const MILESTONES = [
   ['读完五份记录', (s) => s.flags['read.lina.all'] === true],
   ['第二份推理', (s) => s.flags['reason.yinlang.done'] === true],
   ['拿到访客许可', (s) => s.flags['sms.permit'] === true],
+  ['莉娜来质问', (s) => (s.texts.lina ?? '').includes('王八蛋')],
+  ['三人小组成立', (s) => s.flags['wx.team'] === true],
+  ['莉娜报名加班', (s) => (s.texts.team ?? '').includes('报上名了')],
+  ['数据中心潜入', (s) => s.scene === 'minigame'],
+  ['邮件任务下发', (s) => s.flags['task.mail'] === true],
+  ['读完屠夫邮件', (s) => s.flags['read.mail.all'] === true],
+  ['第三份推理', (s) => s.flags['reason.mail.done'] === true],
+  ['汇报触发夺权', (s) => s.scene === 'takeover'],
+  ['权限被冻结', (s) => s.flags['link.locked'] === true],
+  ['拒绝 MCD', (s) => s.flags['mail.refuse'] === true],
+  ['装上 skill', (s) => s.flags['skill.installed'] === true],
+  ['拿到稳定锚卡', (s) => s.flags['key.got'] === true],
   ['走到结局', (s) => s.scene === 'end'],
 ]
 
@@ -822,6 +916,52 @@ async function main() {
       if (VERBOSE) console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] 进度 ${s.cursor} ${s.step ?? ''}`)
     }
 
+    // 0.2) 小游戏：无人机按探针指引飞，防守点最近的员工
+    if (s.scene === 'minigame') {
+      still = 0
+      const mg = await evaluate(`window.__mg ? window.__mg.state() : null`)
+      if (mg) {
+        if (mg.phase === 'brief') {
+          await clickSel('[data-test="drone-start"]')
+          await sleep(500)
+          continue
+        }
+        if (mg.phase === 'lure') {
+          const p = await evaluate(`window.__mg.guide()`)
+          if (p) await clickArena(p.x, p.y)
+          await sleep(420)
+          continue
+        }
+        if (mg.phase === 'flash') {
+          await clickSel('[data-test="drone-flash"]')
+          await sleep(500)
+          continue
+        }
+        if (mg.phase === 'fight') {
+          if (mg.ready) {
+            const p = await evaluate(`window.__mg.guide()`)
+            if (p) await clickArena(p.x, p.y)
+          }
+          await sleep(240)
+          continue
+        }
+      }
+      await sleep(400)
+      continue
+    }
+
+    // 0.1) 夺权演出：等最后的「确定」
+    if (s.scene === 'takeover') {
+      still = 0
+      if (await evaluate(`!!document.querySelector('[data-test="takeover-ok"]')`)) {
+        await clickSel('[data-test="takeover-ok"]')
+        await sleep(500)
+      } else {
+        await sleep(600)
+      }
+      continue
+    }
+
     // 0) 安装动画挡着屏幕：等它演完，别在底下乱点
     if (await evaluate(`!!document.querySelector('.term') || !!document.querySelector('.pet-install')`)) {
       await sleep(700)
@@ -855,7 +995,7 @@ async function main() {
       let pick = opts.findIndex((o) => !o.bad && !o.goto)
       if (pick < 0) pick = opts.findIndex((o) => !o.bad)
       if (pick < 0) pick = 0
-      await clickSel('.link-choice__btn', pick)
+      await clickSel('[data-test="choice"]', pick)
       await sleep(500)
       continue
     }
@@ -948,7 +1088,7 @@ async function main() {
         // 页签和会话一起处理，不能只切页签就进入下一轮（会一直停在页签上）
         let acted = false
         if (s.tab) acted = (await openTab(s.tab)) || acted
-        if (s.thread) acted = (await openThread(s.thread === 'sylvia' ? 'Sylvia' : s.thread)) || acted
+        if (s.thread && s.app !== 'wechat') acted = (await openThread(s.thread === 'sylvia' ? 'Sylvia' : s.thread)) || acted
         if (acted) {
           await sleep(600)
           continue
@@ -958,7 +1098,23 @@ async function main() {
       }
 
       if (s.step === 'waitFlag') {
-        if (s.key === 'reason.pantry.done') {
+        if (s.key === 'read.mail.all') {
+        await readMails()
+        continue
+      }
+      if (s.key === 'reason.mail.done') {
+        await solveReason('mail')
+        continue
+      }
+      if (s.key === 'mail.report') {
+        await readProAndReport()
+        continue
+      }
+      if (s.key === 'mail.read.mcd') {
+        await openMcdMail()
+        continue
+      }
+      if (s.key === 'reason.pantry.done') {
           await solveReason('pantry')
           continue
         }

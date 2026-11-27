@@ -107,8 +107,8 @@ async function main() {
       const done = await evaluate(`!!window.__game.getState().flags['ch02.done.${key}']`)
       if (done) break
       if (!(await header()).includes(who)) break
-      if ((await evaluate(`document.querySelectorAll('.link-choice__btn').length`)) > 0) {
-        await click('.link-choice__btn', `${who} 选项 ${i + 1}`)
+      if ((await evaluate(`document.querySelectorAll('[data-test="choice"]').length`)) > 0) {
+        await click('[data-test="choice"]', `${who} 选项 ${i + 1}`)
       }
       await sleep(700)
     }
@@ -124,14 +124,14 @@ async function main() {
     await sleep(80)
     await evaluate(`(() => {
       const want = ${JSON.stringify(answers[i])};
-      const el = [...document.querySelectorAll('.reason__word')].find((w) => w.textContent.trim() === want);
+      const el = [...document.querySelectorAll('[data-test="reason-word"]')].find((w) => w.textContent.trim() === want);
       el?.click();
     })()`)
     await sleep(110)
   }
-  await evaluate(`document.querySelector('.reason__submit')?.click()`)
+  await evaluate(`document.querySelector('[data-test="reason-submit"]')?.click()`)
   await sleep(800)
-  await evaluate(`document.querySelector('.reason__submit')?.click()`)
+  await evaluate(`document.querySelector('[data-test="reason-submit"]')?.click()`)
   await sleep(500)
 
   // 关键一步：退到桌面，让应用关掉

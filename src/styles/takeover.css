@@ -1,0 +1,311 @@
+/* 夺权演出：SCP-Link 内部被改写 */
+
+.tk {
+  position: absolute;
+  inset: 0;
+  background: #05080b;
+  color: #dbe6ef;
+  overflow: hidden;
+}
+
+.tk__phone {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0c1116;
+}
+
+.tk__bar {
+  height: 92px;
+  display: flex;
+  align-items: center;
+  padding: 0 26px;
+  gap: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.tk__back {
+  font-size: 40px;
+  line-height: 1;
+  color: #9fc4dd;
+}
+.tk__barname {
+  font-size: var(--fs-body);
+}
+.tk__close {
+  margin-left: auto;
+  font-size: var(--fs-sub);
+  color: rgba(200, 220, 235, 0.5);
+}
+
+.tk__banner {
+  margin: 14px 20px 0;
+  padding: 16px 20px;
+  border-radius: 10px;
+  background: rgba(201, 162, 39, 0.14);
+  border: 1px solid rgba(201, 162, 39, 0.35);
+  color: #e6cf8a;
+  font-size: var(--fs-note);
+  animation: tkDrop 0.35s ease-out;
+}
+@keyframes tkDrop {
+  from {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+}
+
+.tk__body {
+  flex: 1;
+  padding: 22px 22px 120px;
+  overflow: hidden;
+}
+
+.tk__card {
+  transition: opacity 0.5s;
+}
+.tk__card.is-gone {
+  opacity: 0;
+}
+.tk__row {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-note);
+  color: rgba(190, 210, 225, 0.55);
+  letter-spacing: 0.06em;
+}
+.tk__title {
+  margin: 14px 0 18px;
+  font-size: var(--fs-title);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.tk__meta {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 10px 12px;
+  margin: 0 0 20px;
+  font-size: var(--fs-sub);
+}
+.tk__meta dt {
+  color: rgba(190, 210, 225, 0.45);
+}
+.tk__meta dd {
+  margin: 0;
+}
+.tk__summary {
+  font-size: var(--fs-body);
+  line-height: 1.8;
+  color: rgba(219, 230, 239, 0.82);
+}
+.tk__lines {
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tk__line {
+  height: 14px;
+  width: 100%;
+  border-radius: 4px;
+  background: rgba(140, 170, 195, 0.14);
+  transition: opacity 0.4s;
+}
+.tk__line.is-off {
+  opacity: 0;
+}
+
+.tk__notices {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 108px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 6;
+}
+.tk__notices p {
+  margin: 0;
+  padding: 16px 20px;
+  border-radius: 10px;
+  background: rgba(20, 28, 36, 0.96);
+  border: 1px solid rgba(140, 170, 195, 0.2);
+  font-size: var(--fs-sub);
+  animation: tkDrop 0.3s ease-out;
+}
+
+.tk__alarm {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 42%;
+  transform: translateY(-50%);
+  padding: 44px 34px;
+  border: 2px solid #b33a32;
+  background: rgba(30, 8, 8, 0.94);
+  text-align: center;
+  animation: tkShake 0.12s infinite;
+  z-index: 8;
+}
+.tk__alarm-title {
+  margin: 0 0 14px;
+  font-size: var(--fs-title);
+  color: #f0b3ad;
+  letter-spacing: 0.06em;
+  text-shadow: 2px 0 rgba(255, 0, 0, 0.5), -2px 0 rgba(0, 255, 255, 0.35);
+}
+.tk__alarm-sub {
+  margin: 0;
+  font-size: var(--fs-note);
+  color: rgba(240, 179, 173, 0.55);
+  letter-spacing: 0.16em;
+}
+@keyframes tkShake {
+  0% {
+    transform: translate(0, -50%);
+  }
+  50% {
+    transform: translate(2px, calc(-50% + 1px));
+  }
+  100% {
+    transform: translate(-1px, -50%);
+  }
+}
+
+.tk__tabs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 104px;
+  display: flex;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: #090d11;
+  z-index: 9;
+}
+.tk__tab {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-sub);
+  color: #7fa3bd;
+  transition: color 0.3s;
+}
+.tk__tab.is-dead {
+  color: rgba(120, 140, 155, 0.28);
+}
+.tk__badge {
+  position: absolute;
+  top: 20px;
+  right: 18px;
+  min-width: 34px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 13px;
+  background: #c33b32;
+  color: #fff;
+  font-size: 16px;
+  font-style: normal;
+  line-height: 26px;
+  text-align: center;
+}
+
+.tk__me {
+  padding-top: 40px;
+  text-align: center;
+}
+.tk__avatar {
+  width: 150px;
+  height: 150px;
+  margin: 0 auto 26px;
+  border-radius: 50%;
+  background: repeating-linear-gradient(45deg, #2a333c 0 10px, #1b2229 10px 20px);
+  color: rgba(220, 235, 245, 0.4);
+  font-size: 54px;
+  line-height: 150px;
+}
+.tk__name {
+  margin: 0 0 8px;
+  font-size: var(--fs-title);
+  letter-spacing: 0.06em;
+}
+.tk__id {
+  margin: 0 0 30px;
+  font-size: var(--fs-note);
+  color: rgba(190, 210, 225, 0.45);
+}
+.tk__perm {
+  font-size: var(--fs-body);
+  color: #7fd0a8;
+}
+.tk__perm.is-dead {
+  color: #e0716a;
+}
+
+.tk__modal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  background: rgba(0, 0, 0, 0.72);
+  z-index: 20;
+}
+.tk__modal p {
+  margin: 0;
+  font-size: var(--fs-title);
+  letter-spacing: 0.08em;
+}
+.tk__modal button {
+  width: 420px;
+  height: 88px;
+  border: 0;
+  border-radius: 12px;
+  background: #1f5f8f;
+  color: #eaf4ff;
+  font-size: var(--fs-body);
+}
+
+.cine--mss {
+  background: #04070a;
+}
+.mss {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  animation: mssIn 0.35s ease-out;
+}
+.mss__badge {
+  display: block;
+  padding: 18px 42px;
+  border: 2px solid #d8e6f2;
+  color: #eaf4ff;
+  font-size: 64px;
+  letter-spacing: 0.22em;
+  font-weight: 600;
+}
+.mss__text {
+  margin: 22px 0 0;
+  font-size: var(--fs-note);
+  letter-spacing: 0.3em;
+  color: rgba(200, 225, 240, 0.6);
+}
+.mss__scan {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(160, 220, 255, 0.05) 0 2px, transparent 2px 5px);
+  pointer-events: none;
+}
+@keyframes mssIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}

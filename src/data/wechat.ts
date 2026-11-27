@@ -13,6 +13,8 @@ export const LINA_CHAT: WxLine[] = [
   { who: 'other', name: '莉娜', text: '好，我把新买的卡牌带上。', time: '昨天 21:08' },
 ]
 
+export const TUTU_CHAT: WxLine[] = []
+
 export const ZHOU_CHAT: WxLine[] = [
   { who: 'other', name: '老周', text: '李原，你那边的活儿什么时候结？', time: '前天 18:20' },
   { who: 'me', text: '快了，先扛着。', time: '前天 18:44' },
@@ -25,6 +27,16 @@ export const BOARD_GROUP: WxLine[] = [
   { who: 'me', text: '行，我带调查员。', time: '10-02 20:13' },
   { who: 'other', name: '莉娜', text: '又是你开局就疯，这次换我当 keeper', time: '10-02 20:15' },
 ]
+
+/** 兔兔临时拉的三人小组 */
+export const TEAM_SEED: WxLine[] = [{ who: 'sys', text: '兔兔邀请 莉娜 加入群聊' }]
+
+export const WX_NAMES: Record<string, string> = {
+  me: '李原',
+  lina: '莉娜',
+  sylvia: '兔兔',
+  sys: '',
+}
 
 /** 莉娜的朋友圈：判断她喜好的地方 */
 export interface Moment {

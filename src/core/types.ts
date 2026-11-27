@@ -1,9 +1,9 @@
-export type SceneId = 'boot' | 'cinematic' | 'phone' | 'map' | 'end'
+export type SceneId = 'boot' | 'cinematic' | 'phone' | 'map' | 'minigame' | 'takeover' | 'end'
 
 export type FlagValue = string | number | boolean
 export type Flags = Record<string, FlagValue>
 
-export type CinematicStyle = 'subtitle' | 'type'
+export type CinematicStyle = 'subtitle' | 'type' | 'mss19'
 export type MapEvent = 'arrive' | 'bump'
 export type LinkTab = 'chat' | 'task' | 'notice' | 'oa' | 'me'
 
@@ -11,7 +11,7 @@ export interface ChoiceOption {
   label: string
   reply?: string
   /** 选到它就进坏结局 */
-  badEnd?: boolean
+  badEnd?: true | string
   /** 选完之后跳到这个标签 */
   goto?: string
 }
@@ -29,6 +29,10 @@ export type Step =
       auto?: boolean
     }
   | { t: 'map'; scene: string; spawn: string }
+  /** 实时小游戏：无人机引诱、电击枪防守 */
+  | { t: 'minigame'; kind: 'drone' | 'defense' | 'taser'; hint?: string }
+  /** 夺权演出：SCP-Link 内部被逐层改写，播完自动继续 */
+  | { t: 'takeover' }
   | { t: 'bubble'; text: string; comm?: boolean; narr?: boolean; who?: string }
   | { t: 'wait'; event: MapEvent; zone?: string }
   | { t: 'openWall'; wall: string }
@@ -50,9 +54,9 @@ export type Step =
     }
   /** thread：这个选项属于谁的会话。玩家在那个会话里才会看到它 */
   | { t: 'choice'; prompt?: string; thread?: string; options: ChoiceOption[] }
-  | { t: 'install' }
+  | { t: 'install'; kind?: 'pet' | 'skill' }
   | { t: 'waitFlag'; key: string }
-  | { t: 'badend'; title?: string; lines?: string[] }
+  | { t: 'badend'; id?: string; title?: string; lines?: string[] }
   | { t: 'end'; title: string; lines?: string[] }
 
 export interface SaveData {

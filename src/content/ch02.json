@@ -2,6 +2,10 @@
   "id": "ch02",
   "steps": [
     {
+      "t": "mark",
+      "key": "cp.ch02"
+    },
+    {
       "t": "cinematic",
       "style": "subtitle",
       "lines": [
@@ -14,6 +18,10 @@
     {
       "t": "phone",
       "hint": "点开 SCP-Link 看新消息"
+    },
+    {
+      "t": "mark",
+      "key": "cp.ch02.talk"
     },
     {
       "t": "phone",
@@ -101,6 +109,10 @@
       "tag": "SCP 内部分发 · 已通过签名校验"
     },
     {
+      "t": "mark",
+      "key": "cp.ch02.install"
+    },
+    {
       "t": "install"
     },
     {
@@ -137,9 +149,17 @@
       "value": "add"
     },
     {
+      "t": "mark",
+      "key": "cp.ch02.brief"
+    },
+    {
       "t": "phone",
       "app": "link",
       "tab": "task"
+    },
+    {
+      "t": "mark",
+      "key": "cp.ch02.call"
     },
     {
       "t": "waitFlag",

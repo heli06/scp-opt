@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { scale } from '../../../core/speed'
 import { INBOX, type Mail } from '../../../data/mails'
+import { MCD_MAIL } from '../../../data/mails-mcd'
+import { useGame } from '../../../core/store'
+import { SCRIPT } from '../../../core/script'
 
 interface MailAppProps {
   onBack: () => void
@@ -14,13 +17,19 @@ interface MailAppProps {
 }
 
 export function MailApp({ onBack, onDownload, wiping, destroyed }: MailAppProps) {
+  const flags = useGame((s) => s.flags)
+  const choice = useGame((s) => s.choice)
+  const cursor = useGame((s) => s.cursor)
+  const inbox = flags['mail.mcd'] === true ? [MCD_MAIL, ...INBOX] : INBOX
+  const step = SCRIPT[cursor]
+  const opts = step?.t === 'choice' ? choice : null
   const [openId, setOpenId] = useState<string | null>(() => {
     if (!import.meta.env.DEV) return null
     const id = new URLSearchParams(window.location.search).get('mail')
-    return id && INBOX.some((m) => m.id === id) ? id : null
+    return id && inbox.some((m) => m.id === id) ? id : null
   })
-  const open = openId ? INBOX.find((m) => m.id === openId) : undefined
-  const unread = INBOX.filter((m) => m.unread).length
+  const open = openId ? inbox.find((m) => m.id === openId) : undefined
+  const unread = inbox.filter((m) => m.unread).length
 
   return (
     <div className="mailapp">
@@ -36,10 +45,32 @@ export function MailApp({ onBack, onDownload, wiping, destroyed }: MailAppProps)
       </div>
 
       {open ? (
-        <MailDetail mail={open} wiping={wiping} destroyed={destroyed} onDownload={onDownload} />
+        <>
+          <MailDetail mail={open} wiping={wiping} destroyed={destroyed} onDownload={onDownload} />
+          {open.id === 'mcd' && opts ? (
+            <div className="link-choice">
+              <div className="link-choice__row">
+                {opts.options.map((o, i) => (
+                  <button
+                    key={o.label}
+                    type="button"
+                    data-test="choice"
+                    className="link-choice__btn"
+                    onClick={() => {
+                      playSe('click')
+                      useGame.getState().choose(i)
+                    }}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </>
       ) : (
         <div className="mailapp__list">
-          {INBOX.map((mail) => (
+          {inbox.map((mail) => (
             <button
               key={mail.id}
               className="mailitem"
@@ -47,6 +78,7 @@ export function MailApp({ onBack, onDownload, wiping, destroyed }: MailAppProps)
               onClick={() => {
                 playSe('click')
                 setOpenId(mail.id)
+                if (mail.id === 'mcd') useGame.getState().setFlag('mail.read.mcd', true)
               }}
             >
               <span className={mail.unread ? 'mailitem__dot is-on' : 'mailitem__dot'} />

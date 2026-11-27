@@ -230,18 +230,18 @@ async function main() {
         step: (window.__script ?? [])[g.cursor]?.t ?? '?',
         thread: g.thread,
         options: (g.choice?.options ?? []).map((o) => o.label),
-        btns: [...document.querySelectorAll('.link-choice__btn')].map((b) => b.textContent),
+        btns: [...document.querySelectorAll('[data-test="choice"]')].map((b) => b.textContent),
       }
     })()`)),
   )
   const hasSay = await evaluate(
-    `[...document.querySelectorAll('.link-choice__btn')].some((b) => b.textContent.includes('站点不给批'))`,
+    `[...document.querySelectorAll('[data-test="choice"]')].some((b) => b.textContent.includes('站点不给批'))`,
   )
   console.log('打开她的会话，选项出现了：', hasSay ? '是' : '否')
   if (!hasSay) throw new Error('进了 Sylvia 的会话，却没有该出现的选项')
 
   await evaluate(`(() => {
-    const b = [...document.querySelectorAll('.link-choice__btn')].find((x) => x.textContent.includes('站点不给批'));
+    const b = [...document.querySelectorAll('[data-test="choice"]')].find((x) => x.textContent.includes('站点不给批'));
     b?.setAttribute('data-e2e', 'say');
   })()`)
   await click('[data-e2e="say"]', '站点不给批……')
@@ -260,7 +260,7 @@ async function main() {
   let nextOpts = 0
   for (let i = 0; i < 10 && nextOpts === 0; i++) {
     await sleep(500)
-    nextOpts = await evaluate(`document.querySelectorAll('.link-choice__btn').length`)
+    nextOpts = await evaluate(`document.querySelectorAll('[data-test="choice"]').length`)
   }
   console.log('下一组选项：', nextOpts, '｜进度', await evaluate(`window.__game.getState().cursor`))
   if (nextOpts === 0) throw new Error('她回复之后没有后续选项，流程卡住了')

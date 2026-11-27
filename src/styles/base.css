@@ -1,0 +1,207 @@
+/* base */
+:root {
+  --ink: #e9eff6;
+  --dim: rgba(233, 239, 246, 0.42);
+  --cyan: #3fa9c9;
+  --green: #6ee7a8;
+  --bg: #05070a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #000;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.stage-viewport {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #000;
+}
+
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin-left: -375px;
+  margin-top: -667px;
+  transform-origin: 50% 50%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* ---------- 启动 ---------- */
+.boot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 38px;
+}
+
+.boot__mark {
+  width: 108px;
+  height: 108px;
+  color: rgba(233, 239, 246, 0.7);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+.boot__text {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+
+.boot__dots {
+  display: flex;
+  gap: 9px;
+}
+
+.boot__dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(63, 169, 201, 0.85);
+  animation: dot 1.2s ease-in-out infinite;
+}
+
+.boot__dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.boot__dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* ---------- 字幕转场 ---------- */
+.cine {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 84px 64px 110px;
+  cursor: pointer;
+}
+
+.cine__tag {
+  display: inline-block;
+  padding: 7px 14px;
+  border: 1px solid rgba(233, 239, 246, 0.14);
+  border-radius: 6px;
+  font-size: 18px;
+  letter-spacing: 0.18em;
+  color: rgba(233, 239, 246, 0.32);
+}
+
+.cine__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 30px;
+}
+
+.cine__text {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+}
+
+.cine__caret {
+  display: inline-block;
+  width: 3px;
+  height: 32px;
+  margin-left: 5px;
+  vertical-align: -4px;
+  background: rgba(233, 239, 246, 0.7);
+  animation: blink 1s steps(1) infinite;
+}
+
+.cine__sub {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+
+.cine__foot {
+  text-align: right;
+}
+
+.cine__hint {
+  font-size: 18px;
+  color: rgba(233, 239, 246, 0.22);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.cine__hint.is-on {
+  opacity: 1;
+}
+
+/* 片头字幕：从画面上方起逐行往下累积 */
+.cine--sub {
+  justify-content: flex-start;
+  padding: 176px 60px 118px;
+}
+
+.cine__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.cine__subline {
+  margin: 0;
+  max-width: 642px;
+  font-size: 30px;
+  line-height: 1.72;
+  letter-spacing: 0.02em;
+  color: rgba(236, 242, 248, 0.94);
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.9);
+  animation: subIn 0.7s ease both;
+}
+
+.cine--sub .cine__foot {
+  margin-top: auto;
+}
+
+@keyframes subIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+

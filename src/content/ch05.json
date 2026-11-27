@@ -1,0 +1,123 @@
+{
+  "id": "ch05",
+  "steps": [
+    { "t": "cinematic", "style": "subtitle", "lines": ["11月26日 周四 上午", "手机在枕头边震个不停。"] },
+
+    { "t": "phone", "app": "wechat", "thread": "lina" },
+    { "t": "chat", "who": "lina", "text": "原你个王八蛋！" },
+    {
+      "t": "choice",
+      "thread": "lina",
+      "options": [{ "label": "突然骂人干什么？", "reply": "突然骂人干什么？" }]
+    },
+    { "t": "chat", "who": "lina", "text": "我早上醒来累得不行，一看手环走了一万步！" },
+    {
+      "t": "choice",
+      "thread": "lina",
+      "options": [{ "label": "你梦游关我什么事啊？", "reply": "你梦游关我什么事啊？" }]
+    },
+    { "t": "chat", "who": "lina", "text": "然后我把能查的记录都查了一遍" },
+    { "t": "chat", "who": "lina", "text": "发现昨天莫名其妙给你发了访客申请！" },
+    {
+      "t": "choice",
+      "thread": "lina",
+      "options": [{ "label": "啊……那是我的大肥鱼干的，不是我干的！", "reply": "啊……那是我的大肥鱼干的，不是我干的！" }]
+    },
+    { "t": "chat", "who": "lina", "text": "总之你得给我个解释。不然我就上报公司，也会报警的！" },
+    {
+      "t": "choice",
+      "thread": "lina",
+      "prompt": "这下玩砸了……大肥鱼怎么没把痕迹给抹去呢？",
+      "options": [{ "label": "好吧好吧这是有原因的。给我点时间我想想怎么和你说。", "reply": "好吧好吧这是有原因的。给我点时间我想想怎么和你说。" }]
+    },
+    { "t": "chat", "who": "lina", "text": "哼╭(╯^╰)╮" },
+
+    { "t": "phone", "app": "link", "thread": "sylvia" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [
+        { "label": "昨天行动搞砸了，莉娜好像察觉到我们的事情了。", "reply": "昨天行动搞砸了，莉娜好像察觉到我们的事情了。" },
+        { "label": "不然使用记忆清除？", "reply": "不然使用记忆清除？" }
+      ]
+    },
+    { "t": "chat", "who": "sylvia", "text": "笨蛋原，竟然搞出这种事情。" },
+    { "t": "chat", "who": "sylvia", "text": "接下来你看我操作。" },
+
+    { "t": "setFlag", "key": "wx.team", "value": true },
+    { "t": "phone", "app": "wechat", "thread": "team" },
+    { "t": "chat", "who": "lina", "text": "兔兔？这事情还和你有关？" },
+    { "t": "chat", "who": "sylvia", "text": "莉娜请原谅，事出紧急，我们这边利用你做了一些事情。" },
+    { "t": "chat", "who": "sylvia", "text": "你也应该察觉到了，你的同事们都变得很不对劲。" },
+    { "t": "chat", "who": "sylvia", "text": "这是受到一些超自然的异常的影响。" },
+    { "t": "chat", "who": "sylvia", "text": "我和李原都是某个超自然组织的成员，正在调查这件事情。" },
+    { "t": "chat", "who": "sylvia", "text": "我们需要你的帮助。" },
+    { "t": "chat", "who": "lina", "text": "你等会儿，信息量有点大，我消化一下。" },
+    { "t": "chat", "who": "lina", "text": "……嗯我好像应该大致理解了。和那个司马系统脱不开关系吧。" },
+    { "t": "chat", "who": "sylvia", "text": "对的。你有办法进一步去接近和了解这个系统吗？" },
+    { "t": "chat", "who": "lina", "text": "等一下。公司的钉钉响个不停，我看看在说什么。" },
+    { "t": "chat", "who": "lina", "text": "那个推广司马系统的屠夫在群里说，今晚临时要进行一个系统升级，问谁有意愿加个班。" },
+    { "t": "chat", "who": "lina", "text": "还会付两倍加班费！" },
+    { "t": "chat", "who": "sylvia", "text": "我们这边窃听也得到一些消息。" },
+    { "t": "chat", "who": "sylvia", "text": "司马系统其实不是屠夫搞的，他也是从外部采购的。" },
+    { "t": "chat", "who": "sylvia", "text": "今晚他确实打算进一步升级该系统。" },
+    { "t": "chat", "who": "sylvia", "text": "莉娜，能麻烦你去报名加班吗？或许今晚我们能一次性消灭这个异常。" },
+    {
+      "t": "choice",
+      "thread": "team",
+      "options": [{ "label": "让我们一起，成为英雄吧！", "reply": "让我们一起，成为英雄吧！" }]
+    },
+    { "t": "chat", "who": "lina", "text": "酷。" },
+    { "t": "chat", "who": "lina", "text": "那我去报名了。等我消息吧。" },
+    { "t": "chat", "who": "lina", "text": "@李原 事后我要吃牛排自助！三顿！" },
+
+    { "t": "phone", "app": "link", "thread": "sylvia" },
+    { "t": "chat", "who": "sylvia", "text": "总算把你搞出的烂摊子收拾好了。" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [{ "label": "兔兔厉害！兔兔万岁！", "reply": "兔兔厉害！兔兔万岁！" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "工作的时候称职务！" },
+    { "t": "chat", "who": "sylvia", "text": "我这里也和你同步一些信息。窃听数据分析表明，这个司马系统是 MCD 公司提供的。" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [{ "label": "这又是啥公司？", "reply": "这又是啥公司？" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "一个把异常当生意做的公司，基金会的老对手。" },
+    { "t": "chat", "who": "sylvia", "text": "今晚有场硬仗要打。我会亲自去申请机动特遣队来解决这个事情。" },
+    { "t": "chat", "who": "sylvia", "text": "到时候你也要去现场。做好准备。" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [{ "label": "让莉娜知道这么多，之后怎么处理？", "reply": "让莉娜知道这么多，之后怎么处理？" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "船到桥头自然直。" },
+
+    { "t": "phone", "app": "wechat", "thread": "team" },
+    { "t": "chat", "who": "lina", "text": "我这边报上名了。这次确实搞得玄乎，加个班都要签保密协议。" },
+    { "t": "chat", "who": "sylvia", "text": "辛苦莉娜！就在今晚结束一切！" },
+
+    { "t": "cinematic", "style": "subtitle", "lines": ["当天傍晚", "一辆公司班车驶出园区，往城东去了。"] },
+
+    { "t": "phone", "app": "wechat", "thread": "team" },
+    { "t": "chat", "who": "lina", "text": "今晚申请加班的人不少。屠夫申请了公司班车，目前我们出园区了。" },
+    { "t": "chat", "who": "lina", "text": "屠夫说我们要去城东的公司数据中心。其实就是机房。" },
+    { "t": "chat", "who": "sylvia", "text": "保持定位开启。我们会保护好你。" },
+    {
+      "t": "choice",
+      "thread": "team",
+      "options": [{ "label": "让我们一起，成为英雄吧！", "reply": "让我们一起，成为英雄吧！" }]
+    },
+    { "t": "chat", "who": "lina", "text": "二次原收收味。" },
+    { "t": "chat", "who": "sylvia", "text": "@李原 机动特遣队在楼下集结了。我们也出发！" },
+
+    { "t": "cinematic", "style": "subtitle", "lines": ["数据中心 · 地下二层", "特遣队从货梯口潜入。李原留在车上，操控无人机。"] },
+
+    { "t": "minigame", "kind": "drone", "hint": "操控无人机，把保安引进伏击点" },
+
+    { "t": "cinematic", "style": "subtitle", "lines": ["你的任务完成了。", "接下来，就交给那些素未谋面的特遣队同事吧。"] },
+    { "t": "cinematic", "style": "subtitle", "lines": ["第五幕 · 完"] }
+  ]
+}

@@ -9,6 +9,7 @@ import { MANUAL, NOTICES, PROFILE } from '../../../data/link'
 import { BRIEF } from '../../../data/ch02'
 import { taskState, visibleTasks } from '../../../data/tasks'
 import { caseOfTask } from '../../../data/reasoning'
+import { MailCrawl, MAIL_TASK_CODE } from './MailCrawl'
 import { canReason, isDone } from '../../../core/reason'
 import { replaySub, subState } from '../../../data/interrogation'
 import { drawCCTV, drawHume } from './cctv'
@@ -527,6 +528,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 <div key={t.code} className="task-card">
                   <button
                     className="task-card__main"
+                    data-test="task-card"
                     type="button"
                     onClick={() => {
                       playSe('open')
@@ -550,6 +552,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                       <button
                         type="button"
                         className="task-card__go"
+                        data-test="task-reason"
                         onClick={() => {
                           playSe('open')
                           useGame.getState().setReasonOpen(rid)
@@ -610,6 +613,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                     <p className="report__note">{openTaskItem.note}</p>
                   </section>
                 ) : null}
+
+                {openTask === MAIL_TASK_CODE ? <MailCrawl /> : null}
 
                 {reasonBlock}
               </>
@@ -886,7 +891,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
           {choice?.prompt && !subOpts ? <p className="link-choice__prompt">{choice.prompt}</p> : null}
           <div className="link-choice__row">
             {bottomOpts.map((o, i) => (
-              <button key={o.label} type="button" className="link-choice__btn" onClick={() => pick(i)}>
+              <button key={o.label} type="button" data-test="choice" className="link-choice__btn" onClick={() => pick(i)}>
                 {o.label}
               </button>
             ))}

@@ -142,11 +142,28 @@ function useClock() {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
 }
 
-function AppIcon({ app, onOpen, isNew }: { app: AppDef; onOpen: (id: string) => void; isNew?: boolean }) {
+function AppIcon({
+  app,
+  onOpen,
+  isNew,
+  locked,
+}: {
+  app: AppDef
+  onOpen: (id: string) => void
+  isNew?: boolean
+  locked?: boolean
+}) {
   const Icon = app.Icon
+  const cls = ['app', isNew ? 'is-new' : '', locked ? 'is-locked' : ''].filter(Boolean).join(' ')
   return (
-    <button className={isNew ? 'app is-new' : 'app'} type="button" onClick={() => onOpen(app.id)}>
+    <button className={cls} type="button" onClick={() => onOpen(app.id)}>
       <span className="app__icon" style={{ backgroundImage: app.tint }}>
+        {locked ? (
+          <svg className="app__lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="5" y="10" width="14" height="10" rx="2" />
+            <path d="M8 10V7a4 4 0 018 0v3" />
+          </svg>
+        ) : null}
         <Icon />
         {app.dot ? (
           <span className="app__badge app__badge--dot" />
@@ -167,6 +184,7 @@ export function PhoneScene() {
   const phoneApp = useGame((s) => s.phoneApp)
   const activeThread = useGame((s) => s.thread)
   const installing = useGame((s) => s.installing)
+  const installKind = useGame((s) => s.installKind)
   const thread = activeThread
   const openReq = useGame((s) => s.openReq)
   const reasonOpen = useGame((s) => s.reasonOpen)
@@ -284,7 +302,16 @@ export function PhoneScene() {
     if (flags['mail.opened'] !== true) setFlag('mail.opened', true)
   }
 
+  const linkLocked = flags['link.locked'] === true && flags['link.restored'] !== true
+  const [note, setNote] = useState('')
+
   const openAppById = (id: string) => {
+    if (id === 'link' && linkLocked) {
+      playSe('click')
+      setNote('权限已冻结')
+      window.setTimeout(() => setNote(''), 1400)
+      return
+    }
     if (id === 'mail') {
       openMail()
       return
@@ -329,11 +356,14 @@ export function PhoneScene() {
               app={app}
               onOpen={openAppById}
               isNew={app.id === 'link' && !installedAtMount.current}
+              locked={app.id === 'link' && linkLocked}
             />
           ))}
         </div>
 
-        <div className="home__dock">
+        {note ? <div className="home__note">{note}</div> : null}
+
+      <div className="home__dock">
           {DOCK_APPS.map((app) => (
             <AppIcon key={app.id} app={app} onOpen={openAppById} />
           ))}
@@ -418,7 +448,7 @@ export function PhoneScene() {
       {phase === 'terminal' ? <InstallSequence onDone={() => setPhase('wipe')} /> : null}
 
       {/* 装完留在原地：桌面上多一个图标就够了，不用把玩家踢回桌面 */}
-      {installing ? <InstallPet onDone={() => useGame.getState().finishInstall()} /> : null}
+      {installing ? <InstallPet kind={installKind} onDone={() => useGame.getState().finishInstall()} /> : null}
 
       {reasonOpen ? (
         <ReasoningPanel caseId={reasonOpen} onClose={() => setReasonOpen(null)} />

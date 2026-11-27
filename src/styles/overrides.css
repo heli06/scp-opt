@@ -1,0 +1,225 @@
+/* overrides */
+/* ===== 统一字号阶梯：所有应用只用这几档 ===== */
+:root {
+  --fs-title: 24px;
+  --fs-body: 22px;
+  --fs-sub: 18px;
+  --fs-note: 15px;
+  --fs-time: 14px;
+}
+
+/* 大肥鱼整体提到应用之上（进应用也能看到气泡） */
+.pet { z-index: 60; }
+.pet-bubble { z-index: 62; }
+.pet-scrim { z-index: 59; }
+
+/* 微信：按阶梯放大 */
+.wx__row-name { font-size: var(--fs-body); }
+.wx__row-last { font-size: var(--fs-sub); }
+.wx__msg { font-size: var(--fs-body); line-height: 1.6; }
+.wx__sys { font-size: var(--fs-note); }
+.wx__moment-name { font-size: var(--fs-sub); }
+.wx__moment-text { font-size: var(--fs-body); }
+.wx__moment-time { font-size: var(--fs-time); }
+.wx__clip { font-size: var(--fs-sub); }
+.wx__paste { font-size: var(--fs-sub); }
+
+/* 莉娜手机：同样放大 */
+.lina__msg-text { font-size: var(--fs-body); line-height: 1.7; }
+.lina__entry { font-size: var(--fs-body); }
+.lina__msg-who { font-size: var(--fs-sub); }
+.lina__msg-time { font-size: var(--fs-time); }
+.lina__day { font-size: var(--fs-note); }
+.lina__sub { font-size: var(--fs-note); }
+.lina__card-name { font-size: var(--fs-title); }
+.lina__card-meta { font-size: var(--fs-body); }
+
+/* 头像 */
+.wx__avatar, .link-thread__avatar {
+  display: flex; align-items: center; justify-content: center;
+  width: 54px; height: 54px; border-radius: 10px;
+  font-size: 22px; font-weight: 600; color: #e9f2f8;
+}
+
+/* 屠夫名片卡：放在记录顶部，不用再去点名字 */
+.lina__tufu {
+  display: flex; align-items: center; gap: 14px; margin: 14px 0 18px; padding: 16px;
+  border: 1px solid rgba(63, 169, 201, 0.35); border-radius: 14px;
+  background: rgba(63, 169, 201, 0.08); text-align: left; width: 100%;
+}
+.lina__tufu-main { display: flex; flex-direction: column; gap: 4px; }
+.lina__tufu-name { font-size: var(--fs-sub); color: #cfe8f4; }
+.lina__tufu-hint { font-size: var(--fs-note); color: rgba(200, 225, 240, 0.55); }
+.lina__tufu-go { margin-left: auto; font-size: var(--fs-note); color: #7fd0a8; }
+
+.oa__linkmain { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.oa__linktext { margin: 0; font-size: var(--fs-body); color: #cfe8f4; }
+.oa__linkcode { margin: 0; font-size: var(--fs-note); color: rgba(180, 215, 235, 0.55); }
+
+/* 微信里发出去的诱饵卡片：只是 div，没有 href */
+.wx__card {
+  align-self: flex-end; width: 78%; border-radius: 12px; overflow: hidden;
+  background: #1d2a35; border: 1px solid rgba(255,255,255,0.08);
+}
+.wx__card-thumb { height: 96px; background: linear-gradient(135deg, #2b3f52, #1a2733); }
+.wx__card-main { padding: 10px 12px 12px; }
+.wx__card-title { margin: 0 0 6px; font-size: var(--fs-sub); color: #dceaf3; }
+.wx__card-meta { margin: 0; font-size: var(--fs-time); color: rgba(190, 215, 230, 0.5); }
+
+/* 微信四页签 */
+.wx { display: flex; flex-direction: column; height: 100%; }
+.wx__tabs {
+  display: flex; border-top: 1px solid rgba(255,255,255,0.08);
+  background: #0d1319;
+}
+.wx__tab {
+  flex: 1; padding: 14px 0 18px; border: 0; background: transparent;
+  font-size: var(--fs-note); color: rgba(200,215,225,0.45);
+}
+.wx__tab.is-on { color: #7fd0a8; }
+
+/* 时间条：间隔超过 5 分钟才出现 */
+.wx__time { margin: 14px 0 10px; text-align: center; font-size: var(--fs-time); color: rgba(200,215,225,0.4); }
+
+/* 消息行：头像 + 昵称 + 气泡 */
+.wx__line { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-start; }
+.wx__line.is-me { flex-direction: row-reverse; }
+.wx__line-avatar { width: 44px; height: 44px; font-size: 18px; flex: 0 0 44px; }
+.wx__msg-col { display: flex; flex-direction: column; gap: 4px; max-width: 74%; }
+.wx__line.is-me .wx__msg-col { align-items: flex-end; }
+.wx__line-name { font-size: var(--fs-time); color: rgba(190,215,230,0.55); }
+.wx__msg { max-width: 100%; padding: 12px 16px; border-radius: 12px; font-size: var(--fs-body); line-height: 1.6; }
+
+/* 通讯录 / 我 */
+.wx__group { margin: 4px 0 10px; font-size: var(--fs-note); color: rgba(200,215,225,0.45); }
+.wx__row.is-static { display: flex; align-items: center; gap: 12px; padding: 16px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.wx__me { display: flex; align-items: center; gap: 14px; padding: 22px 4px 26px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.wx__me-main { display: flex; flex-direction: column; gap: 6px; }
+.wx__me-name { margin: 0; font-size: var(--fs-title); color: #e6f0f8; }
+.wx__me-id { margin: 0; font-size: var(--fs-note); color: rgba(200,215,225,0.45); }
+.wx__cover { height: 140px; margin: -14px -16px 8px; background: linear-gradient(150deg, #24384a, #121a22); }
+
+/* 钉钉 */
+.ding__bar { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: #1a6fe0; }
+.ding__back, .ding__plus { border: 0; background: transparent; color: #eaf3ff; font-size: 22px; }
+.ding__title { flex: 1; font-size: var(--fs-title); color: #fff; font-weight: 600; }
+.ding__notice {
+  margin: 0; padding: 10px 16px; font-size: var(--fs-note);
+  color: #8fb6e8; background: rgba(26, 111, 224, 0.12);
+  border-bottom: 1px solid rgba(26, 111, 224, 0.18);
+}
+.ding__list { flex: 1; overflow-y: auto; }
+.ding__row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px; border: 0; background: transparent; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.ding__row-main { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.ding__row-top { display: flex; align-items: center; gap: 8px; }
+.ding__row-sub { font-size: var(--fs-sub); color: rgba(200,215,225,0.5); }
+.ding__tag { padding: 2px 8px; border-radius: 6px; background: rgba(26,111,224,0.2); font-size: var(--fs-time); color: #8fb6e8; }
+.ding__tabs { display: flex; border-top: 1px solid rgba(255,255,255,0.08); background: #0d1319; }
+.ding__tab { flex: 1; padding: 14px 0 18px; text-align: center; font-size: var(--fs-note); color: rgba(200,215,225,0.45); }
+.ding__tab.is-on { color: #4d9bff; }
+
+/* 日记 */
+.diary__bar { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+.diary__month { margin: 20px 18px 10px; font-size: var(--fs-title); color: #e8d9a8; }
+.diary__card {
+  display: flex; flex-direction: column; gap: 8px; width: calc(100% - 36px); margin: 0 18px 14px;
+  padding: 18px; border: 1px solid rgba(255,255,255,0.07); border-radius: 16px;
+  background: rgba(255,255,255,0.03); text-align: left;
+}
+.diary__date { font-size: var(--fs-sub); color: #c9a227; }
+.diary__excerpt { font-size: var(--fs-body); line-height: 1.6; color: rgba(226,235,244,0.8); }
+
+/* OA：我的申请记录 */
+.link-oa__sect { margin: 22px 0 10px; font-size: var(--fs-note); color: rgba(200, 215, 225, 0.45); }
+.link-oa__log { display: flex; flex-direction: column; gap: 10px; }
+.link-oa__rec {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+  border-radius: 12px; background: rgba(255, 255, 255, 0.04);
+}
+.link-oa__rec-main { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.link-oa__rec-name { font-size: var(--fs-sub); color: rgba(233, 239, 246, 0.85); }
+.link-oa__rec-note { font-size: var(--fs-note); color: rgba(200, 215, 225, 0.45); }
+.link-oa__rec-state { font-size: var(--fs-note); color: #7fd0a8; }
+.link-oa__rec-state.is-bad { color: #e0a0a0; }
+
+/* ---------- 任务卡片：状态和推理入口各占一行，不再互相遮挡 ---------- */
+.task-card {
+  margin: 14px 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.035);
+  overflow: hidden;
+}
+.task-card__main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 18px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.task-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.task-card__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.task-card__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-body);
+  line-height: 1.35;
+  color: rgba(233, 239, 246, 0.94);
+}
+.task-card__state {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(63, 169, 201, 0.16);
+  font-size: var(--fs-time);
+  color: #8fd8ec;
+}
+.task-card__state.is-done {
+  background: rgba(127, 208, 168, 0.14);
+  color: #7fd0a8;
+}
+.task-card__code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: var(--fs-time);
+  color: rgba(200, 215, 225, 0.4);
+}
+.task-card__summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+  color: rgba(200, 215, 225, 0.55);
+}
+.task-card__foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 18px 16px;
+}
+.task-card__go {
+  padding: 12px 26px;
+  border: 1px solid rgba(63, 169, 201, 0.55);
+  border-radius: 999px;
+  background: rgba(63, 169, 201, 0.16);
+  font-size: var(--fs-sub);
+  color: #bfe6f4;
+}
+
+/* 任务简报里保留换行 */
+.report__text {
+  white-space: pre-line;
+}

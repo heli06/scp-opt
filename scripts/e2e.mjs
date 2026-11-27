@@ -111,7 +111,7 @@ const counts = () =>
   evaluate(`({
     me: document.querySelectorAll('.link-msg.is-me').length,
     other: document.querySelectorAll('.link-msg:not(.is-me):not(.link-typing)').length,
-    opts: document.querySelectorAll('.link-choice__btn').length,
+    opts: document.querySelectorAll('[data-test="choice"]').length,
     typing: document.querySelectorAll('.link-typing').length,
   })`)
 
@@ -128,7 +128,7 @@ async function finishThread(name, max = 30) {
     if (!now.includes(name)) break
     const c = await counts()
     if (c.opts > 0 && c.typing === 0) {
-      await click('.link-choice__btn', `${name} 第 ${i + 1} 个选项`)
+      await click('[data-test="choice"]', `${name} 第 ${i + 1} 个选项`)
       await sleep(1200)
       continue
     }
@@ -187,7 +187,7 @@ async function main() {
 
     const first = await evaluate(`!!document.querySelector('.subcard__btn')`)
     if (first) await click('.subcard__btn', `${who} 发起审讯`)
-    else await click('.link-choice__btn', `${who} 继续`)
+    else await click('[data-test="choice"]', `${who} 继续`)
 
     // 我说完，对面不能立刻回
     const said = await counts()
@@ -225,7 +225,7 @@ async function main() {
   // 审讯完了：先去把案发经过理一遍，她才会有回音
   await click('.link__tabs .link-tab:nth-child(2)', '任务')
   await sleep(600)
-  if (!(await evaluate(`!!document.querySelector('.task-card__go')`))) {
+  if (!(await evaluate(`!!document.querySelector('[data-test="task-reason"]')`))) {
     await shot('04-no-reason-entry')
     const why = await evaluate(`(() => {
       const g = window.__game.getState()
@@ -240,7 +240,7 @@ async function main() {
     })()`)
     throw new Error(`审讯做完了，任务列表却没有「推理」入口：${JSON.stringify(why)}`)
   }
-  await click('.task-card__go', '推理')
+  await click('[data-test="task-reason"]', '推理')
   await sleep(700)
   const answers = await evaluate(`window.__cases.find((c) => c.id === 'pantry').answers`)
   for (let i = 0; i < answers.length; i++) {
@@ -248,18 +248,18 @@ async function main() {
     await sleep(80)
     await evaluate(`(() => {
       const want = ${JSON.stringify(answers[i])};
-      const el = [...document.querySelectorAll('.reason__word')].find((w) => w.textContent.trim() === want);
+      const el = [...document.querySelectorAll('[data-test="reason-word"]')].find((w) => w.textContent.trim() === want);
       el?.click();
     })()`)
     await sleep(120)
   }
-  await evaluate(`document.querySelector('.reason__submit')?.click()`)
+  await evaluate(`document.querySelector('[data-test="reason-submit"]')?.click()`)
   await sleep(900)
   if (!(await evaluate(`window.__game.getState().flags['reason.pantry.done'] === true`))) {
     await shot('04-reason-failed')
     throw new Error('推理没有通过')
   }
-  await evaluate(`document.querySelector('.reason__submit')?.click()`)
+  await evaluate(`document.querySelector('[data-test="reason-submit"]')?.click()`)
   await sleep(500)
 
   // 玩家此时的真实操作：退出 SCP-Link，回到桌面，等一会儿再回来

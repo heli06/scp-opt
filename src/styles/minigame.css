@@ -1,0 +1,320 @@
+/* 小游戏：无人机引诱 / 电击枪防守 */
+
+.mg {
+  position: absolute;
+  inset: 0;
+  background: #070b10;
+  color: #dbe6ef;
+  overflow: hidden;
+}
+
+.mg__hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 86px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  background: linear-gradient(#0b1219, rgba(11, 18, 25, 0));
+  z-index: 6;
+}
+.mg__place {
+  font-size: var(--fs-body);
+  letter-spacing: 0.08em;
+  color: #9fc4dd;
+}
+.mg__hint {
+  font-size: var(--fs-note);
+  color: rgba(190, 210, 225, 0.55);
+}
+
+.mg__arena {
+  position: absolute;
+  inset: 86px 0 0;
+  background: radial-gradient(circle at 50% 40%, #111b24, #05080c 70%);
+  touch-action: none;
+}
+
+.mg__floor {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(120, 160, 190, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 160, 190, 0.07) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+.mg__rack {
+  position: absolute;
+  width: 120px;
+  height: 60px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #1b2833, #101922);
+  border: 1px solid rgba(120, 160, 190, 0.18);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.6);
+}
+
+.mg__ambush {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px dashed rgba(110, 220, 160, 0.55);
+  background: rgba(60, 170, 110, 0.07);
+  pointer-events: none;
+}
+.mg__ambush-label {
+  position: absolute;
+  transform: translate(-50%, 0);
+  font-size: var(--fs-time);
+  color: rgba(120, 220, 170, 0.7);
+  pointer-events: none;
+}
+
+.mg__team {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #4f92c9;
+  box-shadow: 0 0 0 4px rgba(79, 146, 201, 0.18);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.mg__guard {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #c9a227;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 6px rgba(201, 162, 39, 0.16);
+  pointer-events: none;
+  z-index: 3;
+}
+.mg__guard.is-chase {
+  background: #e0653f;
+  box-shadow: 0 0 0 8px rgba(224, 101, 63, 0.22);
+}
+.mg__guard.is-down {
+  width: 34px;
+  height: 34px;
+  background: #566472;
+  box-shadow: none;
+}
+.mg__down {
+  position: absolute;
+  left: 50%;
+  top: -26px;
+  transform: translateX(-50%);
+  font-size: var(--fs-time);
+  color: #8d9aa6;
+  white-space: nowrap;
+}
+.mg__cone {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 250px;
+  height: 96px;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgba(255, 226, 150, 0.22), rgba(255, 226, 150, 0));
+  clip-path: polygon(0 40%, 100% 0, 100% 100%, 0 60%);
+}
+
+.mg__drone {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e8f4ff;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 18px rgba(120, 210, 255, 0.9);
+  z-index: 4;
+  pointer-events: none;
+}
+.mg__signal {
+  position: absolute;
+  inset: -16px;
+  border-radius: 50%;
+  border: 1px solid rgba(130, 210, 255, 0.5);
+  animation: mgPulse 1.6s infinite;
+}
+@keyframes mgPulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+.mg__card {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  width: 560px;
+  padding: 34px 36px;
+  border-radius: 18px;
+  background: rgba(9, 15, 21, 0.94);
+  border: 1px solid rgba(120, 170, 200, 0.25);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  z-index: 8;
+}
+.mg__card p {
+  margin: 0 0 12px;
+  font-size: var(--fs-body);
+  line-height: 1.7;
+}
+.mg__fail {
+  color: #e0a0a0;
+  font-size: var(--fs-sub) !important;
+}
+.mg__btn {
+  margin-top: 14px;
+  width: 100%;
+  height: 84px;
+  border: 0;
+  border-radius: 12px;
+  background: #1f5f8f;
+  color: #eaf4ff;
+  font-size: var(--fs-body);
+  letter-spacing: 0.1em;
+}
+.mg__btn.is-danger {
+  background: #8f2f2a;
+}
+
+.mg__advance,
+.mg__knock,
+.mg__rescue {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  font-size: var(--fs-title);
+  letter-spacing: 0.18em;
+  color: #cfe3f2;
+  z-index: 9;
+}
+.mg__count {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 40px;
+  text-align: center;
+  font-size: var(--fs-note);
+  color: rgba(200, 220, 235, 0.6);
+}
+
+/* 防守 */
+
+.mg__timer {
+  position: absolute;
+  top: 86px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: rgba(120, 160, 190, 0.15);
+  z-index: 6;
+}
+.mg__timer span {
+  display: block;
+  height: 100%;
+  background: #c9a227;
+  transition: width 0.12s linear;
+}
+
+.mg__console {
+  position: absolute;
+  width: 180px;
+  height: 120px;
+  transform: translate(-50%, -50%);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1d2c38, #0f171f);
+  border: 1px solid rgba(120, 180, 210, 0.35);
+  z-index: 2;
+}
+.mg__console-ring {
+  position: absolute;
+  inset: -26px;
+  border-radius: 50%;
+  border: 2px solid rgba(224, 101, 63, 0.8);
+  transition: opacity 0.2s;
+}
+.mg__progress {
+  position: absolute;
+  right: 46px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 420px;
+  border-radius: 8px;
+  background: rgba(120, 160, 190, 0.15);
+  overflow: hidden;
+  z-index: 2;
+}
+.mg__progress span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  background: #4fa87a;
+  transition: height 0.12s linear;
+}
+
+.mg__emp {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #b4534b;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 6px rgba(180, 83, 75, 0.18);
+  z-index: 3;
+}
+.mg__emp.is-down {
+  background: #4d545c;
+  box-shadow: none;
+  transform: translate(-50%, -50%) scale(0.92);
+}
+
+.mg__taser {
+  position: absolute;
+  right: 46px;
+  bottom: 52px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  border: 2px solid rgba(120, 170, 200, 0.35);
+  background: #101a22;
+  color: rgba(200, 220, 235, 0.45);
+  font-size: var(--fs-sub);
+  z-index: 7;
+}
+.mg__taser.is-ready {
+  border-color: #7fd0ff;
+  color: #dff2ff;
+  box-shadow: 0 0 30px rgba(90, 190, 255, 0.35);
+}
+.mg__taser-ring {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 3px solid rgba(127, 208, 255, 0.25);
+}
+.mg__taser.is-ready .mg__taser-ring {
+  border-color: rgba(127, 208, 255, 0.8);
+}
+
+.mg__taser-ring {
+  border: 0 !important;
+  background: conic-gradient(rgba(127, 208, 255, 0.9) var(--cd, 100%), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+}

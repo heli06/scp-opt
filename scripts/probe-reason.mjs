@@ -126,10 +126,10 @@ async function main() {
   // 任务列表里应该有「推理」按钮
   await clickText('.link-tab', '任务')
   await sleep(500)
-  const hasGo = await evaluate(`!!document.querySelector('.task-card__go')`)
+  const hasGo = await evaluate(`!!document.querySelector('[data-test="task-reason"]')`)
   console.log('任务行上的推理入口：', hasGo ? '有' : '没有')
   if (!hasGo) throw new Error('待推理状态，任务列表没有推理按钮')
-  await clickSel('.task-card__go')
+  await clickSel('[data-test="task-reason"]')
   await sleep(700)
   await shot('reason-open')
 
@@ -143,7 +143,7 @@ async function main() {
 
   for (let i = 0; i < answers.length; i++) {
     await clickSel('.reason__blank', i)
-    await clickText('.reason__word', i === wrongAt ? wrongWord : answers[i])
+    await clickText('[data-test="reason-word"]', i === wrongAt ? wrongWord : answers[i])
   }
 
   const filled = await evaluate(
@@ -151,7 +151,7 @@ async function main() {
   )
   console.log('已填：', filled, '/', answers.length)
 
-  await clickSel('.reason__submit')
+  await clickSel('[data-test="reason-submit"]')
   await sleep(500)
   const msg = await evaluate(`document.querySelector('.reason__wrong')?.textContent ?? ''`)
   const offer = await evaluate(`!!document.querySelector('.reason__pet')`)
@@ -170,7 +170,7 @@ async function main() {
   console.log('帮修之后：', afterHelp, '｜第 4 空现在是：', filledNow)
   if (filledNow !== answers[wrongAt]) throw new Error('大肥鱼没有把错的那一处改对')
 
-  await clickSel('.reason__submit')
+  await clickSel('[data-test="reason-submit"]')
   await sleep(800)
   const done = await evaluate(`(() => {
     const g = window.__game.getState()
@@ -184,7 +184,7 @@ async function main() {
   await shot('reason-done')
 
   // 收起卷宗，等她来消息
-  await clickText('.reason__submit', '收起卷宗')
+  await clickText('[data-test="reason-submit"]', '收起卷宗')
   await sleep(600)
 
   let arrived = false

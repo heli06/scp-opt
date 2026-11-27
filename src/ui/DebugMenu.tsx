@@ -18,26 +18,26 @@ const WITH_CONTACTS: Flags = {
 /** 第三幕：音浪任务已经下发 */
 const WITH_TASK: Flags = { ...WITH_CONTACTS, stage: 'track', 'meme.unlocked': true, 'task.yinlang': true }
 
-const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
-  { label: '第一幕 · 开场', step: 0, flags: {} },
-  { label: '第二幕 · 开场', step: 25, flags: PLAYED },
-  { label: '第二幕 · Sylvia 对话', step: 27, flags: { ...PLAYED, stage: 'intro' } },
-  { label: '第二幕 · 安装大肥鱼', step: 41, flags: { ...PLAYED, stage: 'install' } },
-  { label: '第二幕 · 任务简报', step: 47, flags: { ...WITH_PET, stage: 'add' } },
-  { label: '第二幕 · 审讯阶段', step: 48, flags: { ...WITH_CONTACTS, stage: 'call' } },
+const CHECKPOINTS: { label: string; mark: string; flags?: Flags }[] = [
+  { label: '第一幕 · 开场', mark: 'cp.ch01', flags: {} },
+  { label: '第二幕 · 开场', mark: 'cp.ch02', flags: PLAYED },
+  { label: '第二幕 · Sylvia 对话', mark: 'cp.ch02.talk', flags: { ...PLAYED, stage: 'intro' } },
+  { label: '第二幕 · 安装大肥鱼', mark: 'cp.ch02.install', flags: { ...PLAYED, stage: 'install' } },
+  { label: '第二幕 · 任务简报', mark: 'cp.ch02.brief', flags: { ...WITH_PET, stage: 'add' } },
+  { label: '第二幕 · 审讯阶段', mark: 'cp.ch02.call', flags: { ...WITH_CONTACTS, stage: 'call' } },
   {
     label: '第三幕 · 推理',
-    step: 50,
+    mark: 'cp.ch03.reason',
     flags: { ...WITH_CONTACTS, stage: 'verdict', 'ch02.done': true },
   },
   {
     label: '第三幕 · OA 申请',
-    step: 58,
+    mark: 'cp.ch03.oa',
     flags: { ...WITH_TASK, 'reason.pantry.done': true },
   },
   {
     label: '第三幕 · 模因疫苗',
-    step: 81,
+    mark: 'cp.ch03.vax',
     flags: {
       ...WITH_TASK,
       stage: 'vax',
@@ -48,7 +48,7 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
   },
   {
     label: '第三幕 · 下载音浪',
-    step: 84,
+    mark: 'cp.ch03.download',
     flags: {
       ...WITH_TASK,
       stage: 'vax',
@@ -59,7 +59,7 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
   },
   {
     label: '第三幕 · 看广告',
-    step: 85,
+    mark: 'cp.ch03.ad',
     flags: {
       ...WITH_TASK,
       stage: 'vax',
@@ -70,7 +70,7 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
   },
   {
     label: '第三幕 · 收尾',
-    step: 87,
+    mark: 'cp.ch03.after',
     flags: {
       ...WITH_TASK,
       stage: 'after',
@@ -84,7 +84,7 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
   },
   {
     label: '第四幕 · 钓鱼取证',
-    step: 91,
+    mark: 'cp.ch04.phish',
     flags: {
       ...WITH_TASK,
       stage: 'after',
@@ -98,7 +98,7 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
   },
   {
     label: '第四幕 · 夜探',
-    step: 141,
+    mark: 'cp.ch04.night',
     flags: {
       ...WITH_TASK,
       stage: 'infil',
@@ -134,6 +134,22 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
   },
 ]
 
+/** 检查点落在剧本的哪一步：按 mark 找，剧本插步骤不会错位 */
+function stepOf(c: { mark: string }): number {
+  const at = useGame.getState().markOf(c.mark)
+  return at < 0 ? 0 : at
+}
+
+/** 空降到某一步会跳过之前的 setFlag，这里按剧本顺序补回来 */
+function flagsBefore(idx: number, extra?: Flags): Flags {
+  const flags: Flags = {}
+  for (let i = 0; i < idx; i++) {
+    const st = SCRIPT[i]
+    if (st && st.t === 'setFlag') flags[st.key] = st.value
+  }
+  return Object.assign(flags, extra ?? {})
+}
+
 export function DebugMenu() {
   const [open, setOpen] = useState(false)
 
@@ -147,15 +163,8 @@ export function DebugMenu() {
     const c = CHECKPOINTS[Number(cp)]
     if (!c) return
     applied.current = true
-    // 跳转只是「空降到第 N 步」，会跳过之前所有 setFlag。
-    // 这里先把标记按剧本顺序重放一遍，再补上检查点自己写的，避免漏标记导致死锁。
-    const flags: Flags = {}
-    for (let i = 0; i < c.step; i++) {
-      const st = SCRIPT[i]
-      if (st && st.t === 'setFlag') flags[st.key] = st.value
-    }
-    Object.assign(flags, c.flags ?? {})
-    useGame.getState().jump(c.step, flags)
+    const at = stepOf(c)
+    useGame.getState().jump(at, flagsBefore(at, c.flags))
   }, [ready])
 
   if (!import.meta.env.DEV) return null
@@ -175,14 +184,8 @@ export function DebugMenu() {
               className="dbg__item"
               type="button"
               onClick={() => {
-                // 和 ?cp= 一样：先重放之前的 setFlag，再落点
-                const flags: Flags = {}
-                for (let i = 0; i < c.step; i++) {
-                  const st = SCRIPT[i]
-                  if (st && st.t === 'setFlag') flags[st.key] = st.value
-                }
-                Object.assign(flags, c.flags ?? {})
-                useGame.getState().jump(c.step, flags)
+                const at = stepOf(c)
+                useGame.getState().jump(at, flagsBefore(at, c.flags))
                 // 去掉地址里的 step，免得刷新后又跳一次
                 const url = new URL(window.location.href)
                 url.searchParams.delete('step')

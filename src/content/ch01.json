@@ -2,6 +2,10 @@
   "id": "ch01",
   "steps": [
     {
+      "t": "mark",
+      "key": "cp.ch01"
+    },
+    {
       "t": "cinematic",
       "style": "subtitle",
       "lines": [

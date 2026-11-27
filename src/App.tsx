@@ -8,6 +8,8 @@ import { BootScene } from './scenes/BootScene'
 import { CinematicScene } from './scenes/CinematicScene'
 import { PhoneScene } from './scenes/phone/PhoneScene'
 import { MapScene } from './scenes/map/MapScene'
+import { MinigameScene } from './scenes/minigame/MinigameScene'
+import { TakeoverScene } from './scenes/TakeoverScene'
 import { EndScene } from './scenes/EndScene'
 import { DebugMenu } from './ui/DebugMenu'
 import { SCRIPT } from './core/script'
@@ -54,6 +56,8 @@ export default function App() {
       {scene === 'cinematic' && <CinematicScene />}
       {scene === 'phone' && <PhoneScene />}
       {scene === 'map' && <MapScene />}
+      {scene === 'minigame' && <MinigameScene />}
+      {scene === 'takeover' && <TakeoverScene onDone={() => useGame.getState().advance()} />}
       {scene === 'end' && <EndScene />}
       <DebugMenu />
     </Stage>

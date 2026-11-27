@@ -2,10 +2,11 @@ import { create } from 'zustand'
 import { SCRIPT } from './script'
 import { canPersist, clearLocal, loadBest, persistNow } from './save'
 import { SYS_NOTICES } from '../data/sys'
+import { THREADS } from '../data/link'
 import { scale } from './speed'
 import { blankCount, caseOf } from '../data/reasoning'
 import { firstWrong, slotsOf, wrongCount } from './reason'
-import { appendPath, nextOf, replaySub, subState, walkTo } from '../data/interrogation'
+import { INTERROGATIONS, appendPath, nextOf, replaySub, subState, walkTo } from '../data/interrogation'
 import {
   SAVE_VERSION,
   type ChoiceOption,
@@ -38,6 +39,7 @@ interface View {
   ending: { title: string; lines: string[]; bad?: boolean } | null
   hint: string | null
   map: { sceneId: string; spawn: string } | null
+  minigame: { kind: 'drone' | 'defense' | 'taser'; hint?: string } | null
   bubble: { text: string; comm: boolean; narr: boolean; who?: string } | null
   waiting: { event: MapEvent; zone?: string; thread?: string } | null
   phoneApp: string | null
@@ -47,6 +49,7 @@ interface View {
   logs: ChatLogs
   choice: { prompt?: string; options: ChoiceOption[] } | null
   installing: boolean
+  installKind: 'pet' | 'skill'
   waitingFlag: string | null
 }
 
@@ -56,6 +59,7 @@ const EMPTY: View = {
   ending: null,
   hint: null,
   map: null,
+  minigame: null,
   bubble: null,
   waiting: null,
   phoneApp: null,
@@ -65,6 +69,7 @@ const EMPTY: View = {
   logs: {},
   choice: null,
   installing: false,
+  installKind: 'pet',
   waitingFlag: null,
 }
 
@@ -88,6 +93,10 @@ function viewOf(step: Step): View {
       }
     case 'map':
       return { ...EMPTY, scene: 'map', map: { sceneId: step.scene, spawn: step.spawn } }
+    case 'minigame':
+      return { ...EMPTY, scene: 'minigame', minigame: { kind: step.kind, hint: step.hint } }
+    case 'takeover':
+      return { ...EMPTY, scene: 'takeover' }
     case 'badend':
       return {
         ...EMPTY,
@@ -220,6 +229,7 @@ function baseView(idx: number): View {
       ...base,
       logs: collectLogs(idx, {}),
       installing: step.t === 'install',
+      installKind: step.t === 'install' ? step.kind ?? 'pet' : 'pet',
       waitingFlag: step.t === 'waitFlag' ? step.key : null,
       waiting: null,
     }
@@ -310,6 +320,8 @@ let bootStarted = false
 const CHANGES_SCREEN: Record<Step['t'], boolean> = {
   phone: true,
   map: true,
+  minigame: true,
+  takeover: true,
   bubble: true,
   wait: true,
   cinematic: true,
@@ -490,11 +502,20 @@ function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
       i = to
       continue
     }
-    // 只负责显示画面的 phone，后面紧跟等待标记时不算一个停顿点，
+    // 只负责显示画面的 phone，后面跟着等待标记时不算一个停顿点，
     // 直接跳到等待上，否则标记来了也没人在听。
-    if (step.t === 'phone' && SCRIPT[i + 1]?.t === 'waitFlag') {
-      i += 1
-      continue
+    // 中间可能夹着 mark / setFlag（检查点、章节切换），要一起看过去。
+    if (step.t === 'phone') {
+      let j = i + 1
+      while (j < SCRIPT.length) {
+        const n = SCRIPT[j]
+        if (n && (n.t === 'mark' || n.t === 'setFlag' || n.t === 'label' || n.t === 'openWall')) j += 1
+        else break
+      }
+      if (SCRIPT[j]?.t === 'waitFlag') {
+        i += 1
+        continue
+      }
     }
     break
   }
@@ -515,11 +536,14 @@ function clearPicksFrom(flags: Flags, from: number): Flags {
   return out
 }
 
+/** 会话来自两张表：SCP-Link 线程 + 审讯对象，另有系统通知 */
+const SEEN_IDS = ['sys', ...THREADS.map((t) => t.id), ...Object.keys(INTERROGATIONS)]
+
 /** 把到此刻为止的内容全部记为已读（跳转、开新局时用） */
 function markAllSeen(flags: Flags, idx: number): Flags {
   const logs = collectLogs(idx, flags)
   const out: Flags = { ...flags }
-  for (const id of ['sylvia', 'd8832', 'd9104', 'sys']) {
+  for (const id of SEEN_IDS) {
     const sub = replaySub(id, flags).length
     const count = id === 'sys' ? (logs.sys?.length ?? 0) + SYS_NOTICES.length : sub || (logs[id]?.length ?? 0)
     out[`seen.${id}`] = count
@@ -704,9 +728,11 @@ export const useGame = create<GameStore>((set, get) => ({
     const next: Flags = { ...flags, [`pick.${cursor}`]: index }
 
     if (opt.badEnd) {
+      const want = typeof opt.badEnd === 'string' ? opt.badEnd : null
       let target = -1
       for (let i = SCRIPT.length - 1; i >= 0; i--) {
-        if (SCRIPT[i]?.t === 'badend') {
+        const st = SCRIPT[i]
+        if (st?.t === 'badend' && (want === null || st.id === want)) {
           target = i
           break
         }
@@ -754,7 +780,14 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   finishInstall() {
-    const { flags } = get()
+    const { flags, cursor } = get()
+    const step = SCRIPT[cursor]
+    const kind = step?.t === 'install' ? step.kind ?? 'pet' : 'pet'
+    if (kind === 'skill') {
+      set({ installing: false, flags: { ...flags, 'skill.installed': true } })
+      get().advance()
+      return
+    }
     // 装完立刻切到「看简报」阶段，否则大肥鱼还在教玩家怎么装自己
     set({ installing: false, flags: { ...flags, 'pet.installed': true, stage: 'brief' } })
     get().advance()

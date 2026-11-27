@@ -2,6 +2,10 @@
   "steps": [
     { "t": "setFlag", "key": "stage", "value": "infil" },
     { "t": "setFlag", "key": "oa.phish.available", "value": true },
+    {
+      "t": "mark",
+      "key": "cp.ch04.phish"
+    },
     { "t": "waitFlag", "key": "oa.phish.done" },
     { "t": "waitFlag", "key": "phish.sent.ok" },
     { "t": "push", "thread": "sys", "delay": 900 },
@@ -84,15 +88,15 @@
     { "t": "waitFlag", "key": "oa.hypno.done" },
     { "t": "chat", "who": "sylvia", "text": "她的精神抗性不低。用强模因，别省。" },
     { "t": "chat", "who": "sylvia", "text": "还有——别被保安看到。" },
+    {
+      "t": "mark",
+      "key": "cp.ch04.night"
+    },
     { "t": "map", "scene": "floor9night" },
     { "t": "bubble", "text": "莉娜在梦游。你借她的眼睛看路。" },
     { "t": "wait", "event": "arrive", "zone": "z_office" },
     { "t": "bubble", "text": "窃听器还在桌下。取走。" },
     { "t": "bubble", "text": "拿到了。剩下的路，慢慢走出去。" },
-    {
-      "t": "end",
-      "title": "第四幕 · 完",
-      "lines": ["下一幕：把录音交回去。"]
-    }
+    { "t": "cinematic", "style": "subtitle", "lines": ["你从音浪科技出来的时候，天快亮了。"] }
   ]
 }

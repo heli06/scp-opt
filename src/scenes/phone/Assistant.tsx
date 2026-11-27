@@ -158,6 +158,7 @@ export function Assistant({ ball }: { ball: boolean }) {
       {ball ? (
         <button
           className="pball"
+          data-test="pet-ball"
           type="button"
           style={{ bottom }}
           onPointerDown={onPointerDown}
@@ -171,6 +172,7 @@ export function Assistant({ ball }: { ball: boolean }) {
       ) : (
         <button
           className="pet"
+          data-test="pet-ball"
           type="button"
           onClick={() => {
             playSe('open')
@@ -206,6 +208,7 @@ export function Assistant({ ball }: { ball: boolean }) {
                   <button
                     type="button"
                     className="pet-act is-primary"
+                    data-test="pet-go"
                     onClick={() => {
                       playSe('open')
                       tip.go?.()
@@ -219,6 +222,7 @@ export function Assistant({ ball }: { ball: boolean }) {
                 <button
                   type="button"
                   className="pet-act"
+                  data-test="pet-dismiss"
                   onClick={() => {
                     playSe('click')
                     dismissTip()
@@ -298,7 +302,7 @@ export function Assistant({ ball }: { ball: boolean }) {
   )
 }
 
-export function InstallPet({ onDone }: { onDone: () => void }) {
+export function InstallPet({ onDone, kind = 'pet' }: { onDone: () => void; kind?: 'pet' | 'skill' }) {
   const [pct, setPct] = useState(0)
 
   useEffect(() => {
@@ -314,11 +318,17 @@ export function InstallPet({ onDone }: { onDone: () => void }) {
     <div className="pet-install">
       <div className="pet-install__box">
         <img src={ART.idle} alt="" className={pct >= 100 ? 'is-in' : ''} />
-        <p className="pet-install__title">内部智能助手 v1.0</p>
+        <p className="pet-install__title">{kind === 'skill' ? 'MSS19 权限模块' : '内部智能助手 v1.0'}</p>
         <div className="pet-install__bar">
           <span style={{ width: `${pct}%` }} />
         </div>
-        <p className="pet-install__note">{pct >= 100 ? '安装完成 · 已添加到桌面' : `正在解压 ${Math.round(pct)}%`}</p>
+        <p className="pet-install__note">
+          {pct >= 100
+            ? kind === 'skill'
+              ? '加载完成 · 权限模块已注入'
+              : '安装完成 · 已添加到桌面'
+            : `${kind === 'skill' ? '正在挂载' : '正在解压'} ${Math.round(pct)}%`}
+        </p>
       </div>
     </div>
   )

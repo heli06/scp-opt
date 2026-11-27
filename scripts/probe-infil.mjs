@@ -116,7 +116,7 @@ async function main() {
           thread: g.thread,
           app: g.phoneApp,
           opts: (g.choice?.options ?? []).map((o) => o.label),
-          btns: [...document.querySelectorAll('.link-choice__btn')].map((b) => b.textContent),
+          btns: [...document.querySelectorAll('[data-test="choice"]')].map((b) => b.textContent),
           appwin: !!document.querySelector('.appwin'),
         }
       })()`),
@@ -124,7 +124,7 @@ async function main() {
   )
 
   // 1) 收尾的选项：手抖（选项只在她的会话里出现）
-  if (!(await ev(`!!document.querySelector('.link-choice__btn')`))) {
+  if (!(await ev(`!!document.querySelector('[data-test="choice"]')`))) {
     await clickText('.app', 'SCP-Link')
     await sleep(600)
     await clickText('.link-tab', '通讯')
@@ -193,7 +193,7 @@ async function main() {
   let entered = false
   for (let i = 0; i < 4 && !entered; i++) {
     // 大肥鱼的气泡可能正盖在图标上：先收起来再点
-    await ev(`document.querySelector('.pet-act')?.click(); document.querySelector('.pet-scrim')?.click();`)
+    await ev(`document.querySelector('[data-test="pet-dismiss"]')?.click(); document.querySelector('.pet-scrim')?.click();`)
     await sleep(300)
     await clickText('.app', '莉娜的手机')
     await sleep(700)
@@ -217,7 +217,7 @@ async function main() {
       const row = [...document.querySelectorAll('.link-thread')].find((a) => a.textContent.includes(${JSON.stringify(name)}));
       if (row) { row.click(); return true }
       // 日记是卡片列表
-      const card = document.querySelector('.diary__card');
+      const card = document.querySelector('[data-test="diary-card"]');
       if (card) { card.click(); return true }
       return false
     })()`)
@@ -250,7 +250,7 @@ async function main() {
   // 屠夫名片：点群聊里他的头像
   let office = ''
   for (let i = 0; i < 4 && !office; i++) {
-    await ev(`document.querySelector('.ava--btn')?.click()`)
+    await ev(`document.querySelector('[data-test="avatar-屠"]')?.click()`)
     await sleep(600)
     office = await ev(`document.querySelectorAll('.prof__meta dd')[1]?.textContent ?? ''`)
   }
@@ -297,7 +297,7 @@ async function main() {
   if (!(await ev(`!!document.querySelector('.link__tabs')`))) throw new Error('没打开 SCP-Link')
   await ev(`window.__game.setState({ linkTab: 'task' })`)
   await sleep(700)
-  const hasGo = await ev(`!!document.querySelector('.task-card__go')`)
+  const hasGo = await ev(`!!document.querySelector('[data-test="task-reason"]')`)
   console.log(
     '任务行有推理入口：',
     hasGo ? '是' : '否',
@@ -317,9 +317,9 @@ async function main() {
     ),
   )
   if (!hasGo) throw new Error('读完之后任务行没有推理入口')
-  await clickSel('.task-card__go')
+  await clickSel('[data-test="task-reason"]')
   await sleep(700)
-  await ev(`document.querySelector('.task-card__go')?.click()`)
+  await ev(`document.querySelector('[data-test="task-reason"]')?.click()`)
   await sleep(700)
   if (!(await ev(`!!document.querySelector('.reason')`))) throw new Error('没能打开第二份推理面板')
 
@@ -329,7 +329,7 @@ async function main() {
     await sleep(90)
     await ev(`(() => {
       const want = ${JSON.stringify('__X__')};
-      const el = [...document.querySelectorAll('.reason__word')].find((w) => w.textContent.trim() === want);
+      const el = [...document.querySelectorAll('[data-test="reason-word"]')].find((w) => w.textContent.trim() === want);
       el?.click();
     })()`.replace('__X__', answers[i]))
 
@@ -339,12 +339,12 @@ async function main() {
     '  提交按钮：',
     JSON.stringify(
       await ev(`(() => {
-        const b = document.querySelector('.reason__submit')
+        const b = document.querySelector('[data-test="reason-submit"]')
         return { text: b?.textContent ?? '', disabled: b?.disabled === true, cls: b?.className ?? '' }
       })()`),
     ),
   )
-  await ev(`document.querySelector('.reason__submit')?.click()`)
+  await ev(`document.querySelector('[data-test="reason-submit"]')?.click()`)
   await sleep(900)
   let done = await flag('reason.yinlang.done')
   if (!done) {
@@ -358,7 +358,7 @@ async function main() {
     console.log('  状态：', JSON.stringify(await ev(`({ wrong: document.querySelector('.reason__wrong')?.textContent ?? '', filled: document.querySelectorAll('.reason__blank.is-filled').length })`)))
     throw new Error('第二份推理没通过')
   }
-  await clickText('.reason__submit', '收起卷宗')
+  await clickText('[data-test="reason-submit"]', '收起卷宗')
   await sleep(600)
 
   // 6.5) 汇报：李原的三句话是选项，依次点掉
@@ -367,7 +367,7 @@ async function main() {
   await clickText('.link-thread', 'Sylvia')
   await sleep(700)
   for (let i = 0; i < 10 && !(await flag('oa.team.available')); i++) {
-    await clickSel('.link-choice__btn')
+    await clickSel('[data-test="choice"]')
     await sleep(900)
   }
 
@@ -391,11 +391,11 @@ async function main() {
   await sleep(400)
   await clickText('.link-thread', 'Sylvia')
   await sleep(700)
-  if (!(await clickText('.link-choice__btn', '申请又没批下来'))) throw new Error('她那里没有该出现的选项')
+  if (!(await clickText('[data-test="choice"]', '申请又没批下来'))) throw new Error('她那里没有该出现的选项')
   await sleep(1200)
   // 还有一句「啊？我？」
   for (let i = 0; i < 6 && !(await flag('sms.permit')); i++) {
-    await clickSel('.link-choice__btn')
+    await clickSel('[data-test="choice"]')
     await sleep(800)
   }
   await waitFor(() => flag('sms.permit'), 12000, '访客许可')

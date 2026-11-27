@@ -1,0 +1,624 @@
+/* apps */
+/* ---------- 手册折叠 ---------- */
+.link-manual__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 20px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+}
+.link-manual__head.is-on {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-color: rgba(63, 169, 201, 0.35);
+}
+.link-manual__count {
+  font-style: normal;
+  font-size: 17px;
+  color: rgba(233, 239, 246, 0.35);
+}
+.link-manual__arrow {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  color: rgba(233, 239, 246, 0.4);
+}
+.link-manual__head.is-on .link-manual__arrow {
+  color: #7fd0e8;
+}
+
+/* ---------- 应用商店 ---------- */
+.store {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #070a0e;
+}
+.store__bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 54px 22px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.store__title {
+  font-size: 24px;
+  color: rgba(233, 239, 246, 0.9);
+}
+.store__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+.store__sec {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 400;
+  color: rgba(233, 239, 246, 0.45);
+}
+.store__item {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.store__icon {
+  flex: none;
+  width: 92px;
+  height: 92px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, #a83a7c, #33102b);
+  color: #fff;
+}
+.store__icon svg {
+  width: 52px;
+  height: 52px;
+}
+.store__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.store__name {
+  font-size: 25px;
+  color: rgba(233, 239, 246, 0.94);
+}
+.store__desc {
+  font-size: 19px;
+  color: rgba(233, 239, 246, 0.5);
+}
+.store__meta {
+  font-size: 17px;
+  color: rgba(233, 239, 246, 0.32);
+}
+.store__btn {
+  flex: none;
+  min-width: 132px;
+  padding: 14px 0;
+  border: 0;
+  border-radius: 999px;
+  background: #2f8fb0;
+  font-size: 20px;
+  color: #fff;
+}
+.store__btn.is-done {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(233, 239, 246, 0.45);
+}
+
+/* ---------- 音浪 ---------- */
+.yl {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #0a0710;
+  overflow: hidden;
+}
+.yl__bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 54px 22px 14px;
+  position: relative;
+  z-index: 2;
+}
+.yl__title {
+  font-size: 22px;
+  color: rgba(233, 239, 246, 0.7);
+}
+.yl__ad {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 20px 30px 60px;
+}
+.yl__adcard {
+  position: relative;
+  width: 100%;
+  padding: 48px 30px 34px;
+  border-radius: 26px;
+  background: linear-gradient(165deg, #4b1f5e, #1b0c25 70%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  overflow: hidden;
+}
+.yl__adlabel {
+  position: absolute;
+  left: 20px;
+  top: 18px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+}
+/* 香水瓶 */
+.yl__bottle {
+  position: relative;
+  width: 150px;
+  height: 230px;
+  margin: 8px 0 4px;
+}
+.yl__cap {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 54px;
+  height: 34px;
+  margin-left: -27px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #d9c8a8, #8b7654);
+}
+.yl__flask {
+  position: absolute;
+  left: 50%;
+  top: 30px;
+  width: 132px;
+  height: 198px;
+  margin-left: -66px;
+  border-radius: 14px 14px 20px 20px;
+  background: linear-gradient(165deg, rgba(190, 150, 235, 0.85), rgba(70, 38, 105, 0.95));
+  box-shadow: 0 20px 50px rgba(120, 70, 180, 0.45), inset 0 0 40px rgba(255, 255, 255, 0.12);
+}
+.yl__shine {
+  position: absolute;
+  left: 26px;
+  top: 52px;
+  width: 18px;
+  height: 120px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+}
+.yl__brand {
+  margin: 6px 0 0;
+  font-size: 40px;
+  letter-spacing: 0.3em;
+  font-weight: 400;
+  color: #efe2ff;
+  text-indent: 0.3em;
+}
+.yl__sub {
+  margin: 4px 0 0;
+  font-size: 19px;
+  letter-spacing: 0.16em;
+  color: rgba(233, 214, 255, 0.6);
+}
+.yl__line {
+  margin: 14px 0 2px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: rgba(233, 214, 255, 0.45);
+}
+.yl__foot {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 14px;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.32);
+}
+.yl__shake {
+  width: 100%;
+  padding: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a83a7c, #6a2b9a);
+  font-size: 24px;
+  letter-spacing: 0.2em;
+  color: #fff;
+}
+.yl__power {
+  margin-top: 8px;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.35);
+}
+.yl__count {
+  position: absolute;
+  right: 40px;
+  bottom: 26px;
+  font-size: 17px;
+  color: rgba(255, 255, 255, 0.35);
+}
+.yl__skip {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 50px;
+  text-align: center;
+}
+.yl__skip p {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.7;
+  color: rgba(236, 242, 248, 0.9);
+}
+.yl__skip--dim {
+  font-size: 20px !important;
+  color: rgba(236, 242, 248, 0.45) !important;
+}
+.yl__again {
+  margin-top: 20px;
+  padding: 18px 48px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 21px;
+  color: rgba(236, 242, 248, 0.9);
+}
+.yl--shake {
+  animation: ylShake 0.5s ease-in-out 2;
+}
+@keyframes ylShake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-6px, 3px);
+  }
+  50% {
+    transform: translate(5px, -4px);
+  }
+  75% {
+    transform: translate(-4px, -2px);
+  }
+}
+.yl__inner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 30px 30px 60px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0));
+}
+.yl__twitch {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.7;
+  color: rgba(240, 246, 252, 0.92);
+  text-align: center;
+}
+
+/* ---------- 仿淘宝 ---------- */
+.tb {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: #f4f4f4;
+  color: #222;
+  animation: sheetUp 0.24s ease;
+}
+.tb__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 56px 18px 14px;
+  background: linear-gradient(90deg, #ff5000, #ff7a00);
+}
+.tb__search {
+  flex: 1;
+  padding: 14px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  font-size: 19px;
+  color: #999;
+}
+.tb__close {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.18);
+  font-size: 30px;
+  line-height: 1;
+  color: #fff;
+}
+.tb__banner {
+  margin: 14px 16px 6px;
+  padding: 22px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #ff5000, #ff9a3c);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tb__banner span {
+  font-size: 26px;
+}
+.tb__banner em {
+  font-style: normal;
+  font-size: 18px;
+  opacity: 0.85;
+}
+.tb__grid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 10px 16px 20px;
+}
+.tb__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff;
+}
+.tb__thumb {
+  display: block;
+  height: 150px;
+  border-radius: 8px;
+}
+.tb__name {
+  font-size: 17px;
+  line-height: 1.4;
+  color: #333;
+}
+.tb__price {
+  font-size: 20px;
+  color: #ff5000;
+}
+.tb__nav {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 14px 0 26px;
+  border-top: 1px solid #ddd;
+  background: #fff;
+  font-size: 16px;
+  text-align: center;
+  color: #888;
+}
+
+/* ---------- OA 表单 ---------- */
+.oa {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.oa__title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 500;
+  color: rgba(240, 246, 252, 0.95);
+}
+.oa__hint {
+  margin: -10px 0 0;
+  font-size: 18px;
+  color: rgba(233, 239, 246, 0.4);
+}
+.oa__field {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.oa__label {
+  font-size: 19px;
+  color: rgba(233, 239, 246, 0.45);
+}
+.oa__chips {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.oa__sel {
+  position: relative;
+}
+.oa__selbtn {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 18px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 20px;
+  text-align: left;
+  color: rgba(233, 239, 246, 0.4);
+}
+.oa__selbtn.is-on {
+  border-color: rgba(63, 169, 201, 0.5);
+  color: rgba(240, 246, 252, 0.92);
+}
+.oa__selval {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oa__selarrow {
+  flex: none;
+  margin-left: 12px;
+  font-size: 16px;
+  color: rgba(233, 239, 246, 0.5);
+}
+.oa__opts {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: #0d1319;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+.oa__opt {
+  display: block;
+  width: 100%;
+  padding: 16px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 19px;
+  text-align: left;
+  color: rgba(233, 239, 246, 0.8);
+}
+.oa__opt.is-on {
+  background: rgba(63, 169, 201, 0.16);
+  color: #bfe6f4;
+}
+.oa__err {
+  margin: 0;
+  font-size: 18px;
+  color: #e08a8a;
+}
+.oa__submit {
+  margin-top: 6px;
+  padding: 22px;
+  border: 0;
+  border-radius: 14px;
+  background: #2f8fb0;
+  font-size: 23px;
+  color: #fff;
+}
+.oa__submit.is-off {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(233, 239, 246, 0.35);
+}
+.oa__waiting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 24px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 20px;
+  color: rgba(233, 239, 246, 0.6);
+}
+.oa__spin {
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid rgba(127, 208, 232, 0.3);
+  border-top-color: #7fd0e8;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.oa__reject {
+  padding: 24px;
+  border: 1px solid rgba(224, 82, 82, 0.45);
+  border-radius: 14px;
+  background: rgba(224, 82, 82, 0.08);
+}
+.oa__rejectfrom {
+  margin: 0 0 12px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  color: #e07c7c;
+}
+.oa__rejectbody {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.8;
+  color: rgba(240, 214, 214, 0.9);
+}
+.oa__rejectbtn {
+  width: 100%;
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid rgba(224, 82, 82, 0.4);
+  border-radius: 12px;
+  background: rgba(224, 82, 82, 0.12);
+  font-size: 21px;
+  color: #f0c0c0;
+}
+.oa__warn {
+  padding: 22px;
+  border: 1px solid rgba(224, 163, 82, 0.4);
+  border-radius: 14px;
+  background: rgba(224, 163, 82, 0.08);
+}
+.oa__warn p {
+  margin: 0 0 10px;
+  font-size: 20px;
+  line-height: 1.7;
+  color: rgba(240, 226, 208, 0.85);
+}
+.oa__warn p:last-child {
+  margin: 0;
+}
+.oa__ok {
+  padding: 26px;
+  border: 1px solid rgba(110, 231, 168, 0.4);
+  border-radius: 14px;
+  background: rgba(110, 231, 168, 0.08);
+}
+.oa__ok p {
+  margin: 0 0 8px;
+  font-size: 24px;
+  color: rgba(200, 246, 224, 0.95);
+}
+.oa__oksub {
+  font-size: 18px !important;
+  color: rgba(200, 246, 224, 0.5) !important;
+}
+
+/* 模因载体 */
+.meme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0 20px;
+}
+.meme__cv {
+  width: 100%;
+  border-radius: 16px;
+  background: #05060a;
+}
+.meme__note {
+  margin: 0;
+  font-size: 18px;
+  color: rgba(233, 239, 246, 0.4);
+}
+
