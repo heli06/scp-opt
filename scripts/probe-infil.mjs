@@ -247,12 +247,12 @@ async function main() {
   await readDoc('钉钉', '技术研发大群')
   console.log('  已读标记：', await ev(`Object.keys(window.__game.getState().flags).filter((k) => k.startsWith('read.lina')).join(',')`))
 
-  // 屠夫名片
+  // 屠夫名片：点群聊里他的头像
   let office = ''
   for (let i = 0; i < 4 && !office; i++) {
-    await clickText('.lina__msg-who', '屠夫')
+    await ev(`document.querySelector('.ava--btn')?.click()`)
     await sleep(600)
-    office = await ev(`document.querySelector('.lina__card-meta dd')?.textContent ?? ''`)
+    office = await ev(`document.querySelectorAll('.prof__meta dd')[1]?.textContent ?? ''`)
   }
   console.log('屠夫办公室：', office)
   if (!office.includes('9楼')) throw new Error('名片上没有办公室')
@@ -297,7 +297,7 @@ async function main() {
   if (!(await ev(`!!document.querySelector('.link__tabs')`))) throw new Error('没打开 SCP-Link')
   await ev(`window.__game.setState({ linkTab: 'task' })`)
   await sleep(700)
-  const hasGo = await ev(`!!document.querySelector('.link-reason-go')`)
+  const hasGo = await ev(`!!document.querySelector('.task-card__go')`)
   console.log(
     '任务行有推理入口：',
     hasGo ? '是' : '否',
@@ -306,7 +306,7 @@ async function main() {
         const g = window.__game.getState()
         return {
           tab: g.linkTab,
-          tasks: [...document.querySelectorAll('.link-thread__name')].map((x) => x.textContent),
+          tasks: [...document.querySelectorAll('.task-card__title')].map((x) => x.textContent),
           pane: (document.querySelector('.link-pane')?.textContent ?? '').slice(0, 60),
           hasBack: !!document.querySelector('.link-chat__back--top'),
           yinlangTask: g.flags['task.yinlang'] === true,
@@ -317,9 +317,9 @@ async function main() {
     ),
   )
   if (!hasGo) throw new Error('读完之后任务行没有推理入口')
-  await clickSel('.link-reason-go')
+  await clickSel('.task-card__go')
   await sleep(700)
-  await ev(`document.querySelector('.link-reason-go')?.click()`)
+  await ev(`document.querySelector('.task-card__go')?.click()`)
   await sleep(700)
   if (!(await ev(`!!document.querySelector('.reason')`))) throw new Error('没能打开第二份推理面板')
 
@@ -361,6 +361,16 @@ async function main() {
   await clickText('.reason__submit', '收起卷宗')
   await sleep(600)
 
+  // 6.5) 汇报：李原的三句话是选项，依次点掉
+  await clickText('.link-tab', '通讯')
+  await sleep(500)
+  await clickText('.link-thread', 'Sylvia')
+  await sleep(700)
+  for (let i = 0; i < 10 && !(await flag('oa.team.available')); i++) {
+    await clickSel('.link-choice__btn')
+    await sleep(900)
+  }
+
   // 7) 汇报 → 特遣队申请被退回
   await waitFor(() => flag('oa.team.available'), 12000, '她要你去申请特遣队')
   await clickText('.link-tab', 'OA')
@@ -381,8 +391,13 @@ async function main() {
   await sleep(400)
   await clickText('.link-thread', 'Sylvia')
   await sleep(700)
-  if (!(await clickText('.link-choice__btn', '特遣队那边'))) throw new Error('她那里没有该出现的选项')
+  if (!(await clickText('.link-choice__btn', '申请又没批下来'))) throw new Error('她那里没有该出现的选项')
   await sleep(1200)
+  // 还有一句「啊？我？」
+  for (let i = 0; i < 6 && !(await flag('sms.permit')); i++) {
+    await clickSel('.link-choice__btn')
+    await sleep(800)
+  }
   await waitFor(() => flag('sms.permit'), 12000, '访客许可')
 
   await clickSel('.link__back')

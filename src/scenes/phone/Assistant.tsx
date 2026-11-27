@@ -28,8 +28,6 @@ export function Assistant({ ball }: { ball: boolean }) {
   const [text, setText] = useState('主人，有事叫我～')
   const [level, setLevel] = useState(0)
   const [bottom, setBottom] = useState(200)
-  /** 主动提示：审讯做完、案件还没梳理时，冒一次 */
-  const [nudge, setNudge] = useState<{ text: string; go?: () => void } | null>(null)
   const drag = useRef<{ y: number; from: number; moved: boolean } | null>(null)
 
   // 换了大节点就把提示层数重置
@@ -43,66 +41,62 @@ export function Assistant({ ball }: { ball: boolean }) {
     setMode('menu')
   }, [sector])
 
-  // 主动插话：条件满足时冒一次，玩家点掉就不再重复
-  const saidRef = useRef<Set<string>>(new Set())
-  useEffect(() => {
-    const queue: { key: string; text: string; go?: () => void }[] = []
-    if (flags['ch02.done'] === true && flags['reason.pantry.done'] !== true) {
-      queue.push({
-        key: 'pet.said.pantry',
-        text: '主人，两份口供都到手了，要不要把案发经过理一遍？',
-        go: () => useGame.getState().setReasonOpen('pantry'),
-      })
-    }
-    if (flags['oa.phish.available'] === true && flags['oa.phish.done'] !== true) {
-      queue.push({
-        key: 'pet.said.college',
-        text: '主人，你似乎有在音浪科技工作的同学哦~ 基金会有很多非常规手段，你看看 OA 系统里有没有能用的？',
-      })
-    }
-    if (flags['oa.phish.done'] === true && flags['phish.sent.ok'] !== true) {
-      queue.push({ key: 'pet.said.phish', text: '链接生成好了，主人。去微信里发给莉娜吧。' })
-    }
-    if (flags['app.lina'] === true && flags['read.lina.all'] !== true) {
-      queue.push({ key: 'pet.said.lina', text: '桌面上多了个东西——我能进去了。里面应该有不少能看的。' })
-    }
-    if (flags['read.lina.ding_main'] === true) {
-      queue.push({
-        key: 'pet.said.tufu',
-        text: '这个屠夫……看来是司马的推行者呢。要不要点一下他的头像，看看详细资料？',
-      })
-    }
-    if (flags['read.lina.wx_group'] === true) {
-      queue.push({ key: 'pet.said.group', text: '莉娜的同事们突然都变得好可怕……' })
-    }
-    if (flags['read.lina.diary'] === true) {
-      queue.push({ key: 'pet.said.diary', text: '莉娜好像状态不太好呢……她能支撑多久？' })
-    }
-    if (flags['read.lina.all'] === true) {
-      queue.push({
-        key: 'pet.said.reason2',
-        text: '主人可以去推理面板进行推理了。当然，想再看看也可以。',
-        go: () => useGame.getState().setReasonOpen('yinlang'),
-      })
-    }
+  // 主动插话由标记决定：没确认就一直挂在屏幕上，确认后写标记
+  const tipQueue: { key: string; text: string; go?: () => void }[] = []
+  if (flags['ch02.done'] === true && flags['reason.pantry.done'] !== true) {
+    tipQueue.push({
+      key: 'pet.said.pantry',
+      text: '主人，两份口供都到手了，要不要把案发经过理一遍？',
+      go: () => useGame.getState().setReasonOpen('pantry'),
+    })
+  }
+  if (flags['oa.phish.available'] === true && flags['oa.phish.done'] !== true) {
+    tipQueue.push({
+      key: 'pet.said.college',
+      text: '主人，你似乎有在音浪科技工作的同学哦~ 基金会有很多非常规手段，你看看 OA 系统里有没有能用的？',
+    })
+  }
+  if (flags['oa.phish.done'] === true && flags['phish.sent.ok'] !== true) {
+    tipQueue.push({ key: 'pet.said.phish', text: '链接生成好了，主人。去微信里发给莉娜吧。' })
+  }
+  if (flags['app.lina'] === true && flags['read.lina.all'] !== true) {
+    tipQueue.push({ key: 'pet.said.lina', text: '桌面上多了个东西——我能进去了。里面应该有不少能看的。' })
+  }
+  if (flags['read.lina.ding_main'] === true) {
+    tipQueue.push({
+      key: 'pet.said.tufu',
+      text: '这个屠夫……看来是司马的推行者呢。要不要点一下他的头像，看看详细资料？',
+    })
+  }
+  if (flags['read.lina.wx_group'] === true) {
+    tipQueue.push({ key: 'pet.said.group', text: '莉娜的同事们突然都变得好可怕……' })
+  }
+  // 只有读到周五那篇（察觉到不对），才提醒莉娜状态不对
+  if (flags['read.lina.diary.fri'] === true) {
+    tipQueue.push({ key: 'pet.said.diary', text: '莉娜好像状态不太好呢……她能支撑多久？' })
+  }
+  if (flags['read.lina.all'] === true) {
+    tipQueue.push({
+      key: 'pet.said.reason2',
+      text: '主人可以去推理面板进行推理了。当然，想再看看也可以。',
+      go: () => useGame.getState().setReasonOpen('yinlang'),
+    })
+  }
+  const tip = tipQueue.find((q) => flags[q.key] !== true) ?? null
 
-    const next = queue.find((q) => flags[q.key] !== true && !saidRef.current.has(q.key))
-    if (!next) return
-    saidRef.current.add(next.key)
-    setNudge({ text: next.text, go: next.go })
-    setOpen(true)
-    useGame.getState().setFlag(next.key, true)
-  }, [flags])
+  const dismissTip = () => {
+    if (tip) useGame.getState().setFlag(tip.key, true)
+  }
 
-  // 主动插话不挡操作，几秒后自己收起来
+  // 玩家开始操作（点任何地方）就收起提示，避免它一直挡着界面；
+  // 用捕获阶段，先收起再让这次点击照常落到目标上。
+  const tipKey = tip?.key
   useEffect(() => {
-    if (!nudge) return
-    const t = window.setTimeout(() => {
-      setNudge(null)
-      setOpen(false)
-    }, 6000)
-    return () => window.clearTimeout(t)
-  }, [nudge])
+    if (!tipKey) return
+    const hide = () => useGame.getState().setFlag(tipKey, true)
+    window.addEventListener('pointerdown', hide, { once: true, capture: true })
+    return () => window.removeEventListener('pointerdown', hide, true)
+  }, [tipKey])
 
   const tips = hintsAt(cursor, flags)
   const stageIdx = Math.max(0, ORDER.indexOf(stage))
@@ -139,7 +133,7 @@ export function Assistant({ ball }: { ball: boolean }) {
     const scale = stageEl ? stageEl.getBoundingClientRect().width / 750 : 1
     const dy = (drag.current.y - e.clientY) / (scale || 1)
     if (Math.abs(dy) > 6) drag.current.moved = true
-    setBottom(Math.max(120, Math.min(980, drag.current.from + dy)))
+    setBottom(Math.max(120, Math.min(760, drag.current.from + dy)))
   }
 
   const onPointerUp = () => {
@@ -147,7 +141,16 @@ export function Assistant({ ball }: { ball: boolean }) {
     drag.current = null
     if (moved) return
     playSe('open')
-    setOpen((o) => !o)
+    if (open || tip) {
+      setOpen(false)
+      dismissTip()
+    } else {
+      setOpen(true)
+    }
+  }
+
+  const onPointerCancel = () => {
+    drag.current = null
   }
 
   return (
@@ -160,6 +163,7 @@ export function Assistant({ ball }: { ball: boolean }) {
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
           aria-label="大肥鱼"
         >
           <img src={avatarImg} alt="" />
@@ -178,34 +182,34 @@ export function Assistant({ ball }: { ball: boolean }) {
         </button>
       )}
 
-      {/* 手动打开的气泡才加遮罩；主动插话不加，否则会吃掉玩家下一次点击 */}
-      {open && !nudge ? (
+      {/* 手动打开的气泡才加遮罩；主动提示不加，避免吃掉玩家下一次点击 */}
+      {open && !tip ? (
         <button
           className="pet-scrim"
           type="button"
           aria-label="收起"
           onClick={() => {
             setOpen(false)
-            setNudge(null)
+            dismissTip()
           }}
         />
       ) : null}
 
-      {open ? (
+      {open || tip ? (
         <div className={ball ? 'pet-bubble is-ball' : 'pet-bubble'} style={ball ? { bottom: bottom + 96 } : undefined}>
-          {nudge ? (
+          {tip ? (
             <>
               <p className="pet-bubble__title">大肥鱼</p>
-              <p className="pet-bubble__text">{nudge.text}</p>
+              <p className="pet-bubble__text">{tip.text}</p>
               <div className="pet-bubble__acts">
-                {nudge.go ? (
+                {tip.go ? (
                   <button
                     type="button"
                     className="pet-act is-primary"
                     onClick={() => {
                       playSe('open')
-                      nudge.go?.()
-                      setNudge(null)
+                      tip.go?.()
+                      dismissTip()
                       setOpen(false)
                     }}
                   >
@@ -217,11 +221,11 @@ export function Assistant({ ball }: { ball: boolean }) {
                   className="pet-act"
                   onClick={() => {
                     playSe('click')
-                    setNudge(null)
+                    dismissTip()
                     setOpen(false)
                   }}
                 >
-                  {nudge.go ? '等一下' : '知道了'}
+                  {tip.go ? '等一下' : '知道了'}
                 </button>
               </div>
             </>

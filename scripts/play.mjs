@@ -176,7 +176,21 @@ const TABS = { chat: 0, task: 1, notice: 2, oa: 3, me: 4 }
 /** 大肥鱼的气泡会盖住桌面图标和页签，点之前先关掉 */
 async function dismissPet() {
   if (!(await evaluate(`!!document.querySelector('.pet-bubble')`))) return
-  if (!(await clickText('.pet-act', '等一下'))) await clickSel('.pet')
+  // 主动提示：有跳转的是「等一下」，纯提示是「知道了」
+  if (await clickText('.pet-act', '等一下')) {
+    await sleep(320)
+    return
+  }
+  if (await clickText('.pet-act', '知道了')) {
+    await sleep(320)
+    return
+  }
+  // 手动打开的气泡
+  if (await clickText('.pet-act', '没事了')) {
+    await sleep(320)
+    return
+  }
+  if (!(await clickSel('.pball'))) await clickSel('.pet')
   await sleep(320)
 }
 
@@ -474,7 +488,7 @@ async function solveReason(id) {
   await openLinkApp()
   await openTab('task')
   await sleep(300)
-  const opened = await clickText('.link-reason-go', '推理')
+  const opened = await clickText('.task-card__go', '推理')
   if (!opened) return false
   await sleep(700)
   const answers = await evaluate(
@@ -588,9 +602,8 @@ async function readAllRecords() {
   }
 
   await readDoc('钉钉', '技术研发大群')
-  // 屠夫的名片：办公室在 9 楼
-  // 名片现在是记录顶部的卡片
-  await evaluate(`document.querySelector('.lina__tufu')?.click()`)
+  // 屠夫的名片：点消息里的头像进资料页
+  await evaluate(`document.querySelector('.ava--btn')?.click()`)
   await sleep(500)
   await evaluate(`document.querySelector('.lina .appwin__back')?.click()`)
   await sleep(350)

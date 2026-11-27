@@ -126,10 +126,10 @@ async function main() {
   // 任务列表里应该有「推理」按钮
   await clickText('.link-tab', '任务')
   await sleep(500)
-  const hasGo = await evaluate(`!!document.querySelector('.link-reason-go')`)
+  const hasGo = await evaluate(`!!document.querySelector('.task-card__go')`)
   console.log('任务行上的推理入口：', hasGo ? '有' : '没有')
   if (!hasGo) throw new Error('待推理状态，任务列表没有推理按钮')
-  await clickSel('.link-reason-go')
+  await clickSel('.task-card__go')
   await sleep(700)
   await shot('reason-open')
 

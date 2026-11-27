@@ -225,7 +225,7 @@ async function main() {
   // 审讯完了：先去把案发经过理一遍，她才会有回音
   await click('.link__tabs .link-tab:nth-child(2)', '任务')
   await sleep(600)
-  if (!(await evaluate(`!!document.querySelector('.link-reason-go')`))) {
+  if (!(await evaluate(`!!document.querySelector('.task-card__go')`))) {
     await shot('04-no-reason-entry')
     const why = await evaluate(`(() => {
       const g = window.__game.getState()
@@ -234,13 +234,13 @@ async function main() {
         done: g.flags['ch02.done'] === true,
         d8: g.flags['ch02.done.d8832'] === true,
         d9: g.flags['ch02.done.d9104'] === true,
-        tasks: document.querySelectorAll('.link-thread').length,
+        tasks: document.querySelectorAll('.task-card').length,
         linkTab: g.linkTab,
       }
     })()`)
     throw new Error(`审讯做完了，任务列表却没有「推理」入口：${JSON.stringify(why)}`)
   }
-  await click('.link-reason-go', '推理')
+  await click('.task-card__go', '推理')
   await sleep(700)
   const answers = await evaluate(`window.__cases.find((c) => c.id === 'pantry').answers`)
   for (let i = 0; i < answers.length; i++) {

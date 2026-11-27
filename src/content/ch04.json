@@ -12,9 +12,33 @@
     { "t": "waitFlag", "key": "read.lina.all" },
     { "t": "waitFlag", "key": "reason.yinlang.done" },
     { "t": "push", "thread": "sylvia", "delay": 1500 },
-    { "t": "chat", "who": "sylvia", "text": "屠夫……司马系统。你这份梳理我看过了。" },
-    { "t": "chat", "who": "sylvia", "text": "广告里那个脚本，应该就是从这里导出来的。" },
-    { "t": "chat", "who": "sylvia", "text": "去 OA 申请机动特遣队，让他们介入。" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [
+        {
+          "label": "音浪科技有个叫屠夫的技术高管，搞了个降本增效的司马系统。好像把员工都搞得不太正常了。",
+          "reply": "音浪科技有个叫屠夫的技术高管，搞了个降本增效的司马系统。好像把员工都搞得不太正常了。"
+        }
+      ]
+    },
+    { "t": "chat", "who": "sylvia", "text": "看来这个司马系统也是一个模因……那个摇一摇广告呢？" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [
+        {
+          "label": "似乎和一个注入广告页的脚本有关。这个脚本里应该下了模因。",
+          "reply": "似乎和一个注入广告页的脚本有关。这个脚本里应该下了模因。"
+        }
+      ]
+    },
+    { "t": "chat", "who": "sylvia", "text": "那你去OA系统申请一下，让机动特遣队出动查一下吧。" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [{ "label": "好。", "reply": "好。" }]
+    },
     { "t": "setFlag", "key": "oa.team.available", "value": true },
     { "t": "waitFlag", "key": "oa.team.submitted" },
     { "t": "push", "thread": "sys", "delay": 3000 },
@@ -25,15 +49,14 @@
     {
       "t": "choice",
       "thread": "sylvia",
-      "options": [
-        {
-          "label": "特遣队那边……也没批下来。",
-          "reply": "特遣队那边……也没批下来。"
-        }
-      ]
+      "options": [{ "label": "申请又没批下来……", "reply": "申请又没批下来……" }]
     },
-    { "t": "chat", "who": "sylvia", "text": "预料之中。" },
-    { "t": "chat", "who": "sylvia", "text": "那你线下去一趟音浪科技，给屠夫的办公室放一个窃听器。" },
+    { "t": "chat", "who": "sylvia", "text": "不然你线下去一趟音浪科技，给那个叫屠夫的安放一下窃听器。" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [{ "label": "啊？我？", "reply": "啊？我？" }]
+    },
     { "t": "chat", "who": "sylvia", "text": "多发挥下你的主观能动性。加油。" },
     { "t": "setFlag", "key": "sms.permit", "value": true },
     { "t": "push", "thread": "sys", "delay": 1600 },

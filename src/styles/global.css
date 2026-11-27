@@ -3822,10 +3822,10 @@ button {
   padding: 16px 18px;
 }
 .reason__title {
-  font-size: 20px;
+  font-size: var(--fs-title);
 }
 .reason__count {
-  font-size: 17px;
+  font-size: var(--fs-sub);
 }
 .reason__body {
   flex: 1;
@@ -3833,13 +3833,13 @@ button {
 }
 .reason__line {
   margin: 0 0 22px;
-  font-size: 22px;
+  font-size: var(--fs-title);
   line-height: 1.9;
 }
 .reason__blank {
-  min-width: 110px;
-  padding: 2px 10px;
-  font-size: 22px;
+  min-width: 132px;
+  padding: 4px 12px;
+  font-size: var(--fs-title);
   border-bottom-width: 2px;
 }
 .reason__blank.is-filled {
@@ -3847,11 +3847,12 @@ button {
   border-radius: 6px 6px 0 0;
 }
 .reason__word {
-  padding: 10px 14px;
-  font-size: 19px;
+  min-height: 60px;
+  padding: 16px 20px;
+  font-size: var(--fs-body);
 }
 .reason__bank {
-  max-height: 34%;
+  max-height: 38%;
   overflow-y: auto;
   padding: 14px 20px;
 }
@@ -3860,23 +3861,24 @@ button {
 }
 .reason__hint,
 .reason__wrong {
-  font-size: 17px;
+  font-size: var(--fs-sub);
 }
 .reason__submit {
-  font-size: 20px;
-  padding: 14px 30px;
+  font-size: var(--fs-body);
+  padding: 15px 32px;
 }
 .reason__done-title {
-  font-size: 17px;
+  font-size: var(--fs-sub);
 }
 .reason__done-text {
-  font-size: 20px;
+  font-size: var(--fs-body);
 }
 .reason__pet-text {
-  font-size: 19px;
+  font-size: var(--fs-body);
 }
 .reason__pet-btn {
-  font-size: 17px;
+  font-size: var(--fs-sub);
+  padding: 12px 18px;
 }
 
 /* ---------- 微信 ---------- */
@@ -4147,3 +4149,85 @@ button {
 .link-oa__rec-note { font-size: var(--fs-note); color: rgba(200, 215, 225, 0.45); }
 .link-oa__rec-state { font-size: var(--fs-note); color: #7fd0a8; }
 .link-oa__rec-state.is-bad { color: #e0a0a0; }
+
+/* ---------- 任务卡片：状态和推理入口各占一行，不再互相遮挡 ---------- */
+.task-card {
+  margin: 14px 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.035);
+  overflow: hidden;
+}
+.task-card__main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 18px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.task-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.task-card__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.task-card__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-body);
+  line-height: 1.35;
+  color: rgba(233, 239, 246, 0.94);
+}
+.task-card__state {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(63, 169, 201, 0.16);
+  font-size: var(--fs-time);
+  color: #8fd8ec;
+}
+.task-card__state.is-done {
+  background: rgba(127, 208, 168, 0.14);
+  color: #7fd0a8;
+}
+.task-card__code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: var(--fs-time);
+  color: rgba(200, 215, 225, 0.4);
+}
+.task-card__summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+  color: rgba(200, 215, 225, 0.55);
+}
+.task-card__foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 18px 16px;
+}
+.task-card__go {
+  padding: 12px 26px;
+  border: 1px solid rgba(63, 169, 201, 0.55);
+  border-radius: 999px;
+  background: rgba(63, 169, 201, 0.16);
+  font-size: var(--fs-sub);
+  color: #bfe6f4;
+}
+
+/* 任务简报里保留换行 */
+.report__text {
+  white-space: pre-line;
+}

@@ -7,12 +7,17 @@ export interface TaskItem {
   /** 列表右侧的状态；有 derive 时按标记实时算 */
   state: string
   summary: string
+  priority?: string
+  /** 任务背景 */
+  background?: string
+  /** 任务目标 */
+  goal?: string
+  /** 补充说明，没有就不显示这一节 */
+  note?: string
   /** 满足这个标记才出现在列表里；没有就一直有 */
   show?: string
   /** 打开后显示事故报告（而不是简易详情） */
   report?: boolean
-  /** 简易详情的内容 */
-  detail?: string[]
 }
 
 /**
@@ -33,13 +38,12 @@ export const TASKS: TaskItem[] = [
     title: '音浪摇一摇广告异常调查',
     from: 'Sylvia · 外勤 3 组组长',
     state: '进行中',
-    summary: '追踪音浪 APP 开屏摇一摇广告的异常，确认其中的模因载体。',
+    priority: '中',
+    summary: '已确认摇一摇广告携带模因，需渗透音浪科技查清来源。',
     show: 'task.yinlang',
-    detail: [
-      '任务背景：D-8832 在未主动摇动手机的情况下，于音浪开屏广告期间出现手部抽搐，休谟指数同步下探。',
-      '目标：确认广告内容是否携带模因，并记录触发条件。',
-      '备注：站点现实稳定锚覆盖范围内，直接暴露风险较低。',
-    ],
+    background:
+      '音浪 APP 的开屏摇一摇广告已被确认为模因载体。注入广告页的脚本疑似由音浪科技内部系统导出。',
+    goal: '渗透音浪科技，查清模因脚本的来源与负责人。',
   },
 ]
 

@@ -212,10 +212,30 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const openTaskItem = openTask ? tasks.find((t) => t.code === openTask) ?? null : null
   const stateOf = (t: (typeof tasks)[number]) => taskState(t, flags)
 
-  // 卷宗对应的推理：证据链区块用它决定显示什么
-  const reasonCase = caseOfTask(BRIEF.code)
-  const reasonReady = reasonCase ? canReason(flags, reasonCase) : false
-  const reasonDone = reasonCase ? isDone(flags, reasonCase.id) : false
+  // 卷宗对应的推理：当前打开的任务决定显示什么
+  const detailCase = openTask ? caseOfTask(openTask) : null
+  const detailReady = detailCase ? canReason(flags, detailCase) : false
+  const detailDone = detailCase ? isDone(flags, detailCase.id) : false
+  const reasonBlock = detailCase ? (
+    <section className="report__sec report__sec--reason">
+      <h4>证据链</h4>
+      <p className="report__note">
+        {detailDone
+          ? '梳理已完成，结论已归档。'
+          : detailReady
+            ? '证据已归档，可以把经过理一遍。'
+            : '证据不足 · 还差一些记录'}
+      </p>
+      <button
+        type="button"
+        className={detailReady ? 'report__reason' : 'report__reason is-off'}
+        disabled={!detailReady}
+        onClick={() => useGame.getState().setReasonOpen(detailCase.id)}
+      >
+        {detailDone ? '查看结论' : '梳理案情'}
+      </button>
+    </section>
+  ) : null
 
   // OA 首页的流程入口：可用性由标记决定，点进去才填表
   const dtestOn = flags['oa.dtest.available'] === true && flags['oa.dtest.submitted'] !== true
@@ -500,46 +520,48 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
         {tab === 'task' && !openTask ? (
           <div className="link-list">
-            {tasks.map((t) => (
-              <div key={t.code} className="link-row">
-              <button
-                className="link-thread"
-                type="button"
-                onClick={() => {
-                  playSe('open')
-                  setOpenTask(t.code)
-                }}
-              >
-                <span className="link-thread__avatar link-thread__avatar--task">T</span>
-                <span className="link-thread__main">
-                  <span className="link-thread__row">
-                    <span className="link-thread__name">{t.title}</span>
-                    <span className="link-thread__time">{stateOf(t)}</span>
-                  </span>
-                  <span className="link-thread__last">
-                    {t.code} · {t.summary}
-                  </span>
-                </span>
-              </button>
-              {/* 待推理时直接在列表上给一个入口，不用点进卷宗 */}
-              {(() => {
-                const rc = caseOfTask(t.code)
-                if (!rc || !canReason(flags, rc) || isDone(flags, rc.id)) return null
-                return (
+            {tasks.map((t) => {
+              const rc = caseOfTask(t.code)
+              const rid = rc && canReason(flags, rc) && !isDone(flags, rc.id) ? rc.id : null
+              return (
+                <div key={t.code} className="task-card">
                   <button
+                    className="task-card__main"
                     type="button"
-                    className="link-reason-go"
                     onClick={() => {
                       playSe('open')
-                      useGame.getState().setReasonOpen(rc.id)
+                      setOpenTask(t.code)
                     }}
                   >
-                    推理
+                    <span className="link-thread__avatar link-thread__avatar--task">T</span>
+                    <span className="task-card__body">
+                      <span className="task-card__row">
+                        <span className="task-card__title">{t.title}</span>
+                        <span className={stateOf(t) === '已归档' ? 'task-card__state is-done' : 'task-card__state'}>
+                          {stateOf(t)}
+                        </span>
+                      </span>
+                      <span className="task-card__code">{t.code}</span>
+                      <span className="task-card__summary">{t.summary}</span>
+                    </span>
                   </button>
-                )
-              })()}
-            </div>
-            ))}
+                  {rid ? (
+                    <div className="task-card__foot">
+                      <button
+                        type="button"
+                        className="task-card__go"
+                        onClick={() => {
+                          playSe('open')
+                          useGame.getState().setReasonOpen(rid)
+                        }}
+                      >
+                        去推理
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
             {tasks.length === 0 ? <p className="link-empty">暂无任务</p> : null}
           </div>
         ) : null}
@@ -551,30 +573,52 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
             </button>
 
             {openTask !== BRIEF.code ? (
-              <div className="report">
-                <div className="report__head">
-                  <span className="report__code">{openTask}</span>
-                  <span className="report__state">{openTaskItem ? stateOf(openTaskItem) : ''}</span>
+              <>
+                <div className="report">
+                  <div className="report__head">
+                    <span className="report__code">{openTask}</span>
+                    <span className="report__state">{openTaskItem ? stateOf(openTaskItem) : ''}</span>
+                  </div>
+                  <h3 className="report__title">{openTaskItem?.title ?? ''}</h3>
+                  <dl className="report__meta">
+                    <dt>发件人</dt>
+                    <dd>{openTaskItem?.from ?? ''}</dd>
+                    <dt>优先级</dt>
+                    <dd>{openTaskItem?.priority ?? '中'}</dd>
+                    <dt>状态</dt>
+                    <dd>{openTaskItem ? stateOf(openTaskItem) : ''}</dd>
+                  </dl>
                 </div>
-                <h3 className="report__title">{openTaskItem?.title ?? ''}</h3>
-                <dl className="report__meta">
-                  <dt>发件人</dt>
-                  <dd>{openTaskItem?.from ?? ''}</dd>
-                  <dt>状态</dt>
-                  <dd>{openTaskItem ? stateOf(openTaskItem) : ''}</dd>
-                </dl>
-                {(openTaskItem?.detail ?? []).map((p, i) => (
-                  <section key={i} className="report__sec">
-                    <p>{p}</p>
+
+                {openTaskItem?.background ? (
+                  <section className="report__sec">
+                    <h4>任务背景</h4>
+                    <p className="report__text">{openTaskItem.background}</p>
                   </section>
-                ))}
-              </div>
+                ) : null}
+
+                {openTaskItem?.goal ? (
+                  <section className="report__sec">
+                    <h4>任务目标</h4>
+                    <p>{openTaskItem.goal}</p>
+                  </section>
+                ) : null}
+
+                {openTaskItem?.note ? (
+                  <section className="report__sec">
+                    <h4>备注</h4>
+                    <p className="report__note">{openTaskItem.note}</p>
+                  </section>
+                ) : null}
+
+                {reasonBlock}
+              </>
             ) : (
             <>
             <div className="report">
               <div className="report__head">
                 <span className="report__code">{BRIEF.code}</span>
-                <span className="report__state">{BRIEF.state}</span>
+                <span className="report__state">{openTaskItem ? stateOf(openTaskItem) : BRIEF.state}</span>
               </div>
               <h3 className="report__title">{BRIEF.title}</h3>
 
@@ -586,13 +630,13 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                 <dt>优先级</dt>
                 <dd>{BRIEF.priority}</dd>
                 <dt>状态</dt>
-                <dd>{BRIEF.state}</dd>
+                <dd>{openTaskItem ? stateOf(openTaskItem) : BRIEF.state}</dd>
               </dl>
             </div>
 
             <section className="report__sec">
               <h4>事故概述</h4>
-              <p>
+              <p className="report__text">
                 {BRIEF.overview.split(/(D-\d{4})/g).map((p, i) => {
                   const m = /^D-(\d{4})$/.exec(p)
                   if (!m) return <span key={i}>{p}</span>
@@ -661,26 +705,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
               <p className="report__note">{BRIEF.note}</p>
             </section>
 
-            {reasonCase ? (
-              <section className="report__sec report__sec--reason">
-                <h4>证据链</h4>
-                <p className="report__note">
-                  {reasonDone
-                    ? '梳理已完成，结论已归档。'
-                    : reasonReady
-                      ? '两份口供已归档，可以把案发经过理一遍。'
-                      : '证据不足 · 还差 1 份口供'}
-                </p>
-                <button
-                  type="button"
-                  className={reasonReady ? 'report__reason' : 'report__reason is-off'}
-                  disabled={!reasonReady}
-                  onClick={() => useGame.getState().setReasonOpen(reasonCase.id)}
-                >
-                  {reasonDone ? '查看结论' : '梳理案情'}
-                </button>
-              </section>
-            ) : null}
+            {reasonBlock}
             </>
             )}
           </div>
@@ -720,16 +745,6 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
               </>
             ) : (
               <>
-                {flags['oa.dtest.submitted'] === true ? (
-                  <div className="oa__done">
-                    <p className="oa__doneid">OA-20261125-0087</p>
-                    <p className="oa__donestate">
-                      {flags['oa.rejected'] === true
-                        ? 'D 级人员测试申请 · 已被驳回，详见系统通知'
-                        : 'D 级人员测试申请 · 审批中'}
-                    </p>
-                  </div>
-                ) : null}
                 <div className="link-oa">
                   {oaItems.map((it) => (
                     <button
