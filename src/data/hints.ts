@@ -47,6 +47,35 @@ export function hintsAt(cursor: number, flags: Flags): string[] {
     return ['两段都审完了，Sylvia 马上会来找你。']
   }
 
+  // 第四幕：钓鱼取证 → 夜探
+  if (stage === 'infil') {
+    if (flags['oa.phish.done'] !== true) {
+      return [
+        '这次得用非常规手段。去 OA 申请「钓鱼攻击工具」。',
+        '伪造类型要按莉娜的喜好挑——先翻翻她的朋友圈。',
+      ]
+    }
+    if (flags['phish.sent.ok'] !== true) {
+      return ['链接在剪贴板里了。打开微信，发给莉娜。', '发之前先确认类型选对了，选错她不会点。']
+    }
+    if (flags['read.lina.all'] !== true) {
+      return ['桌面上多了「莉娜的手机」。', '钉钉、微信、日记都看完，别忘了点一下屠夫的头像。']
+    }
+    if (flags['reason.yinlang.done'] !== true) {
+      return ['去「任务」列表，点音浪那条右边的「推理」。']
+    }
+    if (flags['oa.team.rejected'] !== true) {
+      return ['把结论告诉 Sylvia。']
+    }
+    if (flags['sms.permit'] !== true) {
+      return ['等她把现场的安排发给你。']
+    }
+    if (flags['oa.hypno.done'] !== true) {
+      return ['夜里进不去，去 OA 申请「远程精神催眠」。']
+    }
+    return ['9 楼走廊有保安巡逻。', '等他走远，或者从他背后绕过去。']
+  }
+
   if (stage === 'verdict' && flags['oa.rejected'] === true) {
     return ['OA 把你打回来了。', '去「通讯」里找 Sylvia 商量下一步。']
   }

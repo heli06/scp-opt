@@ -54,6 +54,12 @@ export function Assistant({ ball }: { ball: boolean }) {
         go: () => useGame.getState().setReasonOpen('pantry'),
       })
     }
+    if (flags['oa.phish.available'] === true && flags['oa.phish.done'] !== true) {
+      queue.push({
+        key: 'pet.said.college',
+        text: '主人，你似乎有在音浪科技工作的同学哦~ 基金会有很多非常规手段，你看看 OA 系统里有没有能用的？',
+      })
+    }
     if (flags['oa.phish.done'] === true && flags['phish.sent.ok'] !== true) {
       queue.push({ key: 'pet.said.phish', text: '链接生成好了，主人。去微信里发给莉娜吧。' })
     }
@@ -87,6 +93,16 @@ export function Assistant({ ball }: { ball: boolean }) {
     setOpen(true)
     useGame.getState().setFlag(next.key, true)
   }, [flags])
+
+  // 主动插话不挡操作，几秒后自己收起来
+  useEffect(() => {
+    if (!nudge) return
+    const t = window.setTimeout(() => {
+      setNudge(null)
+      setOpen(false)
+    }, 6000)
+    return () => window.clearTimeout(t)
+  }, [nudge])
 
   const tips = hintsAt(cursor, flags)
   const stageIdx = Math.max(0, ORDER.indexOf(stage))
@@ -162,8 +178,18 @@ export function Assistant({ ball }: { ball: boolean }) {
         </button>
       )}
 
-      {/* 气泡会盖住桌面图标：点屏幕任何地方先把它收起来 */}
-      {open ? <button className="pet-scrim" type="button" aria-label="收起" onClick={() => { setOpen(false); setNudge(null) }} /> : null}
+      {/* 手动打开的气泡才加遮罩；主动插话不加，否则会吃掉玩家下一次点击 */}
+      {open && !nudge ? (
+        <button
+          className="pet-scrim"
+          type="button"
+          aria-label="收起"
+          onClick={() => {
+            setOpen(false)
+            setNudge(null)
+          }}
+        />
+      ) : null}
 
       {open ? (
         <div className={ball ? 'pet-bubble is-ball' : 'pet-bubble'} style={ball ? { bottom: bottom + 96 } : undefined}>

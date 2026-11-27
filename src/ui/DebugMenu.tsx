@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../core/store'
+import { SCRIPT } from '../core/script'
 import type { Flags } from '../core/types'
 
 /** 只带第一幕的结果，不含大肥鱼 */
@@ -69,7 +70,7 @@ const CHECKPOINTS: { label: string; step: number; flags?: Flags }[] = [
   },
   {
     label: '第三幕 · 收尾',
-    step: 86,
+    step: 87,
     flags: {
       ...WITH_TASK,
       stage: 'after',
@@ -146,7 +147,15 @@ export function DebugMenu() {
     const c = CHECKPOINTS[Number(cp)]
     if (!c) return
     applied.current = true
-    useGame.getState().jump(c.step, c.flags ?? {})
+    // 跳转只是「空降到第 N 步」，会跳过之前所有 setFlag。
+    // 这里先把标记按剧本顺序重放一遍，再补上检查点自己写的，避免漏标记导致死锁。
+    const flags: Flags = {}
+    for (let i = 0; i < c.step; i++) {
+      const st = SCRIPT[i]
+      if (st && st.t === 'setFlag') flags[st.key] = st.value
+    }
+    Object.assign(flags, c.flags ?? {})
+    useGame.getState().jump(c.step, flags)
   }, [ready])
 
   if (!import.meta.env.DEV) return null
@@ -166,7 +175,14 @@ export function DebugMenu() {
               className="dbg__item"
               type="button"
               onClick={() => {
-                useGame.getState().jump(c.step, c.flags ?? {})
+                // 和 ?cp= 一样：先重放之前的 setFlag，再落点
+                const flags: Flags = {}
+                for (let i = 0; i < c.step; i++) {
+                  const st = SCRIPT[i]
+                  if (st && st.t === 'setFlag') flags[st.key] = st.value
+                }
+                Object.assign(flags, c.flags ?? {})
+                useGame.getState().jump(c.step, flags)
                 // 去掉地址里的 step，免得刷新后又跳一次
                 const url = new URL(window.location.href)
                 url.searchParams.delete('step')
