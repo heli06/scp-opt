@@ -17,11 +17,10 @@ export function LinaPhone({ onBack }: { onBack: () => void }) {
     if (!open) return
     const st = useGame.getState()
     if (st.flags[open.flag] !== true) st.setFlag(open.flag, true)
+    // 五份记录都看过就算读完；屠夫名片是补充线索，不再卡流程
     const all = DOCS.every((d) => useGame.getState().flags[d.flag] === true)
-    if (all && useGame.getState().flags['read.lina.tufu'] === true) {
-      if (useGame.getState().flags['read.lina.all'] !== true) {
-        useGame.getState().setFlag('read.lina.all', true)
-      }
+    if (all && useGame.getState().flags['read.lina.all'] !== true) {
+      useGame.getState().setFlag('read.lina.all', true)
     }
   }
 
@@ -51,7 +50,7 @@ export function LinaPhone({ onBack }: { onBack: () => void }) {
           <dl className="lina__card-meta">
             <dt>办公室</dt>
             <dd>{TU_FU.office}</dd>
-            <dt>备注</dt>
+            <dt>签名</dt>
             <dd>{TU_FU.note}</dd>
           </dl>
         </div>
@@ -144,6 +143,87 @@ export function LinaPhone({ onBack }: { onBack: () => void }) {
   if (app !== 'home') {
     const list = DOCS.filter((d) => d.app === app)
     const title = app === 'ding' ? '钉钉' : app === 'wechat' ? '微信' : '日记'
+    const open = (key: string) => {
+      playSe('open')
+      setDoc(key)
+    }
+
+    // 钉钉：蓝色顶栏 + 四个页签 + 群公告条
+    if (app === 'ding') {
+      return (
+        <div className="lina">
+          <div className="ding__bar">
+            <button className="appwin__back ding__back" type="button" onClick={() => setApp('home')} aria-label="返回">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
+            </button>
+            <span className="ding__title">钉钉</span>
+            <span className="ding__plus">＋</span>
+          </div>
+          <div className="ding__notice">群公告：司马系统已全量部署，请各位同事及时查看效能报告</div>
+          <div className="ding__list">
+            {list.map((d) => (
+              <button key={d.key} className="ding__row link-thread" type="button" onClick={() => open(d.key)}>
+                <span className="link-thread__avatar" style={{ background: '#2f6df0' }}>
+                  {d.title[0]}
+                </span>
+                <span className="ding__row-main">
+                  <span className="ding__row-top">
+                    <span className="link-thread__name">{d.title}</span>
+                    {flags[d.flag] === true ? <span className="lina__done">已看</span> : null}
+                  </span>
+                  <span className="ding__row-sub">{d.sub}</span>
+                </span>
+                {d.key === 'ding_main' ? <span className="ding__tag">群主</span> : null}
+              </button>
+            ))}
+          </div>
+          <div className="ding__tabs">
+            {['消息', '文档', '通讯录', '我的'].map((t, i) => (
+              <span key={t} className={i === 0 ? 'ding__tab is-on' : 'ding__tab'}>
+                {t}
+              </span>
+            ))}
+          </div>
+        </div>
+      )
+    }
+
+    // 日记：按月分组的卡片列表，点进去看正文
+    if (app === 'diary') {
+      const doc = list[0]
+      const days = (doc?.lines ?? []).filter((l) => l.t === 'day')
+      return (
+        <div className="lina">
+          <div className="diary__bar">
+            <button className="appwin__back" type="button" onClick={() => setApp('home')} aria-label="返回">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
+            </button>
+            <span className="appwin__title">日记</span>
+            <span className="appwin__spacer" />
+          </div>
+          <p className="diary__month">十一月</p>
+          {days.map((d, i) => (
+            <button
+              key={i}
+              className="diary__card"
+              type="button"
+              onClick={() => open('diary')}
+            >
+              <span className="diary__date">{d.text}</span>
+              <span className="diary__excerpt">
+                {doc.lines.filter((l) => l.t === 'entry')[i]?.text ?? ''}
+              </span>
+              {doc && flags[doc.flag] === true ? <span className="lina__done">已看</span> : null}
+            </button>
+          ))}
+        </div>
+      )
+    }
+
     return (
       <div className="lina">
         <div className="appwin__bar">
@@ -157,17 +237,9 @@ export function LinaPhone({ onBack }: { onBack: () => void }) {
         </div>
         <div className="link-list">
           {list.map((d) => (
-            <button
-              key={d.key}
-              className="link-thread"
-              type="button"
-              onClick={() => {
-                playSe('open')
-                setDoc(d.key)
-              }}
-            >
-              <span className="link-thread__avatar link-thread__avatar--task">
-                {d.app === 'diary' ? '记' : d.title[0]}
+            <button key={d.key} className="link-thread" type="button" onClick={() => open(d.key)}>
+              <span className="link-thread__avatar" style={{ background: '#1aad19' }}>
+                {d.title[0]}
               </span>
               <span className="link-thread__main">
                 <span className="link-thread__row">

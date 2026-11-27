@@ -569,9 +569,14 @@ async function readAllRecords() {
       `[...document.querySelectorAll('.lina__grid .app')].find((a) => a.textContent.includes(${JSON.stringify(app)}))?.click()`,
     )
     await sleep(420)
-    await evaluate(
-      `[...document.querySelectorAll('.link-thread')].find((a) => a.textContent.includes(${JSON.stringify(name)}))?.click()`,
-    )
+    await evaluate(`(() => {
+      const row = [...document.querySelectorAll('.link-thread')].find((a) => a.textContent.includes(${JSON.stringify(name)}));
+      if (row) { row.click(); return true }
+      // 日记是卡片列表，点第一张就进正文
+      const card = document.querySelector('.diary__card');
+      if (card) { card.click(); return true }
+      return false
+    })()`)
     await sleep(520)
     await evaluate(`(() => {
       const el = document.querySelector('.lina__body');
@@ -584,9 +589,8 @@ async function readAllRecords() {
 
   await readDoc('钉钉', '技术研发大群')
   // 屠夫的名片：办公室在 9 楼
-  await evaluate(
-    `[...document.querySelectorAll('.lina__msg-who')].find((b) => b.textContent.includes('屠夫'))?.click()`,
-  )
+  // 名片现在是记录顶部的卡片
+  await evaluate(`document.querySelector('.lina__tufu')?.click()`)
   await sleep(500)
   await evaluate(`document.querySelector('.lina .appwin__back')?.click()`)
   await sleep(350)

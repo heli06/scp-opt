@@ -751,6 +751,62 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                     </button>
                   ))}
                 </div>
+
+                {/* 我的申请：提交过的都留档，通过或驳回都在这儿 */}
+                {(() => {
+                  const log: { name: string; state: string; note: string }[] = []
+                  if (flags['oa.dtest.submitted'] === true) {
+                    log.push({
+                      name: 'D 级人员测试申请',
+                      state: flags['oa.rejected'] === true ? '已驳回' : '已通过',
+                      note: flags['oa.rejected'] === true ? '理由：降本增效，优先级不高' : '已批复 D 级人员配额',
+                    })
+                  }
+                  if (flags['oa.vax.done'] === true) {
+                    log.push({ name: '模因疫苗', state: '已完成', note: '载体已观看' })
+                  }
+                  if (flags['oa.phish.done'] === true) {
+                    log.push({
+                      name: '钓鱼攻击工具',
+                      state: '已生成',
+                      note: `伪装类型：${String(flags['phish.type'] ?? '')}`,
+                    })
+                  }
+                  if (flags['oa.team.submitted'] === true) {
+                    log.push({
+                      name: '机动特遣队支援申请',
+                      state: flags['oa.team.rejected'] === true ? '已驳回' : '审批中',
+                      note: flags['oa.team.rejected'] === true ? '理由：建议获得更深入证据' : '等待自动审批',
+                    })
+                  }
+                  if (flags['oa.hypno.done'] === true) {
+                    log.push({ name: '远程精神催眠 / 同步模因', state: '已通过', note: '限时长：一晚' })
+                  }
+                  if (log.length === 0) return null
+                  return (
+                    <>
+                      <p className="link-oa__sect">我的申请</p>
+                      <div className="link-oa__log">
+                        {log.map((r, i) => (
+                          <div key={i} className="link-oa__rec">
+                            <span className="link-oa__rec-main">
+                              <span className="link-oa__rec-name">{r.name}</span>
+                              <span className="link-oa__rec-note">{r.note}</span>
+                            </span>
+                            <span
+                              className={
+                                r.state === '已驳回' ? 'link-oa__rec-state is-bad' : 'link-oa__rec-state'
+                              }
+                            >
+                              {r.state}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )
+                })()}
+
                 <p className="link-empty">未开放的流程需要主管授权</p>
               </>
             )}

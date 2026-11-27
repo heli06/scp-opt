@@ -185,5 +185,5 @@ export const TU_FU = {
   name: '屠夫',
   title: '技术 VP · 效能平台负责人',
   office: '9楼 C区 08号',
-  note: '司马系统项目主导人',
+  note: '把复杂留给系统，把简单留给用户。',
 }
