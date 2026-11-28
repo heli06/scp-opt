@@ -97,6 +97,7 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
   const target = useRef<Pt>({ ...SEGS[0].start })
   const guards = useRef<Guard[]>(SEGS[0].routes.map(guardOf))
   const movedAt = useRef(performance.now())
+  const capture = useRef<{ i: number; at: number } | null>(null)
   const phaseAt = useRef(performance.now())
   const [fail, setFail] = useState(0)
   const seg = SEGS[segIdx]
@@ -120,6 +121,18 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
+      const cap = capture.current
+      if (cap) {
+        if (now - cap.at > 800) {
+          guards.current[cap.i].state = 'down'
+          guards.current[cap.i].downAt = now
+          capture.current = null
+        }
+        setTick((t) => t + 1)
+        raf = requestAnimationFrame(loop)
+        return
+      }
+
       const d = drone.current
       const dz = dist(d, target.current)
       if (dz > 1) {
@@ -151,10 +164,9 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
             raf = requestAnimationFrame(loop)
             return
           }
-          if (dist(g.pos, seg.ambush) < seg.radius) {
-            g.state = 'down'
-            g.downAt = now
-            playMe()
+          if (!capture.current && dist(g.pos, seg.ambush) < seg.radius) {
+            capture.current = { i: guards.current.indexOf(g), at: now }
+            playSe('open')
           }
         }
         if (g.state === 'patrol') {
@@ -263,23 +275,50 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
             key={i}
             className="mg__team"
             style={{ left: seg.ambush.x - 44 + (i % 2) * 76, top: seg.ambush.y + 64 + Math.floor(i / 2) * 30 }}
-          />
+          >
+            <i className="mg__head" />
+            <i className="mg__body" />
+          </span>
         ))}
 
         {guards.current.map((g, i) =>
           g.state === 'down' ? (
             <span key={i} className="mg__guard is-down" style={{ left: g.pos.x, top: g.pos.y }}>
+              <i className="mg__head" />
+              <i className="mg__body" />
               <span className="mg__down">制服</span>
             </span>
           ) : (
-            <span key={i} className={g.state === 'chase' ? 'mg__guard is-chase' : 'mg__guard'} style={{ left: g.pos.x, top: g.pos.y }}>
+            <span
+              key={i}
+              className={[
+                'mg__guard',
+                g.state === 'chase' ? 'is-chase' : '',
+                g.lost > 0.4 ? 'is-lost' : '',
+                capture.current?.i === i ? 'is-captured' : '',
+              ].filter(Boolean).join(' ')}
+              style={{ left: g.pos.x, top: g.pos.y }}
+            >
+              <span className={`mg__patience${g.state === 'chase' ? ' is-on' : ''}`} />
+              <span className="mg__ask">{g.lost > 0.4 ? '?' : ''}</span>
+              <i className="mg__head" />
+              <i className="mg__body" />
               <span className="mg__cone" style={{ transform: `rotate(${g.face}rad)` }} />
             </span>
           ),
         )}
 
+        {capture.current ? (
+          <>
+            <span className="mg__takedown is-a" style={{ left: seg.ambush.x - 80, top: seg.ambush.y + 10 }} />
+            <span className="mg__takedown is-b" style={{ left: seg.ambush.x + 80, top: seg.ambush.y + 10 }} />
+          </>
+        ) : null}
+
         <span className="mg__drone" style={{ left: drone.current.x, top: drone.current.y }}>
-          <span className="mg__signal" />
+          <i className="mg__rotor is-l" />
+          <i className="mg__rotor is-r" />
+          <i className="mg__cam" />
         </span>
 
         {phase === 'brief' ? (
@@ -330,6 +369,3 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
   )
 }
 
-function playMe() {
-  playSe('open')
-}

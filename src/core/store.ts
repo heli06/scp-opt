@@ -134,7 +134,7 @@ function phoneBase(idx: number): View {
 }
 
 /** 按会话重放脚本，重建每个会话的历史（含玩家选过的台词） */
-function collectLogs(idx: number, flags: Flags): ChatLogs {
+export function collectLogs(idx: number, flags: Flags): ChatLogs {
   const logs: ChatLogs = {}
   let current: string | null = null
   let day = ''
@@ -488,7 +488,7 @@ function tickPending(): void {
   else st.advance()
 }
 
-function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
+export function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
   let i = idx
   let f = flags
   let guard = 0
@@ -550,7 +550,7 @@ function resolve(idx: number, flags: Flags): { idx: number; flags: Flags } {
  * 清掉「回滚点之后」的选择记录。
  * 否则选项会认为自己已经被回答过，界面不再显示按钮，流程就卡死在那里。
  */
-function clearPicksFrom(flags: Flags, from: number): Flags {
+export function clearPicksFrom(flags: Flags, from: number): Flags {
   const out: Flags = { ...flags }
   for (const k of Object.keys(out)) {
     if (!k.startsWith('pick.')) continue

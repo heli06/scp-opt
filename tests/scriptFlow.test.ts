@@ -1,0 +1,59 @@
+import { describe, expect, it, vi } from 'vitest'
+
+// store 会加载存档 SDK，测试里不需要真的连播放页
+vi.mock('@66rpg/lumimaker-sdk', () => ({ default: {}, configure: () => {} }))
+
+import { SCRIPT } from '../src/core/script'
+import { clearPicksFrom, collectLogs, resolve } from '../src/core/store'
+
+describe('resolve：跳过不该停的步骤', () => {
+  it('phone 后面隔着 mark 接 waitFlag 时，不能停在 phone 上', () => {
+    const idx = SCRIPT.findIndex(
+      (s, i) => s.t === 'phone' && s.tab === 'task' && SCRIPT[i + 1]?.t === 'mark' && SCRIPT[i + 2]?.t === 'waitFlag',
+    )
+    expect(idx).toBeGreaterThan(0)
+    const r = resolve(idx, {})
+    expect(SCRIPT[r.idx].t).toBe('waitFlag')
+  })
+
+  it('等待标记已经满足时继续往下走', () => {
+    const idx = SCRIPT.findIndex(
+      (s, i) => s.t === 'phone' && s.tab === 'task' && SCRIPT[i + 1]?.t === 'mark' && SCRIPT[i + 2]?.t === 'waitFlag',
+    )
+    const first = resolve(idx, {})
+    const wait = SCRIPT[first.idx]
+    expect(wait.t).toBe('waitFlag')
+    const key = wait.t === 'waitFlag' ? wait.key : ''
+    const r = resolve(idx, { [key]: true })
+    expect(r.idx).toBeGreaterThan(first.idx)
+  })
+})
+
+describe('collectLogs：会话历史和玩家选择', () => {
+  it('第一条莉娜消息带上 11月26日 08:12', () => {
+    const at = SCRIPT.findIndex((s) => s.t === 'chat' && s.text === '原你个王八蛋！')
+    expect(at).toBeGreaterThan(0)
+    const logs = collectLogs(at, {})
+    expect(logs.lina?.[0]?.text).toBe('原你个王八蛋！')
+    expect(logs.lina?.[0]?.at).toBe('11月26日 08:12')
+  })
+
+  it('选过的台词进对应会话，没选的分支不进历史', () => {
+    const choiceAt = SCRIPT.findIndex(
+      (s) => s.t === 'choice' && s.options.some((o) => o.label === '突然骂人干什么？'),
+    )
+    expect(choiceAt).toBeGreaterThan(0)
+    const later = SCRIPT.findIndex((s) => s.t === 'chat' && s.text.includes('手环走了一万步'))
+    const logs = collectLogs(later, { [`pick.${choiceAt}`]: 0 })
+    expect(logs.lina?.some((l) => l.text === '突然骂人干什么？')).toBe(true)
+  })
+})
+
+describe('clearPicksFrom', () => {
+  it('只清回滚点之后的选择', () => {
+    const out = clearPicksFrom({ 'pick.2': 0, 'pick.10': 1, other: true }, 5)
+    expect(out['pick.2']).toBe(0)
+    expect(out['pick.10']).toBeUndefined()
+    expect(out.other).toBe(true)
+  })
+})

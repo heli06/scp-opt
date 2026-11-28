@@ -997,26 +997,50 @@ function render(ctx: CanvasRenderingContext2D, def: MapDef, s: Runtime) {
   }
 
   // 角色：尺寸始终不变，走进墙里时被后画的墙盖住
+  // 影子
   ctx.beginPath()
-  ctx.arc(s.px, s.py, 15, 0, Math.PI * 2)
+  ctx.ellipse(s.px, s.py + 14, 13, 4.5, 0, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(0,0,0,0.38)'
+  ctx.fill()
+
+  // 身子
+  ctx.beginPath()
+  ctx.roundRect(s.px - 8, s.py - 2, 16, 18, 5)
   ctx.fillStyle = 'rgba(14,16,20,0.97)'
   ctx.fill()
-  ctx.lineWidth = 2
-  ctx.strokeStyle = 'rgba(255,255,255,0.92)'
+  ctx.lineWidth = 1.6
+  ctx.strokeStyle = 'rgba(235,245,255,0.9)'
   ctx.stroke()
+
+  // 头
+  ctx.beginPath()
+  ctx.arc(s.px, s.py - 7, 6, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(14,16,20,0.97)'
+  ctx.fill()
+  ctx.stroke()
+
+  // 白环 + 冷色轮廓
+  ctx.beginPath()
+  ctx.arc(s.px, s.py, 24, 0, Math.PI * 2)
+  ctx.lineWidth = 2
+  ctx.strokeStyle = 'rgba(235,245,255,0.85)'
+  ctx.shadowColor = 'rgba(150,210,255,0.55)'
+  ctx.shadowBlur = 10
+  ctx.stroke()
+  ctx.shadowBlur = 0
 
   const a = (s.dir * Math.PI) / 180
   ctx.beginPath()
-  ctx.moveTo(s.px + Math.cos(a) * 10, s.py + Math.sin(a) * 10)
-  ctx.lineTo(s.px + Math.cos(a + 2.5) * 7, s.py + Math.sin(a + 2.5) * 7)
-  ctx.lineTo(s.px + Math.cos(a - 2.5) * 7, s.py + Math.sin(a - 2.5) * 7)
+  ctx.moveTo(s.px + Math.cos(a) * 33, s.py + Math.sin(a) * 33)
+  ctx.lineTo(s.px + Math.cos(a + 2.5) * 25, s.py + Math.sin(a + 2.5) * 25)
+  ctx.lineTo(s.px + Math.cos(a - 2.5) * 25, s.py + Math.sin(a - 2.5) * 25)
   ctx.closePath()
   ctx.fillStyle = 'rgba(255,255,255,0.94)'
   ctx.fill()
 
   ctx.font = '12px -apple-system, "PingFang SC", sans-serif'
   ctx.fillStyle = 'rgba(255,255,255,0.8)'
-  ctx.fillText('李原', s.px + 22, s.py - 8)
+  ctx.fillText('李原', s.px + 28, s.py - 10)
 
   // 幻墙最后画：角色走进去会被它遮住，看起来像被墙吞掉
   if (def.phantom && !open.has(def.phantom.id)) drawBlock(def.phantom.rect, true)

@@ -295,3 +295,101 @@
   color: rgba(190, 220, 240, 0.65);
   z-index: 15;
 }
+
+/* 无人机：保安与队员的剪影、耐心圈、制服 */
+
+.mg__guard {
+  width: 26px !important;
+  height: 36px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+.mg__guard .mg__head,
+.mg__guard .mg__body { background: #c9a227; }
+.mg__guard.is-chase .mg__head,
+.mg__guard.is-chase .mg__body { background: #e0653f; }
+.mg__guard.is-down .mg__head,
+.mg__guard.is-down .mg__body { background: #566472; }
+.mg__guard.is-down { width: 26px !important; height: 36px !important; background: transparent !important; }
+.mg__guard.is-captured .mg__head,
+.mg__guard.is-captured .mg__body { background: #8a7a45; }
+.mg__ask {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  transform: translateX(-50%);
+  font-size: 20px;
+  color: #f0dda6;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.8);
+}
+.mg__patience {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 500px;
+  height: 500px;
+  margin: -250px 0 0 -250px;
+  border-radius: 50%;
+  border: 1px dashed rgba(201, 162, 39, 0.18);
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.mg__patience.is-on { opacity: 1; border-color: rgba(224, 101, 63, 0.32); }
+.mg__guard.is-lost .mg__patience { animation: mgLost 0.45s 2; }
+@keyframes mgLost {
+  50% { opacity: 0.1; }
+}
+.mg__takedown {
+  position: absolute;
+  width: 22px;
+  height: 32px;
+  border-radius: 6px;
+  background: #4f92c9;
+  transform: translate(-50%, -50%);
+  animation: mgTakedown 0.8s ease-in-out both;
+  z-index: 12;
+}
+.mg__takedown.is-a { animation-name: mgTakedownA; }
+.mg__takedown.is-b { animation-name: mgTakedownB; }
+@keyframes mgTakedownA {
+  to { transform: translate(40px, -50%); }
+}
+@keyframes mgTakedownB {
+  to { transform: translate(-80px, -50%); }
+}
+.mg__team {
+  width: 26px !important;
+  height: 36px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.mg__team .mg__head,
+.mg__team .mg__body { background: #4f92c9; }
+.mg__drone .mg__rotor {
+  position: absolute;
+  top: 8px;
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(200, 235, 255, 0.55);
+  filter: blur(1px);
+  animation: mgRotor 0.12s linear infinite;
+}
+.mg__drone .mg__rotor.is-l { left: -14px; }
+.mg__drone .mg__rotor.is-r { right: -14px; }
+@keyframes mgRotor {
+  to { transform: rotateY(180deg); }
+}
+.mg__cam {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: #8fd8ff;
+  box-shadow: 0 0 6px #6fd0ff;
+}
