@@ -121,7 +121,7 @@ const CHECKPOINTS: { label: string; mark: string; flags?: Flags }[] = [
     mark: 'cp.ch04.phish',
     flags: {
       ...WITH_TASK,
-      stage: 'after',
+      stage: 'infil',
       'reason.pantry.done': true,
       'oa.dtest.submitted': true,
       'notice.read': true,

@@ -704,6 +704,7 @@
   overflow: hidden;
   z-index: 12;
   box-shadow: 0 0 22px rgba(63, 169, 201, 0.28);
+  touch-action: none;
   animation: petFloat 4.6s ease-in-out infinite;
 }
 

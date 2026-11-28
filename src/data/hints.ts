@@ -48,7 +48,7 @@ export function hintsAt(cursor: number, flags: Flags): string[] {
   }
 
   // 第四幕：钓鱼取证 → 夜探
-  if (stage === 'infil') {
+  if (stage === 'infil' || flags['oa.phish.available'] === true) {
     if (flags['oa.phish.done'] !== true) {
       return [
         '这次得用非常规手段。去 OA 申请「钓鱼攻击工具」。',

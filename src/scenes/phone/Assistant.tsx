@@ -129,10 +129,13 @@ export function Assistant({ ball }: { ball: boolean }) {
 
   const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!drag.current || !ball) return
+    // 阈值按屏幕像素算：手机舞台会缩放，按舞台单位算会把轻点误判成拖拽
+    const screenDy = drag.current.y - e.clientY
+    if (Math.abs(screenDy) > 12) drag.current.moved = true
+    if (!drag.current.moved) return
     const stageEl = e.currentTarget.closest('.stage') as HTMLElement | null
     const scale = stageEl ? stageEl.getBoundingClientRect().width / 750 : 1
-    const dy = (drag.current.y - e.clientY) / (scale || 1)
-    if (Math.abs(dy) > 6) drag.current.moved = true
+    const dy = screenDy / (scale || 1)
     setBottom(Math.max(120, Math.min(760, drag.current.from + dy)))
   }
 
