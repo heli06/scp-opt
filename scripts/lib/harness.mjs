@@ -6,6 +6,7 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { resolve } from 'node:path'
 
 export const DEFAULT_EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 
@@ -17,6 +18,9 @@ export async function boot({
   width = 800,
   height = 1400,
 } = {}) {
+  // Chromium 对相对的 user-data-dir 会直接退出（退出码 21），这里统一转绝对路径
+  profile = resolve(profile)
+  dir = resolve(dir)
   rmSync(profile, { recursive: true, force: true })
   mkdirSync(dir, { recursive: true })
 
