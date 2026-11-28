@@ -617,17 +617,37 @@ async function readAllRecords() {
   return evaluate(`window.__game.getState().flags['read.lina.all'] === true`)
 }
 
-/** OA 申请远程精神催眠 */
-async function submitHypno() {
-  if (await evaluate(`window.__game.getState().flags['oa.hypno.done'] === true`)) return true
+/** OA 申请远程精神催眠：weak 第一次，strong 第二次 */
+async function submitHypno(strength = 'weak') {
+  const doneKey = strength === 'strong' ? 'oa.hypno.done' : 'hypno.weak.done'
+  if (await evaluate(`window.__game.getState().flags['${doneKey}'] === true`)) return true
   await openLinkApp()
   await openTab('oa')
   await sleep(300)
   if (!(await clickText('.link-oa__item', '远程精神催眠'))) return false
   await sleep(500)
+  if (strength === 'strong') {
+    await clickText('.oa__pill', '强模因')
+    await sleep(250)
+  }
   await clickSel('.oa__submit')
   await sleep(600)
-  return evaluate(`window.__game.getState().flags['oa.hypno.done'] === true`)
+  return evaluate(`window.__game.getState().flags['${doneKey}'] === true`)
+}
+
+/** 把剪贴板里的模因图发到莉娜微信 */
+async function sendMeme() {
+  await dismissPet()
+  await toDesktop()
+  await clickText('.app', '微信')
+  await sleep(700)
+  if (await evaluate(`!!document.querySelector('.wx__row')`)) {
+    await clickText('.wx__row', '莉娜')
+    await sleep(500)
+  }
+  const ok = await clickSel('.wx__paste')
+  await sleep(700)
+  return ok
 }
 
 /** OA 申请机动特遣队（这次会被打回） */
@@ -1069,8 +1089,20 @@ async function main() {
           await submitTeam()
           continue
         }
+        if (s.key === 'hypno.weak.done') {
+          await submitHypno('weak')
+          continue
+        }
+        if (s.key === 'meme.weak.sent.ok') {
+          await sendMeme()
+          continue
+        }
         if (s.key === 'oa.hypno.done') {
-          await submitHypno()
+          await submitHypno('strong')
+          continue
+        }
+        if (s.key === 'meme.strong.sent.ok') {
+          await sendMeme()
           continue
         }
       }

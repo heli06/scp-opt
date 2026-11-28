@@ -39,6 +39,8 @@ const RUNTIME_FLAGS = [
   /^pet\.installed$/,
   /^link\.installed$/,
   /^mail\.[a-z.]+$/,
+  /^hypno\.[a-z.]+$/,
+  /^meme\.[a-z.]+$/,
   /^read\.mail\.[a-z]+$/,
   /^seen\..+$/,
   // 推理完成由面板写入

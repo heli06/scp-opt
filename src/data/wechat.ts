@@ -5,6 +5,8 @@ export interface WxLine {
   name?: string
   text: string
   time?: string
+  /** 1/2：这是一张模因图，不是文字气泡 */
+  meme?: number
 }
 
 export const LINA_CHAT: WxLine[] = [

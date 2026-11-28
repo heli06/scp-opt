@@ -72,6 +72,26 @@ export function OAPanel({
 
 /** 远程精神催眠 + 同步模因：批准，但要强模因才压得住 */
 function HypnoForm({ onClose }: { onClose: () => void }) {
+  const flags = useGame((s) => s.flags)
+  const [strength, setStrength] = useState<'weak' | 'strong'>('weak')
+  const strongOpen = flags['oa.hypno.strong.available'] === true
+
+  const submit = () => {
+    if (strength === 'strong' && !strongOpen) return
+    playSe('open')
+    const st = useGame.getState()
+    if (strength === 'weak') {
+      st.setFlag('hypno.weak.done', true)
+      st.setFlag('meme.kind', 'weak')
+      st.setClipboard('MEME-1')
+    } else {
+      st.setFlag('oa.hypno.done', true)
+      st.setFlag('meme.kind', 'strong')
+      st.setClipboard('MEME-2')
+    }
+    onClose()
+  }
+
   return (
     <div className="oa">
       <h3 className="oa__title">远程精神催眠 / 同步模因</h3>
@@ -80,14 +100,43 @@ function HypnoForm({ onClose }: { onClose: () => void }) {
         <p>用途：对目标实施短时精神催眠，同步感官画面。</p>
         <p>注意：目标精神抗性未知，必要时提升模因强度。</p>
       </div>
+
+      <div className="oa__field">
+        <span className="oa__label">模因强度</span>
+        <div className="oa__pills">
+          <button
+            type="button"
+            className={strength === 'weak' ? 'oa__pill is-on' : 'oa__pill'}
+            onClick={() => setStrength('weak')}
+          >
+            标准
+          </button>
+          <button
+            type="button"
+            className={
+              strongOpen
+                ? strength === 'strong'
+                  ? 'oa__pill is-on'
+                  : 'oa__pill'
+                : 'oa__pill is-off'
+            }
+            disabled={!strongOpen}
+            onClick={() => setStrength('strong')}
+          >
+            强模因
+          </button>
+        </div>
+        <p className="oa__hint">
+          {strongOpen ? '强模因已解锁。' : '强模因需要先确认标准强度不够。'}
+        </p>
+      </div>
+
+      <p className="oa__hint">提交后 SCP-Link 会生成模因图并复制到剪贴板，去微信发给目标。</p>
       <button
-        className="oa__submit"
+        className={strength === 'strong' && !strongOpen ? 'oa__submit is-off' : 'oa__submit'}
         type="button"
-        onClick={() => {
-          playSe('open')
-          useGame.getState().setFlag('oa.hypno.done', true)
-          onClose()
-        }}
+        disabled={strength === 'strong' && !strongOpen}
+        onClick={submit}
       >
         提交申请
       </button>

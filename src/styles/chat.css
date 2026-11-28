@@ -126,3 +126,22 @@
   color: #f2c8c8;
 }
 
+
+.wx__meme {
+  width: 210px;
+  height: 140px;
+  border-radius: 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 12px 14px;
+  font-size: 16px;
+  color: rgba(240, 248, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background:
+    repeating-conic-gradient(from 0deg, rgba(120, 60, 140, 0.55) 0deg 12deg, rgba(20, 10, 30, 0.85) 12deg 24deg);
+}
+.wx__meme.is-strong {
+  background:
+    repeating-radial-gradient(circle at 50% 50%, rgba(200, 60, 80, 0.55) 0 8px, rgba(10, 6, 10, 0.9) 8px 18px);
+}

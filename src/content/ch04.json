@@ -98,15 +98,48 @@
     { "t": "chat", "who": "sylvia", "text": "你的访客权限已经过期了，走正门进不去" },
     { "t": "chat", "who": "sylvia", "text": "去 OA 申请远程精神催眠和同步模因，控制莉娜带你进去" },
     { "t": "setFlag", "key": "oa.hypno.available", "value": true },
+    { "t": "waitFlag", "key": "hypno.weak.done" },
+    { "t": "waitFlag", "key": "meme.weak.sent.ok" },
+    { "t": "chat", "who": "me", "text": "［模因图 #1］" },
+    { "t": "push", "thread": "lina", "delay": 1200 },
+    { "t": "chat", "who": "lina", "text": "这什么图 看着有点晕" },
+    {
+      "t": "choice",
+      "thread": "lina",
+      "prompt": "大肥鱼：这个强度不够，她只是觉得头晕。问问兔兔怎么办？",
+      "options": [{ "label": "（去问兔兔）", "reply": "" }]
+    },
+    { "t": "push", "thread": "sylvia", "delay": 1200 },
+    { "t": "chat", "who": "sylvia", "text": "标准强度压不住。用强模因，别省" },
+    { "t": "setFlag", "key": "oa.hypno.strong.available", "value": true },
     { "t": "waitFlag", "key": "oa.hypno.done" },
-    { "t": "chat", "who": "sylvia", "text": "她的精神抗性不低用强模因，别省" },
-    { "t": "chat", "who": "sylvia", "text": "还有——别被保安看到" },
+    { "t": "waitFlag", "key": "meme.strong.sent.ok" },
+    { "t": "chat", "who": "me", "text": "［模因图 #2］" },
+    { "t": "push", "thread": "lina", "delay": 1400 },
+    { "t": "chat", "who": "lina", "text": "突然特别特别困" },
+    {
+      "t": "choice",
+      "thread": "lina",
+      "options": [{ "label": "还醒着吗？", "reply": "还醒着吗？" }]
+    },
+    {
+      "t": "choice",
+      "thread": "lina",
+      "options": [{ "label": "还醒着吗？", "reply": "还醒着吗？" }]
+    },
+    {
+      "t": "choice",
+      "thread": "lina",
+      "prompt": "大肥鱼：看来这次足够了",
+      "options": [{ "label": "出发", "reply": "" }]
+    },
     {
       "t": "mark",
       "key": "cp.ch04.night"
     },
     { "t": "map", "scene": "floor9night" },
-    { "t": "bubble", "text": "莉娜在梦游你借她的眼睛看路" },
+    { "t": "bubble", "text": "兔兔：还有——别被保安看到" },
+    { "t": "bubble", "text": "莉娜在梦游 你借她的眼睛看路" },
     { "t": "wait", "event": "arrive", "zone": "z_door" },
     { "t": "bubble", "text": "窃听器还在门边 取走" },
     { "t": "bubble", "text": "走廊尽头有手电扫过来 等它转开" },

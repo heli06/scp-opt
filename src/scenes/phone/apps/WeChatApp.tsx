@@ -27,12 +27,16 @@ function needDivider(prev: WxLine | undefined, cur: WxLine): boolean {
 
 /** 剧本里的会话记录转成微信气泡：自己说的话靠右，其余靠左 */
 function scriptLines(list: ChatLine[] | undefined): WxLine[] {
-  return (list ?? []).map((l) => ({
-    who: l.who === 'me' ? 'me' : 'other',
-    name: WX_NAMES[l.who] || l.who,
-    text: l.file ? `[文件] ${l.file.name}` : l.text,
-    time: l.at,
-  }))
+  return (list ?? []).map((l) => {
+    const meme = /^［模因图 #([12])］$/.exec(l.text)
+    return {
+      who: l.who === 'me' ? 'me' : 'other',
+      name: WX_NAMES[l.who] || l.who,
+      text: meme ? '' : l.file ? `[文件] ${l.file.name}` : l.text,
+      time: l.at,
+      meme: meme ? Number(meme[1]) : undefined,
+    }
+  })
 }
 
 function avatarOf(name: string) {
@@ -125,6 +129,13 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
   const paste = () => {
     playSe('click')
     const st = useGame.getState()
+    const clip = String(st.clipboard ?? '')
+    if (clip.startsWith('MEME-')) {
+      const which = clip === 'MEME-1' ? 'weak' : 'strong'
+      st.setFlag(`meme.${which}.sent.ok`, true)
+      st.setClipboard(null)
+      return
+    }
     const type = String(st.flags['phish.type'] ?? '')
     const fit = type.startsWith('二次元')
     st.setFlag('phish.sent', true)
@@ -200,7 +211,7 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
         </div>
         {!sent && clipboard ? (
           <div className="wx__bar">
-            <span className="wx__clip">{clipboard}</span>
+            <span className="wx__clip">{clipboard.startsWith('MEME-') ? '模因图' : clipboard}</span>
             <button className="wx__paste" type="button" onClick={paste}>
               粘贴
             </button>
@@ -365,7 +376,11 @@ function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
       {lines.map((l, i) => (
         <div key={i}>
           {needDivider(lines[i - 1], l) ? <p className="wx__time">{splitTime(l.time)?.day} {l.time?.match(/\d{1,2}:\d{2}/)?.[0] ?? ''}</p> : null}
-          {l.who === 'sys' ? (
+          {l.meme ? (
+            <div className="wx__line is-me">
+              <div className={`wx__meme is-${l.meme === 1 ? 'weak' : 'strong'}`}>模因图 #{l.meme}</div>
+            </div>
+          ) : l.who === 'sys' ? (
             <p className="wx__sys">{l.text}</p>
           ) : (
             <div className={l.who === self ? 'wx__line is-me' : 'wx__line'}>
