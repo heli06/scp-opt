@@ -240,11 +240,18 @@ export function DebugMenu() {
   // ?cp=3 直接跳到第 3 个检查点，方便复现（等读档完成再跳，否则会被存档覆盖）
   const ready = useGame((s) => s.ready)
   const applied = useRef(false)
+
+  // 给冒烟测试用：检查点清单和它们实际落在第几步
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const w = window as unknown as Record<string, unknown>
+    w.__cpMarks = CHECKPOINTS.map((c) => ({ label: c.label, mark: c.mark, step: useGame.getState().markOf(c.mark) }))
+  }, [])
   useEffect(() => {
     if (!import.meta.env.DEV || !ready || applied.current) return
     const cp = new URLSearchParams(window.location.search).get('cp')
     if (cp === null) return
-    const c = CHECKPOINTS[Number(cp)]
+    const c = /^\d+$/.test(cp) ? CHECKPOINTS[Number(cp)] : CHECKPOINTS.find((x) => x.mark === cp || x.label === cp)
     if (!c) return
     applied.current = true
     const at = stepOf(c)

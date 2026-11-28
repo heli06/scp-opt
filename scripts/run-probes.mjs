@@ -7,6 +7,7 @@ import { readdirSync } from 'node:fs'
 
 const ONLY = process.argv.slice(2)
 const ORDER = [
+  'probe-checkpoints.mjs',
   'probe-infil.mjs',
   'probe-checkpoint.mjs',
   'probe-reason.mjs',

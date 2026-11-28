@@ -23,6 +23,8 @@ const ALLOWED = new Set([
   'jump',
   'file',
   'end',
+  'minigame',
+  'takeover',
 ])
 
 /** 这些标记由界面/代码在运行时写入，剧本里不会出现 setFlag */
@@ -36,7 +38,8 @@ const RUNTIME_FLAGS = [
   /^ad\.done$/,
   /^pet\.installed$/,
   /^link\.installed$/,
-  /^mail\.[a-z]+$/,
+  /^mail\.[a-z.]+$/,
+  /^read\.mail\.[a-z]+$/,
   /^seen\..+$/,
   // 推理完成由面板写入
   /^reason\.[a-z]+\.done$/,
@@ -54,7 +57,7 @@ const RUNTIME_FLAGS = [
   /^sms\.expired$/,
 ]
 
-const THREADS = new Set(['sylvia', 'd8832', 'd9104', 'sys'])
+const THREADS = new Set(['sylvia', 'd8832', 'd9104', 'sys', 'lina', 'team', 'tutu'])
 
 let errors = 0
 let files = 0
@@ -103,6 +106,14 @@ for (const file of entries) {
       fail(file, i, `未知指令类型 t=${step.t}`)
       return
     }
+    if (step.t === 'minigame' && !['drone', 'defense', 'taser'].includes(step.kind)) {
+      fail(file, i, `minigame 的 kind 不认识：${step.kind}`)
+      return
+    }
+    if (step.t === 'minigame' && !['drone', 'defense', 'taser'].includes(step.kind)) {
+      fail(file, i, `minigame 的 kind 不认识：${step.kind}`)
+      return
+    }
     if (step.t === 'cinematic') {
       const hasText = typeof step.text === 'string' && step.text.trim().length > 0
       const hasLines =
@@ -112,8 +123,8 @@ for (const file of entries) {
       if (!hasText && !hasLines) {
         fail(file, i, 'cinematic 需要 text 或非空的 lines')
       }
-      if (step.style != null && step.style !== 'subtitle' && step.style !== 'type') {
-        fail(file, i, `cinematic 的 style 只能是 subtitle 或 type，收到 ${step.style}`)
+      if (step.style != null && !['subtitle', 'type', 'mss19'].includes(step.style)) {
+        fail(file, i, `cinematic 的 style 不认识：${step.style}`)
       }
     }
     if (step.t === 'end' && (typeof step.title !== 'string' || !step.title.trim())) {
