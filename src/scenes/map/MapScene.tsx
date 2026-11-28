@@ -970,20 +970,30 @@ function render(ctx: CanvasRenderingContext2D, def: MapDef, s: Runtime) {
     ctx.fillText(lm.label, r.x * CELL + 8, r.y * CELL + 8)
   }
 
-  // 手电光锥
-  const tint = warm ? '250,235,180' : '238,228,204'
-  const g = ctx.createRadialGradient(s.px, s.py, 10, s.px, s.py, 300)
-  g.addColorStop(0, `rgba(${tint},${warm ? 0.16 : 0.2})`)
-  g.addColorStop(0.45, `rgba(${tint},${warm ? 0.06 : 0.07})`)
-  g.addColorStop(1, `rgba(${tint},0)`)
-  const a0 = ((s.dir - 27) * Math.PI) / 180
-  const a1 = ((s.dir + 27) * Math.PI) / 180
-  ctx.beginPath()
-  ctx.moveTo(s.px, s.py)
-  ctx.arc(s.px, s.py, 300, a0, a1)
-  ctx.closePath()
-  ctx.fillStyle = g
-  ctx.fill()
+  if (s.mapId === 'floor9night') {
+    // 夜里没有手电，只留身边一小圈环境光
+    const night = ctx.createRadialGradient(s.px, s.py, 8, s.px, s.py, 120)
+    night.addColorStop(0, 'rgba(205,225,245,0.10)')
+    night.addColorStop(1, 'rgba(205,225,245,0)')
+    ctx.beginPath()
+    ctx.arc(s.px, s.py, 120, 0, Math.PI * 2)
+    ctx.fillStyle = night
+    ctx.fill()
+  } else {
+    const tint = warm ? '250,235,180' : '238,228,204'
+    const g = ctx.createRadialGradient(s.px, s.py, 10, s.px, s.py, 300)
+    g.addColorStop(0, `rgba(${tint},${warm ? 0.16 : 0.2})`)
+    g.addColorStop(0.45, `rgba(${tint},${warm ? 0.06 : 0.07})`)
+    g.addColorStop(1, `rgba(${tint},0)`)
+    const a0 = ((s.dir - 27) * Math.PI) / 180
+    const a1 = ((s.dir + 27) * Math.PI) / 180
+    ctx.beginPath()
+    ctx.moveTo(s.px, s.py)
+    ctx.arc(s.px, s.py, 300, a0, a1)
+    ctx.closePath()
+    ctx.fillStyle = g
+    ctx.fill()
+  }
 
   const now = performance.now()
   s.ripples = s.ripples.filter((r) => now - r.t < 600)
@@ -1019,9 +1029,10 @@ function render(ctx: CanvasRenderingContext2D, def: MapDef, s: Runtime) {
   ctx.fill()
   ctx.stroke()
 
-  // 白环 + 冷色轮廓
+  // 白环 + 冷色轮廓；环上留缺口表示朝向，箭头放到环外
+  const a = (s.dir * Math.PI) / 180
   ctx.beginPath()
-  ctx.arc(s.px, s.py, 24, 0, Math.PI * 2)
+  ctx.arc(s.px, s.py, 24, a + 0.24, a - 0.24 + Math.PI * 2)
   ctx.lineWidth = 2
   ctx.strokeStyle = 'rgba(235,245,255,0.85)'
   ctx.shadowColor = 'rgba(150,210,255,0.55)'
@@ -1029,11 +1040,10 @@ function render(ctx: CanvasRenderingContext2D, def: MapDef, s: Runtime) {
   ctx.stroke()
   ctx.shadowBlur = 0
 
-  const a = (s.dir * Math.PI) / 180
   ctx.beginPath()
-  ctx.moveTo(s.px + Math.cos(a) * 33, s.py + Math.sin(a) * 33)
-  ctx.lineTo(s.px + Math.cos(a + 2.5) * 25, s.py + Math.sin(a + 2.5) * 25)
-  ctx.lineTo(s.px + Math.cos(a - 2.5) * 25, s.py + Math.sin(a - 2.5) * 25)
+  ctx.moveTo(s.px + Math.cos(a) * 46, s.py + Math.sin(a) * 46)
+  ctx.lineTo(s.px + Math.cos(a + 2.5) * 37, s.py + Math.sin(a + 2.5) * 37)
+  ctx.lineTo(s.px + Math.cos(a - 2.5) * 37, s.py + Math.sin(a - 2.5) * 37)
   ctx.closePath()
   ctx.fillStyle = 'rgba(255,255,255,0.94)'
   ctx.fill()

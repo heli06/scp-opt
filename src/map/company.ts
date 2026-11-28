@@ -53,6 +53,12 @@ export const LOBBY: MapDef = {
     { kind: 'poster', x: 22.3, y: 12.2, w: 0.5, h: 0.7 },
     { kind: 'trash', x: 8.2, y: 18.4, w: 0.9, h: 1 },
     { kind: 'carton', x: 20.4, y: 11.2, w: 0.9, h: 0.7 },
+    // 咖啡角、绿植和走动的人
+    { kind: 'counter', x: 17.2, y: 6.2, w: 3.4, h: 1.2 },
+    { kind: 'plant', x: 15.4, y: 8.4, w: 1, h: 1.4 },
+    { kind: 'plant', x: 3.0, y: 12.6, w: 1, h: 1.4 },
+    { kind: 'staff', x: 18.6, y: 8.6, w: 0.9, h: 1.5 },
+    { kind: 'staff', x: 9.2, y: 9.4, w: 0.9, h: 1.5 },
     // 前台、闸机、绿植、休息区、走动的人
     { kind: 'counter', x: 4.2, y: 5.4, w: 5.6, h: 1.0 },
     { kind: 'gate', x: 10.2, y: 22.6, w: 3.2, h: 1.2 },

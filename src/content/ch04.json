@@ -77,7 +77,8 @@
     { "t": "bubble", "text": "从南门进来，往北走是电梯" },
     { "t": "bubble", "text": "9 楼 C 区 08 号屠夫的办公室" },
     { "t": "wait", "event": "arrive", "zone": "z_lift" },
-    { "t": "bubble", "text": "电梯来了" },
+    { "t": "bubble", "text": "按了上行键 电梯从 1 楼下来" },
+    { "t": "cinematic", "style": "elevator", "lines": ["9F"] },
     { "t": "map", "scene": "floor9" },
     { "t": "bubble", "text": "9 楼C 区在最里面，门口是刷卡门" },
     { "t": "wait", "event": "arrive", "zone": "z_door" },
@@ -97,6 +98,28 @@
     { "t": "chat", "who": "sylvia", "text": "夜里再回去一趟东西还在里面" },
     { "t": "chat", "who": "sylvia", "text": "你的访客权限已经过期了，走正门进不去" },
     { "t": "chat", "who": "sylvia", "text": "去 OA 申请远程精神催眠和同步模因，控制莉娜带你进去" },
+    { "t": "chat", "who": "sylvia", "text": "负责这一块的员工被优化了 上午那个钓鱼链接还是蒸馏了 skill 才起效" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [{ "label": "基金会就没有什么黑客能黑掉安保系统吗", "reply": "基金会就没有什么黑客能黑掉安保系统吗" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "现在比较复杂的黑客入侵操作暂时没人负责" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [{ "label": "莉娜好歹也是我朋友 得争取点精神损失费吧", "reply": "莉娜好歹也是我朋友 得争取点精神损失费吧" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "我尽量争取 但现在降本增效啊" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [{ "label": "是给我精神损失费 以补偿我不安的良心", "reply": "是给我精神损失费 以补偿我不安的良心" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "滚蛋 赶紧干活" },
+    { "t": "chat", "who": "sylvia", "text": "最近这个降本增效力度实在是有点大 我也觉得奇怪" },
+    { "t": "chat", "who": "sylvia", "text": "（消息已撤回）" },
+    { "t": "chat", "who": "sylvia", "text": "赶紧干活" },
     { "t": "setFlag", "key": "oa.hypno.available", "value": true },
     { "t": "waitFlag", "key": "hypno.weak.done" },
     { "t": "waitFlag", "key": "meme.weak.sent.ok" },

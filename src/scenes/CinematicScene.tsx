@@ -17,6 +17,7 @@ export function CinematicScene() {
   if (!cinematic) return null
 
   if (cinematic.style === 'mss19') return <Mss19 onNext={advance} />
+  if (cinematic.style === 'elevator') return <ElevatorCinematic floor={cinematic.lines[0] ?? '9F'} onNext={advance} />
   if ((cinematic.style ?? 'subtitle') === 'type') {
     return <TypeCinematic text={cinematic.lines.join('\n')} sub={cinematic.sub} onNext={advance} />
   }
@@ -133,6 +134,29 @@ function Mss19({ onNext }: { onNext: () => void }) {
         <p className="mss__text">权限模块 · 已加载</p>
       </div>
       <div className="mss__scan" />
+    </div>
+  )
+}
+
+/** 电梯过渡：楼层面板亮起，2 秒后到层 */
+function ElevatorCinematic({ floor, onNext }: { floor: string; onNext: () => void }) {
+  useEffect(() => {
+    const t = window.setTimeout(onNext, 2200)
+    return () => window.clearTimeout(t)
+  }, [onNext])
+  return (
+    <div className="cine cine--lift" onClick={onNext}>
+      <div className="lift">
+        <div className="lift__panel">
+          {['1', '8', '9'].map((f) => (
+            <span key={f} className={f === floor.replace('F', '') ? 'lift__btn is-on' : 'lift__btn'}>
+              {f}
+            </span>
+          ))}
+        </div>
+        <p className="lift__floor">{floor}</p>
+      </div>
+      <div className="lift__doors" />
     </div>
   )
 }
