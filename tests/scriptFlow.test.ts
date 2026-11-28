@@ -34,8 +34,9 @@ describe('collectLogs：会话历史和玩家选择', () => {
     const at = SCRIPT.findIndex((s) => s.t === 'chat' && s.text === '原你个王八蛋！')
     expect(at).toBeGreaterThan(0)
     const logs = collectLogs(at, {})
-    expect(logs.lina?.[0]?.text).toBe('原你个王八蛋！')
-    expect(logs.lina?.[0]?.at).toBe('11月26日 08:12')
+    // 第四章末尾莉娜会话里已经有钓鱼卡片/模因卡片，这里按内容找第五章那条
+    const line = logs.lina?.find((l) => l.text === '原你个王八蛋！')
+    expect(line?.at).toBe('11月26日 08:12')
   })
 
   it('选过的台词进对应会话，没选的分支不进历史', () => {

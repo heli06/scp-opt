@@ -43,7 +43,7 @@ interface View {
   hint: string | null
   map: { sceneId: string; spawn: string } | null
   minigame: { kind: 'drone' | 'defense' | 'taser'; hint?: string } | null
-  bubble: { text: string; comm: boolean; narr: boolean; who?: string } | null
+  bubble: { text: string; comm: boolean; narr: boolean; who?: string; at?: { x: number; y: number } } | null
   waiting: { event: MapEvent; zone?: string; thread?: string } | null
   phoneApp: string | null
   phoneAt: string | null
@@ -184,6 +184,25 @@ export function collectLogs(idx: number, flags: Flags): ChatLogs {
       i += 1
       continue
     }
+    if (s.t === 'recall') {
+      const target = s.thread ?? current
+      const list = target ? logs[target] : undefined
+      if (list) {
+        if (s.kind === 'meme') {
+          // 销毁模因图：每张图的原位置换成一条灰色撤回提示
+          for (let j = 0; j < list.length; j++) {
+            if (/^［模因图 #[12]］$/.test(list[j].text)) {
+              list[j] = { who: 'recall', text: '你撤回了一条消息' }
+            }
+          }
+        } else if (list.length) {
+          list.pop()
+          list.push({ who: 'recall', text: 'Sylvia 撤回了一条消息' })
+        }
+      }
+      i += 1
+      continue
+    }
     if (s.t === 'file') {
       push({ who: s.who, text: '', file: { name: s.name, size: s.size, tag: s.tag } })
       i += 1
@@ -272,7 +291,7 @@ function baseView(idx: number): View {
     if (step.t === 'bubble') {
       return {
         ...base,
-        bubble: { text: step.text, comm: step.comm === true, narr: step.narr === true, who: step.who },
+        bubble: { text: step.text, comm: step.comm === true, narr: step.narr === true, who: step.who, at: step.at },
         waiting: null,
       }
     }
@@ -362,6 +381,7 @@ const CHANGES_SCREEN: Record<Step['t'], boolean> = {
   openWall: false,
   label: false,
   jump: false,
+  recall: false,
 }
 
 /**
@@ -508,6 +528,10 @@ export function resolve(idx: number, flags: Flags): { idx: number; flags: Flags 
     }
     if (step.t === 'mark') {
       f = { ...f, [`mark.${step.key}`]: i }
+      i += 1
+      continue
+    }
+    if (step.t === 'recall') {
       i += 1
       continue
     }

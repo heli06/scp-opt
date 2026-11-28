@@ -71,7 +71,7 @@ export function hintsAt(cursor: number, flags: Flags): string[] {
       return ['等她把现场的安排发给你。']
     }
     if (flags['oa.hypno.done'] !== true) {
-      return ['夜里进不去，去 OA 申请「远程精神催眠」。']
+      return ['夜里进不去，去 OA 申请「远程精神催眠 + 同步模因」。']
     }
     return ['9 楼走廊有保安巡逻。', '等他走远，或者从他背后绕过去。']
   }

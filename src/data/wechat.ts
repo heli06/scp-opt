@@ -1,12 +1,14 @@
 /** 李原自己的微信：好友、桌游群、朋友圈 */
 
 export interface WxLine {
-  who: 'me' | 'other' | 'sys'
+  who: 'me' | 'other' | 'sys' | 'recall'
   name?: string
   text: string
   time?: string
   /** 1/2：这是一张模因图，不是文字气泡 */
   meme?: number
+  /** 钓鱼链接卡片（内容从 flags 里取） */
+  phish?: boolean
 }
 
 export const LINA_CHAT: WxLine[] = [

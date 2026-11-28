@@ -1,4 +1,5 @@
 /** 任务简报里的现场影像与休谟曲线，全部代码绘制，不引图片素材。 */
+import { fontOf } from '../../../core/fonts'
 
 const W = 750
 const H = 562
@@ -383,7 +384,7 @@ function overlay(ctx: CanvasRenderingContext2D, stamp: string) {
   ctx.restore()
 
   ctx.save()
-  ctx.font = '15px ui-monospace, Consolas, monospace'
+  ctx.font = `${fontOf('note')} ui-monospace, Consolas, monospace`
   ctx.fillStyle = 'rgba(196,220,240,0.62)'
   ctx.fillText('CAM-03  B3 茶水间', 20, 28)
   ctx.fillText('REC', W - 62, 28)
@@ -391,7 +392,7 @@ function overlay(ctx: CanvasRenderingContext2D, stamp: string) {
   ctx.beginPath()
   ctx.arc(W - 76, 23, 4.5, 0, Math.PI * 2)
   ctx.fill()
-  ctx.font = '17px ui-monospace, Consolas, monospace'
+  ctx.font = `${fontOf('sub')} ui-monospace, Consolas, monospace`
   ctx.fillStyle = 'rgba(222,240,255,0.8)'
   const t = `2026-11-24 ${stamp}`
   ctx.fillText(t, W - ctx.measureText(t).width - 20, H - 20)
@@ -461,7 +462,7 @@ export function drawHume(canvas: HTMLCanvasElement) {
 
   ctx.strokeStyle = 'rgba(255,255,255,0.08)'
   ctx.lineWidth = 1
-  ctx.font = '14px ui-monospace, Consolas, monospace'
+  ctx.font = `${fontOf('time')} ui-monospace, Consolas, monospace`
   ctx.fillStyle = 'rgba(233,239,246,0.42)'
   for (const v of [96, 97, 98, 99, 100, 101, 102]) {
     const y = yOf(v)
@@ -527,10 +528,10 @@ export function drawHume(canvas: HTMLCanvasElement) {
   ctx.fillStyle = '#e0a352'
   ctx.fill()
   ctx.fillStyle = 'rgba(224,163,82,0.9)'
-  ctx.font = '16px ui-monospace, Consolas, monospace'
+  ctx.font = `${fontOf('sub')} ui-monospace, Consolas, monospace`
   ctx.fillText('98', deep[0] + 10, deep[1] + 5)
 
   ctx.fillStyle = 'rgba(233,239,246,0.5)'
-  ctx.font = '16px -apple-system, "PingFang SC", sans-serif'
+  ctx.font = `${fontOf('sub')} -apple-system, "PingFang SC", sans-serif`
   ctx.fillText('B3 茶水间 · 休谟指数监测', padL, 22)
 }

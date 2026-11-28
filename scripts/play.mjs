@@ -636,6 +636,8 @@ async function submitHypno(strength = 'weak') {
   }
   await clickSel('.oa__submit')
   await sleep(600)
+  // 模因申请通过后是「已生成 + 复制」页，先复制再回微信
+  if (await clickSel('.oa__copy')) await sleep(300)
   return evaluate(`window.__game.getState().flags['${doneKey}'] === true`)
 }
 
@@ -684,6 +686,9 @@ const MILESTONES = [
   ['读完五份记录', (s) => s.flags['read.lina.all'] === true],
   ['第二份推理', (s) => s.flags['reason.yinlang.done'] === true],
   ['拿到访客许可', (s) => s.flags['sms.permit'] === true],
+  ['进入九楼', (s) => s.flags['ch04.floor9'] === true],
+  ['贴好窃听器', (s) => s.flags['ch04.planted'] === true],
+  ['夜间取回窃听器', (s) => s.flags['ch04.retrieved'] === true],
   ['莉娜来质问', (s) => (s.texts.lina ?? '').includes('王八蛋')],
   ['三人小组成立', (s) => s.flags['wx.team'] === true],
   ['莉娜报名加班', (s) => (s.texts.team ?? '').includes('报上名了')],
@@ -993,6 +998,8 @@ async function main() {
             continue
           }
           if (!inApp) {
+            // 大肥鱼的气泡可能盖住桌面图标
+            await dismissPet()
             await clickText('.app', want)
             await sleep(800)
             continue
@@ -1000,6 +1007,8 @@ async function main() {
           // 应用已经对了：往下走，处理信件、下载这些
         }
         if (!inApp) {
+          // 大肥鱼的气泡可能盖住桌面图标
+          await dismissPet()
           // 提示里写了「点某应用」，就点那个
           const fromHint = s.hint ? (s.hint.match(/「(.+?)」/) ?? [])[1] : null
           const name =
@@ -1007,9 +1016,17 @@ async function main() {
               ? '微信'
               : s.app === 'store'
                 ? '应用商店'
-                : fromHint || 'SCP-Link'
+                : s.app === 'sms'
+                  ? '短信'
+                  : fromHint || 'SCP-Link'
           await clickText('.app', name)
           await sleep(800)
+          continue
+        }
+        // 短信只负责展示：按返回退出，剧情进桌面，再自己点 SCP-Link
+        if (s.app === 'sms' && inApp) {
+          await clickSel('.appwin__back')
+          await sleep(700)
           continue
         }
         // 页签和会话一起处理，不能只切页签就进入下一轮（会一直停在页签上）

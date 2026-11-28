@@ -6,6 +6,9 @@
   --fs-sub: 18px;
   --fs-note: 15px;
   --fs-time: 14px;
+  --fs-display: 30px;
+  --fs-hero: 40px;
+  --fs-mega: 64px;
 }
 
 /* 大肥鱼整体提到应用之上（进应用也能看到气泡） */
@@ -38,7 +41,7 @@
 .wx__avatar, .link-thread__avatar {
   display: flex; align-items: center; justify-content: center;
   width: 54px; height: 54px; border-radius: 10px;
-  font-size: 22px; font-weight: 600; color: #e9f2f8;
+  font-size: var(--fs-body); font-weight: 600; color: #e9f2f8;
 }
 
 /* 屠夫名片卡：放在记录顶部，不用再去点名字 */
@@ -74,7 +77,7 @@
 }
 .wx__tab {
   flex: 1; padding: 18px 0 20px; border: 0; background: transparent;
-  font-size: 20px; color: rgba(200,215,225,0.45);
+  font-size: var(--fs-body); color: rgba(200,215,225,0.45);
 }
 .wx__tab.is-on { color: #7fd0a8; }
 
@@ -84,7 +87,7 @@
 /* 消息行：头像 + 昵称 + 气泡 */
 .wx__line { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-start; }
 .wx__line.is-me { flex-direction: row-reverse; }
-.wx__line-avatar { width: 44px; height: 44px; font-size: 18px; flex: 0 0 44px; }
+.wx__line-avatar { width: 44px; height: 44px; font-size: var(--fs-sub); flex: 0 0 44px; }
 .wx__msg-col { display: flex; flex-direction: column; gap: 4px; max-width: 74%; }
 .wx__line.is-me .wx__msg-col { align-items: flex-end; }
 .wx__line-name { font-size: var(--fs-time); color: rgba(190,215,230,0.55); }
@@ -101,7 +104,7 @@
 
 /* 钉钉 */
 .ding__bar { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: #1a6fe0; }
-.ding__back, .ding__plus { border: 0; background: transparent; color: #eaf3ff; font-size: 22px; }
+.ding__back, .ding__plus { border: 0; background: transparent; color: #eaf3ff; font-size: var(--fs-body); }
 .ding__title { flex: 1; font-size: var(--fs-title); color: #fff; font-weight: 600; }
 .ding__notice {
   margin: 0; padding: 10px 16px; font-size: var(--fs-note);

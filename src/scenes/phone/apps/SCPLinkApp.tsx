@@ -267,7 +267,6 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
             : '未开放',
       form: 'team',
     },
-    { key: 'meme', label: '模因使用申请', on: false, hint: '未开放', form: '' },
     {
       key: 'dtest',
       label: 'D 级人员测试申请',
@@ -284,7 +283,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     },
     {
       key: 'hyp',
-      label: '远程精神催眠',
+      label: '远程精神催眠 + 同步模因',
       on: flags['oa.hypno.available'] === true && flags['oa.hypno.done'] !== true,
       hint:
         flags['oa.hypno.done'] === true
@@ -478,6 +477,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                       {SCRIPT[cursor]?.t === 'file' ? '打开' : '已安装'}
                     </span>
                   </button>
+                ) : m.who === 'recall' ? (
+                  <p key={i} className="link-recall">{m.text}</p>
                 ) : m.who === 'sys' ? (
                   <div key={i} className="syscard is-warn">
                     <div className="syscard__row">

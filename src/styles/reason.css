@@ -31,12 +31,12 @@
 }
 .reason__title {
   flex: 1;
-  font-size: 17px;
+  font-size: var(--fs-sub);
   color: rgba(233, 239, 246, 0.9);
 }
 .reason__count {
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 15px;
+  font-size: var(--fs-note);
   color: rgba(160, 200, 220, 0.6);
 }
 .reason__body {
@@ -45,7 +45,7 @@
 }
 .reason__line {
   margin: 0 0 16px;
-  font-size: 17px;
+  font-size: var(--fs-sub);
   line-height: 2;
   color: rgba(226, 235, 244, 0.86);
 }
@@ -57,7 +57,7 @@
   border: 0;
   border-bottom: 1px solid rgba(120, 190, 215, 0.5);
   background: transparent;
-  font-size: 17px;
+  font-size: var(--fs-sub);
   color: #9fd8ec;
   vertical-align: baseline;
 }
@@ -84,7 +84,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.05);
-  font-size: 15px;
+  font-size: var(--fs-note);
   color: rgba(233, 239, 246, 0.8);
 }
 .reason__foot {
@@ -97,7 +97,7 @@
 .reason__wrong {
   flex: 1;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-note);
   color: rgba(200, 215, 225, 0.5);
 }
 .reason__wrong {
@@ -108,7 +108,7 @@
   border: 1px solid rgba(63, 169, 201, 0.5);
   border-radius: 999px;
   background: rgba(63, 169, 201, 0.16);
-  font-size: 17px;
+  font-size: var(--fs-sub);
   color: #bfe6f4;
 }
 .reason__submit.is-off {
@@ -124,12 +124,12 @@
   background: rgba(40, 80, 110, 0.22);
 }
 .reason__pet-name {
-  font-size: 14px;
+  font-size: var(--fs-time);
   color: #8cc6e0;
 }
 .reason__pet-text {
   margin: 4px 0 10px;
-  font-size: 16px;
+  font-size: var(--fs-sub);
   color: rgba(233, 239, 246, 0.85);
 }
 .reason__pet-acts {
@@ -141,7 +141,7 @@
   border: 1px solid rgba(88, 150, 200, 0.5);
   border-radius: 8px;
   background: rgba(88, 150, 200, 0.18);
-  font-size: 15px;
+  font-size: var(--fs-note);
   color: #cbe8f5;
 }
 .reason__pet-btn.is-ghost {
@@ -158,12 +158,12 @@
 }
 .reason__done-title {
   margin: 0 0 6px;
-  font-size: 15px;
+  font-size: var(--fs-note);
   color: #8fd8b0;
 }
 .reason__done-text {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--fs-sub);
   color: rgba(226, 240, 232, 0.9);
 }
 

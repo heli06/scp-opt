@@ -41,6 +41,44 @@ export function ChatIcon() {
   )
 }
 
+/** 微信：绿色双气泡 + 两组眼睛 */
+export function WeChatIcon() {
+  return (
+    <svg {...base} strokeWidth="2.2">
+      <path d="M8 19a7 7 0 017-7h8a7 7 0 017 7v3a7 7 0 01-7 7h-2.4l-6 5v-5.5A7 7 0 018 22z" />
+      <circle cx="16.2" cy="20" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="23.2" cy="20" r="1.1" fill="currentColor" stroke="none" />
+      <path d="M27.5 14.5h3a6.5 6.5 0 016.5 6.5v2.5a6.5 6.5 0 01-6.5 6.5h-.9v4l-4.6-4" />
+      <circle cx="33.2" cy="21.2" r="1" fill="currentColor" stroke="none" />
+      <circle cx="38.2" cy="21.2" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+/** 短信：琥珀色信封；和绿色微信、蓝色邮件都拉开 */
+export function SmsIcon() {
+  return (
+    <svg {...base} strokeWidth="2.2">
+      <rect x="7" y="11" width="34" height="26" rx="5" />
+      <path d="M9 14.5 24 26l15-11.5" />
+      <path d="M14 32h9" />
+      <circle cx="33" cy="32" r="2.4" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+/** 莉娜的手机：紫色手机 + 屏幕里的头像，和 dock 的「电话」区分 */
+export function LinaPhoneIcon() {
+  return (
+    <svg {...base} strokeWidth="2.2">
+      <rect x="13" y="5" width="22" height="38" rx="5" />
+      <path d="M19 9h10" />
+      <circle cx="24" cy="21" r="4.2" />
+      <path d="M16.6 33.5c1.2-4.2 4-6.4 7.4-6.4s6.2 2.2 7.4 6.4" />
+    </svg>
+  )
+}
+
 export function WaveIcon() {
   return (
     <svg {...base}>

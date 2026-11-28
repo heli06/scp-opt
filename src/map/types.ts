@@ -29,6 +29,8 @@ export type DecorKind =
   | 'gate'
   | 'sofa'
   | 'staff'
+  | 'door'
+  | 'silhouette'
 
 export interface DecorItem {
   kind: DecorKind
@@ -49,6 +51,20 @@ export interface MapDef {
   invisible?: Rect[]
   /** 撞一下才能通过的墙 */
   phantom?: { id: string; rect: Rect }
+  /**
+   * 白天的外层刷卡门：员工循环走到门口刷卡，门开一小段时间。
+   * 门的位置就是 phantom.rect；第一次穿过后由剧本 openWall 永久打开。
+   */
+  swipe?: {
+    start: { x: number; y: number }
+    exit: { x: number; y: number }
+    /** 从起点走到门口要几秒 */
+    walk: number
+    /** 门开几秒 */
+    open: number
+    /** 一轮几秒 */
+    period: number
+  }
   spawn: Record<string, { x: number; y: number }>
   zones: Record<string, Rect>
   props: { x: number; y: number; w: number; h: number }[]
@@ -66,6 +82,8 @@ export interface MapDef {
     half?: number
     /** 站着不动的保安朝向（弧度）；会走路的按行进方向 */
     facing?: number
+    /** 手电左右扫的幅度（弧度），不写就是固定朝向 */
+    sweep?: number
   }[]
   /** 玩家形象：默认李原，夜里操控莉娜 */
   avatar?: 'lina'

@@ -74,6 +74,8 @@ export function OAPanel({
 function HypnoForm({ onClose }: { onClose: () => void }) {
   const flags = useGame((s) => s.flags)
   const [strength, setStrength] = useState<'weak' | 'strong'>('weak')
+  const [made, setMade] = useState<'weak' | 'strong' | null>(null)
+  const [copied, setCopied] = useState(false)
   const strongOpen = flags['oa.hypno.strong.available'] === true
 
   const submit = () => {
@@ -83,13 +85,45 @@ function HypnoForm({ onClose }: { onClose: () => void }) {
     if (strength === 'weak') {
       st.setFlag('hypno.weak.done', true)
       st.setFlag('meme.kind', 'weak')
-      st.setClipboard('MEME-1')
     } else {
       st.setFlag('oa.hypno.done', true)
       st.setFlag('meme.kind', 'strong')
-      st.setClipboard('MEME-2')
     }
-    onClose()
+    setCopied(false)
+    setMade(strength)
+  }
+
+  if (made) {
+    const no = made === 'weak' ? 1 : 2
+    return (
+      <div className="oa">
+        <h3 className="oa__title">远程精神催眠 / 同步模因 · 已生成</h3>
+        <p className="oa__hint">大肥鱼：模因图已生成，复制后去微信发给莉娜。</p>
+        <div className={`oa__meme wx__meme is-${made}`} />
+        <p className="oa__meme-cap">{made === 'weak' ? `标准模因图 #${no}` : `强模因图 #${no}`}</p>
+        <p className="oa__hint">心理暗示载体 · 仅限本次行动</p>
+        <button
+          className={copied ? 'oa__copy is-on' : 'oa__copy'}
+          type="button"
+          onClick={() => {
+            playSe('click')
+            useGame.getState().setClipboard(made === 'weak' ? 'MEME-1' : 'MEME-2')
+            setCopied(true)
+          }}
+        >
+          {copied ? '已复制' : '复制'}
+        </button>
+        <p className="oa__hint">复制后到微信里发给莉娜，对方看图即完成催眠。</p>
+        <button
+          className={copied ? 'oa__submit' : 'oa__submit is-off'}
+          type="button"
+          disabled={!copied}
+          onClick={onClose}
+        >
+          关闭
+        </button>
+      </div>
+    )
   }
 
   return (
@@ -127,11 +161,11 @@ function HypnoForm({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <p className="oa__hint">
-          {strongOpen ? '强模因已解锁。' : '强模因需要先确认标准强度不够。'}
+          {strongOpen ? '强模因已解锁。' : ''}
         </p>
       </div>
 
-      <p className="oa__hint">提交后 SCP-Link 会生成模因图并复制到剪贴板，去微信发给目标。</p>
+      <p className="oa__hint">提交后 SCP-Link 会生成模因图，复制后去微信发给目标。</p>
       <button
         className={strength === 'strong' && !strongOpen ? 'oa__submit is-off' : 'oa__submit'}
         type="button"
@@ -176,6 +210,7 @@ function PhishForm({ onClose }: { onClose: () => void }) {
   const flags = useGame((s) => s.flags)
   const [type, setType] = useState<string | null>(null)
   const [made, setMade] = useState(flags['phish.link'] !== undefined)
+  const [copied, setCopied] = useState(false)
 
   const link = String(flags['phish.link'] ?? '')
   const code = String(flags['phish.code'] ?? '')
@@ -227,13 +262,19 @@ function PhishForm({ onClose }: { onClose: () => void }) {
             onClick={() => {
               playSe('click')
               useGame.getState().setClipboard(link)
+              setCopied(true)
             }}
           >
             复制
           </button>
         </div>
         <p className="oa__hint">复制后到微信里发给目标，对方点开即完成注入。</p>
-        <button className="oa__submit" type="button" onClick={onClose}>
+        <button
+          className={copied ? 'oa__submit' : 'oa__submit is-off'}
+          type="button"
+          disabled={!copied}
+          onClick={onClose}
+        >
           关闭
         </button>
       </div>

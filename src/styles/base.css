@@ -74,7 +74,7 @@ button {
 
 .boot__text {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--fs-body);
   letter-spacing: 0.08em;
   color: var(--dim);
 }
@@ -115,7 +115,7 @@ button {
   padding: 7px 14px;
   border: 1px solid rgba(233, 239, 246, 0.14);
   border-radius: 6px;
-  font-size: 18px;
+  font-size: var(--fs-sub);
   letter-spacing: 0.18em;
   color: rgba(233, 239, 246, 0.32);
 }
@@ -130,7 +130,7 @@ button {
 
 .cine__text {
   margin: 0;
-  font-size: 34px;
+  font-size: var(--fs-hero);
   line-height: 1.7;
   letter-spacing: 0.02em;
 }
@@ -147,7 +147,7 @@ button {
 
 .cine__sub {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--fs-body);
   letter-spacing: 0.06em;
   color: var(--dim);
 }
@@ -157,7 +157,7 @@ button {
 }
 
 .cine__hint {
-  font-size: 18px;
+  font-size: var(--fs-sub);
   color: rgba(233, 239, 246, 0.22);
   opacity: 0;
   transition: opacity 0.4s ease;
@@ -182,7 +182,7 @@ button {
 .cine__subline {
   margin: 0;
   max-width: 642px;
-  font-size: 30px;
+  font-size: var(--fs-display);
   line-height: 1.72;
   letter-spacing: 0.02em;
   color: rgba(236, 242, 248, 0.94);

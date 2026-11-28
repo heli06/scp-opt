@@ -4,7 +4,7 @@ export type FlagValue = string | number | boolean
 export type Flags = Record<string, FlagValue>
 
 export type CinematicStyle = 'subtitle' | 'type' | 'mss19' | 'elevator'
-export type MapEvent = 'arrive' | 'bump'
+export type MapEvent = 'arrive' | 'bump' | 'act'
 export type LinkTab = 'chat' | 'task' | 'notice' | 'oa' | 'me'
 
 export interface ChoiceOption {
@@ -35,8 +35,18 @@ export type Step =
   | { t: 'minigame'; kind: 'drone' | 'defense' | 'taser'; hint?: string }
   /** 夺权演出：SCP-Link 内部被逐层改写，播完自动继续 */
   | { t: 'takeover' }
-  | { t: 'bubble'; text: string; comm?: boolean; narr?: boolean; who?: string }
-  | { t: 'wait'; event: MapEvent; zone?: string }
+  | {
+      t: 'bubble'
+      text: string
+      comm?: boolean
+      narr?: boolean
+      who?: string
+      /** 气泡锚在哪个格坐标；不写就跟着玩家 */
+      at?: { x: number; y: number }
+    }
+  | { t: 'wait'; event: MapEvent; zone?: string; /** act 等待时地图上按钮的字 */ label?: string; /** act 按钮锚在哪个格坐标 */ at?: { x: number; y: number } }
+  /** 撤回消息：默认撤回当前会话最后一条；kind=meme 时撤回微信里所有模因图 */
+  | { t: 'recall'; thread?: string; kind?: 'last' | 'meme' }
   | { t: 'openWall'; wall: string }
   | { t: 'setFlag'; key: string; value: FlagValue }
   | { t: 'mark'; key: string }

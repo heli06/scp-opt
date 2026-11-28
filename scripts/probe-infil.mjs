@@ -140,6 +140,8 @@ async function main() {
   // 2) OA 申请钓鱼工具
   await clickText('.link-tab', 'OA')
   await sleep(500)
+  // 大肥鱼的气泡可能盖住 OA 的下拉选项，先收起来
+  if (await clickText('[data-test="pet-dismiss"]', '知道了')) await sleep(300)
   await clickText('.link-oa__item', '钓鱼攻击工具')
   await sleep(500)
   await clickSel('.oa__selbtn')
@@ -405,6 +407,27 @@ async function main() {
   const hasSms = await ev(`[...document.querySelectorAll('.app')].some((a) => a.textContent.includes('短信'))`)
   console.log('桌面出现短信图标：', hasSms ? '是' : '否')
   await shot('infil-sms')
+  // 只为了看图标：把强制回复的提示标记补上，回到干净桌面再拍一张
+  await ev(`(() => {
+    const g = window.__game.getState()
+    window.__game.setState({
+      flags: {
+        ...g.flags,
+        'sms.thanks': true,
+        'app.lina': true,
+        'sms.permit': true,
+        'pet.said.college': true,
+        'pet.said.pantry': true,
+        'pet.said.tufu': true,
+        'pet.said.group': true,
+        'pet.said.reason2': true,
+        'pet.said.diary': true,
+        'pet.said.lina': true,
+      },
+    })
+  })()`)
+  await sleep(700)
+  await shot('phone-icons')
   console.log('通过')
 }
 

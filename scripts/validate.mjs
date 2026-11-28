@@ -22,6 +22,7 @@ const ALLOWED = new Set([
   'label',
   'jump',
   'file',
+  'recall',
   'end',
   'minigame',
   'takeover',

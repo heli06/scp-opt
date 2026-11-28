@@ -43,14 +43,28 @@ const DONE4: Flags = {
       'read.lina.tufu': true,
       'read.lina.all': true,
       'reason.yinlang.done': true,
+      'pet.said.pantry': true,
+      'pet.said.diary': true,
+      'pet.said.tufu': true,
+      'pet.said.group': true,
+      'pet.said.reason2': true,
       'oa.team.available': true,
       'oa.team.submitted': true,
       'oa.team.rejected': true,
       'sms.permit': true,
       'sms.expired': true,
+      'sms.thanks': true,
       'oa.hypno.available': true,
       'oa.hypno.done': true,
     }
+
+/** 第四幕九楼白天：S1 已完成，模因那两段还没开始 */
+const DONE_S1: Flags = {
+  ...DONE4,
+  'oa.hypno.available': false,
+  'oa.hypno.done': false,
+  'sms.expired': false,
+}
 
 const CHECKPOINTS: { label: string; mark: string; flags?: Flags }[] = [
   { label: '第一幕 · 开场', mark: 'cp.ch01', flags: {} },
@@ -129,6 +143,16 @@ const CHECKPOINTS: { label: string; mark: string; flags?: Flags }[] = [
       'app.yinlang': true,
       'ad.done': true,
     },
+  },
+  {
+    label: '第四幕 · 九楼',
+    mark: 'cp.ch04.floor9',
+    flags: DONE_S1,
+  },
+  {
+    label: '第四幕 · 当天傍晚',
+    mark: 'cp.ch04.evening',
+    flags: { ...DONE_S1, 'sms.expired': true },
   },
   {
     label: '第四幕 · 夜探',
@@ -230,6 +254,7 @@ function flagsBefore(idx: number, extra?: Flags): Flags {
   for (let i = 0; i < idx; i++) {
     const st = SCRIPT[i]
     if (st && st.t === 'setFlag') flags[st.key] = st.value
+    if (st && st.t === 'openWall') flags[`wall.${st.wall}`] = true
   }
   return Object.assign(flags, extra ?? {})
 }

@@ -319,7 +319,7 @@
   left: 50%;
   top: -30px;
   transform: translateX(-50%);
-  font-size: 20px;
+  font-size: var(--fs-body);
   color: #f0dda6;
   text-shadow: 0 0 8px rgba(0, 0, 0, 0.8);
 }

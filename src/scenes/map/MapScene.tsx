@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../../core/store'
+import { fontOf } from '../../core/fonts'
 import { playMe, playSe, startSteps, stopSteps } from '../../core/audio'
 import { useSceneAudio } from '../../core/useSceneAudio'
 import { SCRIPT } from '../../core/script'
@@ -75,18 +76,27 @@ export function MapScene() {
   const map = useGame((s) => s.map)
   const bubble = useGame((s) => s.bubble)
   const flags = useGame((s) => s.flags)
+  const waiting = useGame((s) => s.waiting)
+  const cursor = useGame((s) => s.cursor)
 
   const shifted = flags['map.shifted'] === true
   const def = map ? (shifted ? SHIFTED[map.sceneId] ?? BASE[map.sceneId] : BASE[map.sceneId]) : undefined
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const bubbleRef = useRef<HTMLDivElement>(null)
+  const actRef = useRef<HTMLButtonElement>(null)
   const bubbleAt = useRef(0)
   const rt = useRef<Runtime | null>(null)
   const wallsRef = useRef<Set<string>>(new Set())
+  /** 外层刷卡门这一帧是否开着（员工刷卡窗口，或剧本永久打开） */
+  const doorOpenRef = useRef(false)
+  const doorWasOpenRef = useRef(false)
   const [flash, setFlash] = useState(false)
   // 站在墙前、剧情也在等撞墙时，底部改成「按一下墙」
   const [nearWall, setNearWall] = useState(false)
+  // 站在外层刷卡门前：告诉玩家等员工还是趁现在进去
+  const [doorHint, setDoorHint] = useState('')
+  const doorHintRef = useRef('')
   // 被保安发现：停下来，给一个重来的按钮
   const [caught, setCaught] = useState(false)
   const caughtRef = useRef(false)
@@ -96,9 +106,27 @@ export function MapScene() {
   const [hud, setHud] = useState('')
   const hudRef = useRef('')
 
+  const actStep = SCRIPT[cursor]
+  const actLabel = waiting?.event === 'act' && actStep?.t === 'wait' ? actStep.label ?? '继续' : null
+  const waitHint =
+    waiting?.event === 'arrive'
+      ? waiting.zone === 'z_test'
+        ? '退回电梯厅测试'
+        : waiting.zone === 'z_lift'
+          ? '走到电梯'
+          : waiting.zone === 'z_corridor'
+            ? '趁员工开门进去'
+            : waiting.zone === 'z_outer'
+              ? '走到刷卡门前'
+              : waiting.zone === 'z_door'
+                ? '走到办公室门前'
+                : '走到标记处'
+      : ''
+
   // 离场时把自己的背景音乐、风声、脚步一起收掉
   // 巷子有风声和巷子曲；公司里是室内，不要外面的风声
-  const indoor = map?.sceneId === 'lobby' || map?.sceneId === 'floor9'
+  const indoor =
+    map?.sceneId === 'lobby' || map?.sceneId === 'floor9' || map?.sceneId === 'floor9night'
   useSceneAudio({ bgm: indoor ? null : shifted ? 'alley_shifted' : 'alley', bgs: indoor ? null : 'town' })
 
   useEffect(() => {
@@ -169,15 +197,24 @@ export function MapScene() {
       }
     }
 
+    const openSet = () => {
+      const set = new Set(wallsRef.current)
+      const id = def.phantom?.id
+      if (id && doorOpenRef.current) set.add(id)
+      return set
+    }
+
     /**
      * 点到的这一格算不算「墙」。
      * 墙本身只有一格高，但画面上是巷子尽头那片黑，所以再往北扩一格也算，
      * 免得手指偏半格就变成了“走到墙背后去”。
+     * 竖着的外层刷卡门不能这样扩，否则会把走廊里的格子算成墙。
      */
     const isWallCell = (cx: number, cy: number): boolean => {
       const ph = def.phantom
       if (!ph) return false
       if (inRect(cx, cy, ph.rect)) return true
+      if (ph.rect.w <= ph.rect.h) return false
       const justBehind =
         cy === ph.rect.y - 1 && cx >= ph.rect.x - 1 && cx <= ph.rect.x + ph.rect.w
       return justBehind
@@ -185,7 +222,7 @@ export function MapScene() {
 
     const tryMoveTo = (wx: number, wy: number) => {
       const s = rt.current!
-      const open = wallsRef.current
+      const open = openSet()
       const from = { x: s.px / CELL, y: s.py / CELL }
       const cell = { x: Math.floor(wx / CELL), y: Math.floor(wy / CELL) }
       const ph = def.phantom
@@ -243,6 +280,19 @@ export function MapScene() {
       last = now
       const s = rt.current!
       const st = useGame.getState()
+
+      // 外层刷卡门：员工循环到门口刷卡，门只开一小段
+      const ph = def.phantom
+      const doorId = ph?.id
+      const permanentDoor = doorId ? wallsRef.current.has(doorId) : false
+      const swipe = def.swipe
+      const swipeNow = swipe && !permanentDoor && ph ? swipeAt(swipe, now / 1000, ph.rect) : null
+      const doorOpen = permanentDoor || Boolean(swipeNow?.open)
+      doorOpenRef.current = doorOpen
+      if (doorOpen !== doorWasOpenRef.current) {
+        doorWasOpenRef.current = doorOpen
+        if (swipe) playSe(doorOpen ? 'notice' : 'close')
+      }
 
       // 夜里躲保安：落进扇形视野才算被发现（背后是安全的）
       if (def.guards && !caughtRef.current) {
@@ -356,20 +406,20 @@ export function MapScene() {
             lastZone: s.lastZone,
           }),
           /** 某个格子是否可站，以及从当前位置能不能走过去 */
-          probeCell: (x: number, y: number) => ({
-            solid: isSolid(def, x, y, wallsRef.current),
-            path: findPath(
-              def,
-              { x: s.px / CELL, y: s.py / CELL },
-              { x, y },
-              wallsRef.current,
-            )?.length ?? 0,
-          }),
+          probeCell: (x: number, y: number) => {
+            const open = openSet()
+            return {
+              solid: isSolid(def, x, y, open),
+              path: findPath(def, { x: s.px / CELL, y: s.py / CELL }, { x, y }, open)?.length ?? 0,
+            }
+          },
           moveTo: (x: number, y: number) => tryMoveTo(x * CELL + CELL / 2, y * CELL + CELL / 2),
           /** 所有区域，供自动通关找落脚点 */
           zones: () => def.zones,
           /** 墙的位置，供自动通关点墙 */
           phantom: () => def.phantom ?? null,
+          /** 外层刷卡门此刻的状态 */
+          door: () => ({ open: doorOpen, permanent: permanentDoor }),
           /** 玩家此刻的格坐标，供自动通关算安全窗口 */
           player: () => {
             const s = rt.current
@@ -393,11 +443,18 @@ export function MapScene() {
       }
 
       // 撞墙：剧情到位 + （点了墙且已走到位）或（自己走到了跟前）
-      const ph = def.phantom
-      if (ph && !s.enter && !wallsRef.current.has(ph.id)) {
-        const nx = Math.max(ph.rect.x, Math.min(s.px / CELL, ph.rect.x + ph.rect.w))
-        const ny = Math.max(ph.rect.y, Math.min(s.py / CELL, ph.rect.y + ph.rect.h))
-        const dist = Math.hypot(nx - s.px / CELL, ny - s.py / CELL)
+      const doorX = ph ? Math.max(ph.rect.x, Math.min(s.px / CELL, ph.rect.x + ph.rect.w)) : 0
+      const doorY = ph ? Math.max(ph.rect.y, Math.min(s.py / CELL, ph.rect.y + ph.rect.h)) : 0
+      const doorDist = ph ? Math.hypot(doorX - s.px / CELL, doorY - s.py / CELL) : Infinity
+      const nearDoor = Boolean(def.swipe) && !permanentDoor && doorDist < 3.2
+      const dh = nearDoor ? (doorOpen ? '门开了，快进去' : '等员工刷卡') : ''
+      if (dh !== doorHintRef.current) {
+        doorHintRef.current = dh
+        setDoorHint(dh)
+      }
+
+      if (ph && !s.enter && !wallsRef.current.has(ph.id) && !doorOpen) {
+        const dist = doorDist
         const ready = bumpReady()
 
         // 底部提示：站在墙前面且还没撞，就告诉玩家该做什么
@@ -432,6 +489,9 @@ export function MapScene() {
             ty: (ph.rect.y + ph.rect.h / 2) * CELL,
           }
         }
+      } else if (!nearDoor && nearRef.current) {
+        nearRef.current = false
+        setNearWall(false)
       }
 
       // 相机
@@ -446,17 +506,33 @@ export function MapScene() {
 
       const el = bubbleRef.current
       if (el) {
+        // 有人物锚点（屠夫门内）就锚在锚点上，否则跟着玩家
+        const bub = useGame.getState().bubble
+        const ax = bub?.at ? bub.at.x * CELL : s.px
+        const ay = bub?.at ? bub.at.y * CELL : s.py
         // 钳在画面内：贴左/右墙时不出画，贴顶部时翻到角色下方
         const half = el.offsetWidth / 2
         const h = el.offsetHeight
-        const bx = clamp((s.px - s.camX) * ZOOM, half + 16, VIEW_W - half - 16)
-        const anchorY = (s.py - s.camY) * ZOOM
+        const bx = clamp((ax - s.camX) * ZOOM, half + 16, VIEW_W - half - 16)
+        const anchorY = (ay - s.camY) * ZOOM
         const above = anchorY - 30 - h > 16
         const by = above ? anchorY - 30 : Math.min(anchorY + 34, VIEW_H - h - 16)
         el.style.transform = `translate(${bx}px, ${by}px) translate(-50%, ${above ? '-100%' : '0'})`
       }
 
-      render(ctx, def, s)
+      // 主动作按钮锚在办公室门边，不再固定在屏幕最下方
+      const actEl = actRef.current
+      const actStepNow = SCRIPT[st.cursor]
+      const actAtNow =
+        st.waiting?.event === 'act' && actStepNow?.t === 'wait' ? actStepNow.at : undefined
+      if (actEl && actAtNow) {
+        const half = actEl.offsetWidth / 2
+        const bx = clamp((actAtNow.x * CELL - s.camX) * ZOOM, half + 10, VIEW_W - half - 10)
+        const by = clamp((actAtNow.y * CELL - s.camY) * ZOOM, 90, VIEW_H - 120)
+        actEl.style.transform = `translate(${bx}px, ${by}px) translate(-50%, -100%)`
+      }
+
+      render(ctx, def, s, doorOpen, swipeNow)
       raf = requestAnimationFrame(frame)
     }
 
@@ -481,9 +557,27 @@ export function MapScene() {
       {bubble && bubble.narr ? <div className="map__narr">{bubble.text}</div> : null}
       {bubble && !bubble.narr ? (
         <div ref={bubbleRef} className={bubble.comm ? 'bub bub--comm' : 'bub bub--self'}>
-          {bubble.comm ? <span className="bub__who">外部通讯</span> : null}
+          {bubble.comm ? (
+            <span className="bub__who">
+              {bubble.who ? `${bubble.who}（外部通讯）` : '外部通讯'}
+            </span>
+          ) : null}
           <span className="bub__text">{bubble.text}</span>
         </div>
+      ) : null}
+      {actLabel ? (
+        <button
+          ref={actRef}
+          className="link-continue map__act"
+          data-test="map-act"
+          type="button"
+          onClick={() => {
+            playSe('click')
+            useGame.getState().notify('act')
+          }}
+        >
+          {actLabel}
+        </button>
       ) : null}
       <div className="map__compass" aria-hidden>
         <svg viewBox="0 0 56 56" className="map__compass-svg">
@@ -493,7 +587,17 @@ export function MapScene() {
         <span className="map__compass-n">北</span>
       </div>
       <div className="map__hint">
-        {bubble ? '点击可跳过' : nearWall ? '按一下墙' : '点击地面移动'}
+        {bubble
+          ? '点击继续'
+          : actLabel
+            ? ''
+            : doorHint
+              ? doorHint
+              : waitHint
+                ? waitHint
+                : nearWall
+                  ? '按一下墙'
+                  : '点击地面移动'}
       </div>
       {debugHud && hud ? <div className="map__hud">{hud}</div> : null}
 
@@ -508,10 +612,11 @@ export function MapScene() {
               const s = rt.current
               const spawn = def?.spawn.entry
               if (s && spawn) {
-                s.px = spawn.x * CELL
-                s.py = spawn.y * CELL
+                s.px = (spawn.x + 0.5) * CELL
+                s.py = (spawn.y + 0.5) * CELL
                 s.path = []
                 s.enter = null
+                s.bumpPending = false
               }
               caughtRef.current = false
               setCaught(false)
@@ -542,7 +647,35 @@ function guardAt(g: Guard, t: number) {
     const ny = g.y + (g.ty - g.y) * k2
     dir = Math.atan2(ny - y, nx - x)
   }
+  // 手电左右扫：没有 sweep 的保安保持固定朝向
+  dir += Math.sin(t * 0.75 + g.y) * (g.sweep ?? 0)
   return { x, y, dir, half: g.half ?? Math.PI / 4, r: g.r }
+}
+
+type SwipeState = { x: number; y: number; open: boolean }
+
+/** 外层刷卡门的员工循环：走到门口刷卡，门开 open 秒，然后出门 */
+function swipeAt(sw: NonNullable<MapDef['swipe']>, t: number, door: Rect): SwipeState | null {
+  const doorX = door.x + door.w + 0.6
+  const doorY = door.y + door.h / 2
+  const k = t % sw.period
+  if (k < sw.walk) {
+    const p = k / sw.walk
+    return {
+      x: sw.start.x + (doorX - sw.start.x) * p,
+      y: sw.start.y + (doorY - sw.start.y) * p,
+      open: false,
+    }
+  }
+  if (k < sw.walk + sw.open) {
+    const p = (k - sw.walk) / sw.open
+    return {
+      x: doorX + (sw.exit.x - doorX) * p,
+      y: doorY + (sw.exit.y - doorY) * p,
+      open: true,
+    }
+  }
+  return null
 }
 
 function drawDecor(ctx: CanvasRenderingContext2D, d: DecorItem, warm: boolean) {
@@ -654,6 +787,50 @@ function drawDecor(ctx: CanvasRenderingContext2D, d: DecorItem, warm: boolean) {
       // 头
       ctx.beginPath()
       ctx.arc(cx, y + h * 0.24, w * 0.22, 0, Math.PI * 2)
+      ctx.fillStyle = body
+      ctx.fill()
+      ctx.stroke()
+      break
+    }
+    case 'door': {
+      ctx.fillStyle = warm ? '#2a2418' : '#111820'
+      ctx.fillRect(x, y, w, h)
+      ctx.strokeStyle = warm ? 'rgba(255,240,200,0.4)' : 'rgba(255,255,255,0.32)'
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
+      // 把手
+      ctx.fillStyle = 'rgba(210,235,250,0.72)'
+      ctx.beginPath()
+      ctx.arc(x + w * 0.5, y + h * 0.62, 1.7, 0, Math.PI * 2)
+      ctx.fill()
+      // 门缝的光
+      ctx.fillStyle = warm ? 'rgba(255,226,150,0.18)' : 'rgba(150,210,255,0.16)'
+      ctx.fillRect(x, y + h - 2, w, 2)
+      break
+    }
+    case 'silhouette': {
+      // 门内的屠夫剪影：只有轮廓，看不清脸
+      const cx = x + w / 2
+      const body = warm ? 'rgba(255,236,180,0.14)' : 'rgba(3,5,8,0.94)'
+      const line = warm ? 'rgba(255,236,180,0.32)' : 'rgba(180,220,245,0.22)'
+      ctx.beginPath()
+      ctx.ellipse(cx, y + h * 0.97, w * 0.42, h * 0.07, 0, 0, Math.PI * 2)
+      ctx.fillStyle = 'rgba(0,0,0,0.28)'
+      ctx.fill()
+      // 头
+      ctx.beginPath()
+      ctx.arc(cx, y + h * 0.22, w * 0.21, 0, Math.PI * 2)
+      ctx.fillStyle = body
+      ctx.fill()
+      ctx.strokeStyle = line
+      ctx.lineWidth = 1.2
+      ctx.stroke()
+      // 肩和躯干
+      ctx.beginPath()
+      ctx.moveTo(cx - w * 0.32, y + h * 0.42)
+      ctx.quadraticCurveTo(cx, y + h * 0.32, cx + w * 0.32, y + h * 0.42)
+      ctx.lineTo(cx + w * 0.22, y + h * 0.86)
+      ctx.lineTo(cx - w * 0.22, y + h * 0.86)
+      ctx.closePath()
       ctx.fillStyle = body
       ctx.fill()
       ctx.stroke()
@@ -847,7 +1024,30 @@ function drawDecor(ctx: CanvasRenderingContext2D, d: DecorItem, warm: boolean) {
   ctx.restore()
 }
 
-function render(ctx: CanvasRenderingContext2D, def: MapDef, s: Runtime) {
+/** 刷卡门开着时画的门框：地面留一条光，门板缩到上下两端 */
+function drawDoorOpen(ctx: CanvasRenderingContext2D, r: Rect, warm: boolean) {
+  const x = r.x * CELL
+  const y = r.y * CELL
+  const w = r.w * CELL
+  const h = r.h * CELL
+  ctx.strokeStyle = warm ? 'rgba(255,240,200,0.55)' : 'rgba(127,208,232,0.55)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(x + w / 2, y + 4)
+  ctx.lineTo(x + w / 2, y + h - 4)
+  ctx.stroke()
+  ctx.fillStyle = warm ? 'rgba(255,240,200,0.16)' : 'rgba(150,210,245,0.16)'
+  ctx.fillRect(x + 4, y - 2, w - 8, 4)
+  ctx.fillRect(x + 4, y + h - 2, w - 8, 4)
+}
+
+function render(
+  ctx: CanvasRenderingContext2D,
+  def: MapDef,
+  s: Runtime,
+  doorOpen: boolean,
+  swipeNow: SwipeState | null,
+) {
   const warm = def.theme === 'yellow'
   const mapW = def.cols * CELL
   const mapH = def.rows * CELL
@@ -928,28 +1128,54 @@ function render(ctx: CanvasRenderingContext2D, def: MapDef, s: Runtime) {
     for (const d of def.decor) drawDecor(ctx, d, warm)
   }
 
-  // 夜里的巡逻保安：扇形视野 + 人
+  // 外层刷卡门：员工走到门口刷卡，门开的这一小段时间才是入口
+  if (swipeNow && def.phantom) {
+    drawDecor(
+      ctx,
+      { kind: 'staff', x: swipeNow.x - 0.45, y: swipeNow.y - 1.1, w: 0.9, h: 1.5 },
+      false,
+    )
+    const r = def.phantom.rect
+    const rx = r.x * CELL + r.w * CELL + 3
+    const ry = r.y * CELL + 30
+    ctx.fillStyle = 'rgba(18,24,28,0.92)'
+    ctx.fillRect(rx, ry, 5, 10)
+    ctx.fillStyle = swipeNow.open ? 'rgba(140,240,180,0.95)' : 'rgba(120,180,150,0.5)'
+    ctx.fillRect(rx + 1.5, ry + 2, 2, 2)
+  }
+
+  // 夜里的巡逻保安：手电扇形 + 人
   if (def.guards) {
     const t = performance.now() / 1000
     for (const g of def.guards) {
       const p = guardAt(g, t)
       const gx = p.x * CELL
       const gy = p.y * CELL
+      const r = p.r * CELL
+      const beam = ctx.createRadialGradient(gx, gy, 6, gx, gy, r)
+      beam.addColorStop(0, 'rgba(255,244,206,0.30)')
+      beam.addColorStop(0.45, 'rgba(255,238,190,0.12)')
+      beam.addColorStop(1, 'rgba(255,225,170,0)')
       ctx.beginPath()
       ctx.moveTo(gx, gy)
-      ctx.arc(gx, gy, p.r * CELL, p.dir - p.half, p.dir + p.half)
+      ctx.arc(gx, gy, r, p.dir - p.half, p.dir + p.half)
       ctx.closePath()
-      ctx.fillStyle = 'rgba(255,110,110,0.10)'
+      ctx.fillStyle = beam
       ctx.fill()
-      ctx.strokeStyle = 'rgba(255,110,110,0.28)'
+      ctx.strokeStyle = 'rgba(255,190,120,0.32)'
       ctx.lineWidth = 1
       ctx.stroke()
+      // 手电的亮点
+      ctx.beginPath()
+      ctx.arc(gx, gy, 3.2, 0, Math.PI * 2)
+      ctx.fillStyle = 'rgba(255,250,220,0.9)'
+      ctx.fill()
       drawDecor(ctx, { kind: 'staff', x: gx / CELL - 0.45, y: gy / CELL - 1.1, w: 0.9, h: 1.5 }, false)
     }
   }
 
   ctx.fillStyle = warm ? 'rgba(255,238,190,0.28)' : 'rgba(255,255,255,0.26)'
-  ctx.font = '13px -apple-system, "PingFang SC", sans-serif'
+  ctx.font = `${fontOf('time')} -apple-system, "PingFang SC", sans-serif`
   ctx.textAlign = 'left'
   ctx.textBaseline = 'top'
   for (const l of def.labels) {
@@ -966,7 +1192,7 @@ function render(ctx: CanvasRenderingContext2D, def: MapDef, s: Runtime) {
     ctx.lineWidth = 2
     ctx.strokeRect(r.x * CELL + 1, r.y * CELL + 1, r.w * CELL - 2, r.h * CELL - 2)
     ctx.fillStyle = 'rgba(127,208,232,0.9)'
-    ctx.font = '13px -apple-system, "PingFang SC", sans-serif'
+    ctx.font = `${fontOf('time')} -apple-system, "PingFang SC", sans-serif`
     ctx.fillText(lm.label, r.x * CELL + 8, r.y * CELL + 8)
   }
 
@@ -996,6 +1222,27 @@ function render(ctx: CanvasRenderingContext2D, def: MapDef, s: Runtime) {
   }
 
   const now = performance.now()
+
+  // 当前等待的区域：画一个脉冲标记，所有等待都有明确落点
+  const waitNow = useGame.getState().waiting
+  if (waitNow?.event === 'arrive' && waitNow.zone) {
+    const zr = def.zones[waitNow.zone]
+    if (zr) {
+      const zx = (zr.x + zr.w / 2) * CELL
+      const zy = (zr.y + zr.h / 2) * CELL
+      const pulse = (Math.sin(now / 280) + 1) / 2
+      ctx.beginPath()
+      ctx.arc(zx, zy, 12 + pulse * 7, 0, Math.PI * 2)
+      ctx.strokeStyle = `rgba(127,208,232,${0.28 + pulse * 0.28})`
+      ctx.lineWidth = 2
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(zx, zy, 4, 0, Math.PI * 2)
+      ctx.fillStyle = 'rgba(127,208,232,0.5)'
+      ctx.fill()
+    }
+  }
+
   s.ripples = s.ripples.filter((r) => now - r.t < 600)
   for (const r of s.ripples) {
     const p = (now - r.t) / 600
@@ -1006,54 +1253,72 @@ function render(ctx: CanvasRenderingContext2D, def: MapDef, s: Runtime) {
     ctx.stroke()
   }
 
-  // 角色：尺寸始终不变，走进墙里时被后画的墙盖住
+  // 角色：和员工/保安同一比例；走进墙里时被后画的墙盖住
+  ctx.save()
+  ctx.translate(s.px, s.py)
+  ctx.scale(1.5, 1.5)
   // 影子
   ctx.beginPath()
-  ctx.ellipse(s.px, s.py + 14, 13, 4.5, 0, 0, Math.PI * 2)
+  ctx.ellipse(0, 17, 12, 4.2, 0, 0, Math.PI * 2)
   ctx.fillStyle = 'rgba(0,0,0,0.38)'
   ctx.fill()
 
-  // 身子
-  ctx.beginPath()
-  ctx.roundRect(s.px - 8, s.py - 2, 16, 18, 5)
-  ctx.fillStyle = 'rgba(14,16,20,0.97)'
-  ctx.fill()
-  ctx.lineWidth = 1.6
-  ctx.strokeStyle = 'rgba(235,245,255,0.9)'
-  ctx.stroke()
-
+  // 人形剪影：头 + 肩 + 躯干 + 腿，细白描边
+  ctx.fillStyle = 'rgba(10,12,16,0.97)'
+  ctx.strokeStyle = 'rgba(235,245,255,0.88)'
+  ctx.lineWidth = 0.9
   // 头
   ctx.beginPath()
-  ctx.arc(s.px, s.py - 7, 6, 0, Math.PI * 2)
-  ctx.fillStyle = 'rgba(14,16,20,0.97)'
+  ctx.arc(0, -12, 5.2, 0, Math.PI * 2)
   ctx.fill()
   ctx.stroke()
-
-  // 白环 + 冷色轮廓；环上留缺口表示朝向，箭头放到环外
-  const a = (s.dir * Math.PI) / 180
+  // 肩、躯干、腿
   ctx.beginPath()
-  ctx.arc(s.px, s.py, 24, a + 0.24, a - 0.24 + Math.PI * 2)
-  ctx.lineWidth = 2
-  ctx.strokeStyle = 'rgba(235,245,255,0.85)'
-  ctx.shadowColor = 'rgba(150,210,255,0.55)'
-  ctx.shadowBlur = 10
-  ctx.stroke()
-  ctx.shadowBlur = 0
-
-  ctx.beginPath()
-  ctx.moveTo(s.px + Math.cos(a) * 46, s.py + Math.sin(a) * 46)
-  ctx.lineTo(s.px + Math.cos(a + 2.5) * 37, s.py + Math.sin(a + 2.5) * 37)
-  ctx.lineTo(s.px + Math.cos(a - 2.5) * 37, s.py + Math.sin(a - 2.5) * 37)
+  ctx.moveTo(-8, -5)
+  ctx.quadraticCurveTo(0, -9, 8, -5)
+  ctx.lineTo(6, 7)
+  ctx.lineTo(3, 7)
+  ctx.lineTo(3, 14)
+  ctx.lineTo(0.8, 14)
+  ctx.lineTo(0.8, 9)
+  ctx.lineTo(-0.8, 9)
+  ctx.lineTo(-0.8, 14)
+  ctx.lineTo(-3, 14)
+  ctx.lineTo(-3, 7)
+  ctx.lineTo(-6, 7)
   ctx.closePath()
-  ctx.fillStyle = 'rgba(255,255,255,0.94)'
   ctx.fill()
+  ctx.stroke()
 
-  ctx.font = '12px -apple-system, "PingFang SC", sans-serif'
+  const a = (s.dir * Math.PI) / 180
+
+  // 脚下小箭头：只表示朝向，不浮空
+  ctx.save()
+  ctx.translate(0, 17)
+  ctx.rotate(a)
+  ctx.beginPath()
+  ctx.moveTo(5.5, 0)
+  ctx.lineTo(-1.5, -3)
+  ctx.lineTo(-1.5, 3)
+  ctx.closePath()
+  ctx.fillStyle = 'rgba(235,245,255,0.9)'
+  ctx.fill()
+  ctx.restore()
+  ctx.restore()
+
+  ctx.font = `${fontOf('time')} -apple-system, "PingFang SC", sans-serif`
   ctx.fillStyle = 'rgba(255,255,255,0.8)'
-  ctx.fillText('李原', s.px + 28, s.py - 10)
+  ctx.fillText(def.avatar === 'lina' ? '莉娜' : '李原', s.px + 28, s.py - 28)
 
   // 幻墙最后画：角色走进去会被它遮住，看起来像被墙吞掉
-  if (def.phantom && !open.has(def.phantom.id)) drawBlock(def.phantom.rect, true)
+  const permanent = def.phantom ? open.has(def.phantom.id) : false
+  if (def.phantom) {
+    if (def.swipe && (permanent || doorOpen)) {
+      drawDoorOpen(ctx, def.phantom.rect, warm)
+    } else if (!permanent) {
+      drawBlock(def.phantom.rect, true)
+    }
+  }
 
   ctx.restore()
 

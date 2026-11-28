@@ -49,9 +49,29 @@ export function Assistant({ ball }: { ball: boolean }) {
     tipQueue.push({
       key: 'pet.said.permit',
       text: '主人，我翻了下莉娜手机，他们公司员工可以给访客申请权限的~我已经帮你搞定啦~ 主人是不是应该对我说声谢谢？',
-      reply: '谢谢。那我们出发吧。',
+      reply: '谢谢。那我们出发吧',
       doneKey: 'sms.thanks',
     })
+  }
+  // 访问许可过期：让玩家自己去找兔兔，不在短信里塞“知道了”
+  if (flags['sms.expired'] === true && flags['oa.hypno.available'] !== true) {
+    tipQueue.push({
+      key: 'pet.said.expired',
+      text: '主人，访问许可过期了。先去通讯里找兔兔商量一下吧',
+    })
+  }
+  // 标准强度没压住：等莉娜那句“看着有点晕”出来一秒后，大肥鱼再弹
+  if (flags['meme.weak.failed'] === true && flags['oa.hypno.strong.available'] !== true) {
+    tipQueue.push({
+      key: 'pet.said.meme.weak',
+      text: '这个强度不够，她只是觉得头晕。去问问兔兔怎么办',
+    })
+  }
+  if (flags['meme.strong.sleep'] === true) {
+    tipQueue.push({ key: 'pet.said.meme.sleep', text: '看来这次足够了' })
+  }
+  if (flags['meme.destroy'] === true) {
+    tipQueue.push({ key: 'pet.said.meme.destroy', text: '接下来销毁模因图！' })
   }
   if (flags['ch02.done'] === true && flags['reason.pantry.done'] !== true) {
     tipQueue.push({
@@ -92,8 +112,10 @@ export function Assistant({ ball }: { ball: boolean }) {
       go: () => useGame.getState().setReasonOpen('yinlang'),
     })
   }
-  // 玩家主动打开了菜单，就不要再让主动提示把气泡顶掉
-  const tip = open ? null : (tipQueue.find((q) => flags[q.key] !== true) ?? null)
+  // 带 doneKey 的是剧情必须回复的提示：只要 doneKey 没完成就一直留着，
+  // 不再被 pet.said.* 的“知道了”标记挡住（老存档也能重新弹出来）。
+  const mandatory = tipQueue.find((q) => q.doneKey && flags[q.doneKey] !== true) ?? null
+  const tip = mandatory ?? (open ? null : (tipQueue.find((q) => flags[q.key] !== true) ?? null))
 
   const dismissTip = () => {
     if (tip) useGame.getState().setFlag(tip.key, true)
@@ -154,10 +176,15 @@ export function Assistant({ ball }: { ball: boolean }) {
     setBottom(Math.max(200, Math.min(760, d.from + dy)))
   }
 
-  /** 点球：有主动提示时先换成菜单，不要直接关掉 */
+  /** 点球：必须回复的提示不能被吞掉，只把回复框留在原地 */
   const toggle = () => {
     playSe('open')
     if (tip) {
+      if (tip.doneKey) {
+        setOpen(false)
+        openedAt.current = performance.now()
+        return
+      }
       dismissTip()
       openedAt.current = performance.now()
       setOpen(true)
@@ -256,22 +283,19 @@ export function Assistant({ ball }: { ball: boolean }) {
               <p className="pet-bubble__text">{tip.text}</p>
               <div className="pet-bubble__acts">
                 {tip.reply ? (
-                  <>
-                    <input className="pet-reply__input" defaultValue={tip.reply} aria-label="回复" />
-                    <button
-                      type="button"
-                      className="pet-act is-primary"
-                      data-test="pet-send"
-                      onClick={() => {
-                        playSe('open')
-                        if (tip.doneKey) useGame.getState().setFlag(tip.doneKey, true)
-                        dismissTip()
-                        setOpen(false)
-                      }}
-                    >
-                      发送
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    className="pet-act is-primary"
+                    data-test="pet-send"
+                    onClick={() => {
+                      playSe('open')
+                      if (tip.doneKey) useGame.getState().setFlag(tip.doneKey, true)
+                      dismissTip()
+                      setOpen(false)
+                    }}
+                  >
+                    {tip.reply}
+                  </button>
                 ) : tip.go ? (
                   <button
                     type="button"
@@ -287,18 +311,20 @@ export function Assistant({ ball }: { ball: boolean }) {
                     带我去
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  className="pet-act"
-                  data-test="pet-dismiss"
-                  onClick={() => {
-                    playSe('click')
-                    dismissTip()
-                    setOpen(false)
-                  }}
-                >
-                  {tip.go ? '等一下' : '知道了'}
-                </button>
+                {tip.doneKey ? null : (
+                  <button
+                    type="button"
+                    className="pet-act"
+                    data-test="pet-dismiss"
+                    onClick={() => {
+                      playSe('click')
+                      dismissTip()
+                      setOpen(false)
+                    }}
+                  >
+                    {tip.go ? '等一下' : '知道了'}
+                  </button>
+                )}
               </div>
             </>
           ) : mode === 'terms' ? (

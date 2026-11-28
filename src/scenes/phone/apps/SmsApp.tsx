@@ -1,6 +1,6 @@
 import { useGame } from '../../../core/store'
 
-/** 短信：只有一条来自音浪科技的访客许可 */
+/** 短信：访客许可、过期提醒 */
 export function SmsApp({ onBack }: { onBack: () => void }) {
   const flags = useGame((s) => s.flags)
   const has = flags['sms.permit'] === true
@@ -26,9 +26,14 @@ export function SmsApp({ onBack }: { onBack: () => void }) {
               {expired ? '【已过期】' : ''}
             </p>
           </div>
-        ) : (
-          <p className="link-empty">暂无短信</p>
-        )}
+        ) : null}
+        {expired ? (
+          <div className="wx__msg is-other sms__msg">
+            <p className="sms__from">音浪科技 · 访客中心</p>
+            <p>【音浪科技】李原先生，您的临时访问许可已于今日 18:00 到期，门禁权限已关闭。今日不可再次提交申请</p>
+          </div>
+        ) : null}
+        {!has && !expired ? <p className="link-empty">暂无短信</p> : null}
       </div>
     </div>
   )

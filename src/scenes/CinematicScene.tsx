@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useGame } from '../core/store'
 import { playBgm, playSe } from '../core/audio'
 import { scale } from '../core/speed'
@@ -138,25 +138,52 @@ function Mss19({ onNext }: { onNext: () => void }) {
   )
 }
 
-/** 电梯过渡：楼层面板亮起，2 秒后到层 */
+/** 电梯过渡：侧视井道，轿厢从 1F 升到 9F（或反过来），到层开门 */
 function ElevatorCinematic({ floor, onNext }: { floor: string; onNext: () => void }) {
+  const target = Math.max(1, Math.min(9, Number.parseInt(floor, 10) || 9))
+  const up = target >= 5
+  const from = up ? 1 : 9
+  const row = 88
+  const travel = Math.abs(target - from) * row
+  const floors = [9, 8, 7, 6, 5, 4, 3, 2, 1]
+
   useEffect(() => {
-    const t = window.setTimeout(onNext, 2200)
+    const t = window.setTimeout(onNext, scale(3000))
     return () => window.clearTimeout(t)
-  }, [onNext])
+  }, [onNext, floor])
+
   return (
-    <div className="cine cine--lift" onClick={onNext}>
-      <div className="lift">
-        <div className="lift__panel">
-          {['1', '8', '9'].map((f) => (
-            <span key={f} className={f === floor.replace('F', '') ? 'lift__btn is-on' : 'lift__btn'}>
-              {f}
-            </span>
+    <div className={`cine cine--lift ${up ? 'is-up' : 'is-down'}`} onClick={onNext}>
+      <div className="shaft">
+        <div className="shaft__floors">
+          {floors.map((f) => (
+            <div key={f} className={f === target ? 'shaft__row is-target' : 'shaft__row'}>
+              <span className="shaft__num">{f}F</span>
+              <span
+                className="shaft__lamp"
+                style={{ animationDelay: `${(Math.abs(f - from) / 8) * 2.4}s` }}
+              />
+            </div>
           ))}
         </div>
-        <p className="lift__floor">{floor}</p>
+        <div
+          className="shaft__car"
+          style={
+            {
+              '--travel': `${travel}px`,
+              bottom: `${(from - 1) * row}px`,
+            } as CSSProperties
+          }
+        >
+          <span className="shaft__car-num">{floor}</span>
+          <span className="shaft__car-line" />
+        </div>
+        <div className="shaft__gate" style={{ bottom: `${(target - 1) * row}px` }}>
+          <span />
+          <span />
+        </div>
       </div>
-      <div className="lift__doors" />
+      <p className="shaft__caption">音浪科技 · 电梯</p>
     </div>
   )
 }

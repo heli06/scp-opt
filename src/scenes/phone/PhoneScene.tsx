@@ -5,18 +5,20 @@ import { inboxCount, pendingThread, totalUnread } from '../../core/inbox'
 import {
   AnimeIcon,
   CameraIcon,
-  ChatIcon,
   FoodIcon,
   GachaIcon,
   GearIcon,
   GlobeIcon,
+  LinaPhoneIcon,
   LinkIcon,
   MailIcon,
   MapIcon,
   PhoneIcon,
   PhotoIcon,
+  SmsIcon,
   StoreIcon,
   WaveIcon,
+  WeChatIcon,
 } from './icons'
 import { MailApp } from './apps/MailApp'
 import { SCPLinkApp } from './apps/SCPLinkApp'
@@ -76,15 +78,15 @@ const YINLANG_APP: AppDef = {
 const LINA_APP: AppDef = {
   id: 'lina',
   label: '莉娜的手机',
-  Icon: ChatIcon,
-  tint: 'linear-gradient(160deg,#7a8fa8,#243040)',
+  Icon: LinaPhoneIcon,
+  tint: 'linear-gradient(160deg,#8a6fd8,#2a1a52)',
 }
 
 const SMS_APP: AppDef = {
   id: 'sms',
   label: '短信',
-  Icon: ChatIcon,
-  tint: 'linear-gradient(160deg,#5fb87a,#12482a)',
+  Icon: SmsIcon,
+  tint: 'linear-gradient(160deg,#e0a94a,#5a370c)',
 }
 
 const GRID_BASE: AppDef[] = [
@@ -94,7 +96,7 @@ const GRID_BASE: AppDef[] = [
   { id: 'food', label: '外卖', Icon: FoodIcon, tint: 'linear-gradient(160deg,#f2c14e,#8a5c10)' },
   { id: 'photo', label: '相册', Icon: PhotoIcon, tint: 'linear-gradient(160deg,#8794f0,#2a3170)' },
   { id: 'map', label: '地图', Icon: MapIcon, tint: 'linear-gradient(160deg,#5fc98a,#1b5c3a)' },
-  { id: 'chat', label: '微信', Icon: ChatIcon, tint: 'linear-gradient(160deg,#3fc27a,#0d4a30)', badge: 12 },
+  { id: 'chat', label: '微信', Icon: WeChatIcon, tint: 'linear-gradient(160deg,#2fbf6a,#0a3d26)', badge: 12 },
 ]
 
 const DOCK_APPS: AppDef[] = [
@@ -293,6 +295,10 @@ export function PhoneScene() {
     setOpenId(null)
     // 关掉应用时把「剧本要求打开的应用」也清掉，否则下次点通知时值没变、界面不动
     if (useGame.getState().phoneApp) useGame.setState({ phoneApp: null })
+    // 短信只是通知：读完按返回，剧情进到桌面，玩家自己去找兔兔
+    const st = useGame.getState()
+    const step = SCRIPT[st.cursor]
+    if (step?.t === 'phone' && step.app === 'sms') st.advance()
   }, [])
 
   const openMail = () => {

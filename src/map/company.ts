@@ -3,6 +3,9 @@ import type { MapDef } from './types'
 /**
  * 音浪科技：1 楼大堂 + 9 楼 C 区。
  * 坐标单位是格，北为 -y。
+ *
+ * 九楼结构：电梯厅 —— 外层刷卡门 —— 走廊 —— 办公室门（实心）
+ * 李原全程不进办公室；外层刷卡门才是要跟员工混进去的那道门。
  */
 
 export const LOBBY: MapDef = {
@@ -88,29 +91,39 @@ export const FLOOR9: MapDef = {
   rows: 20,
   theme: 'cold',
   solid: [
+    // 外墙
     { x: 0, y: 0, w: 24, h: 1 },
     { x: 0, y: 19, w: 24, h: 1 },
     { x: 0, y: 0, w: 1, h: 20 },
     { x: 23, y: 0, w: 1, h: 20 },
-    // 电梯厅与走廊之间的隔断
-    { x: 6, y: 1, w: 1, h: 6 },
-    { x: 6, y: 12, w: 1, h: 7 },
+    // 电梯厅与走廊之间的隔断，中间留外层刷卡门
+    { x: 6, y: 1, w: 1, h: 7 },
+    { x: 6, y: 11, w: 1, h: 8 },
     // 走廊南侧房间隔断
     { x: 7, y: 15, w: 15, h: 1 },
-    // C 区办公室外墙（门在东侧留口）
-    { x: 13, y: 6, w: 1, h: 4 },
-    { x: 13, y: 13, w: 1, h: 2 },
+    // C 区办公室：门是实心的，李原不进去，只贴在门外
+    { x: 13, y: 6, w: 1, h: 9 },
     { x: 13, y: 6, w: 9, h: 1 },
     { x: 21, y: 6, w: 1, h: 9 },
   ],
-  // 刷卡门：一开始是实心，等有人开门才通
-  phantom: { id: 'door9', rect: { x: 13, y: 10, w: 1, h: 3 } },
+  // 外层刷卡门：一开始是实心，员工刷卡才开；第一次进去后由剧本永久打开
+  phantom: { id: 'door9', rect: { x: 6, y: 8, w: 1, h: 3 } },
+  swipe: {
+    start: { x: 9.2, y: 10 },
+    exit: { x: 3.8, y: 10 },
+    walk: 1.6,
+    open: 2,
+    period: 6,
+  },
   spawn: {
     entry: { x: 3.5, y: 10 },
   },
   zones: {
-    z_door: { x: 11, y: 9, w: 2, h: 4 },
-    z_office: { x: 15, y: 8, w: 5, h: 4 },
+    z_lift: { x: 1, y: 2, w: 3, h: 2 },
+    z_outer: { x: 4, y: 8, w: 2, h: 2 },
+    z_corridor: { x: 7, y: 8, w: 2, h: 2 },
+    z_door: { x: 11, y: 10, w: 2, h: 3 },
+    z_test: { x: 3, y: 5, w: 2, h: 2 },
   },
   props: [
     // 工位、会议室桌、饮水机
@@ -134,34 +147,43 @@ export const FLOOR9: MapDef = {
     { kind: 'desk', x: 15.4, y: 8.2, w: 4.2, h: 1.4 },
     { kind: 'plant', x: 7.4, y: 12.6, w: 1.4, h: 1.6 },
     { kind: 'plant', x: 20.4, y: 8.2, w: 1.2, h: 1.4 },
+    // 白天走廊里的员工
     { kind: 'staff', x: 10.2, y: 4.6, w: 0.9, h: 1.5 },
     { kind: 'staff', x: 9.6, y: 8.8, w: 0.9, h: 1.5 },
-    { kind: 'staff', x: 16.8, y: 10.6, w: 0.9, h: 1.5 },
+    // 门内屠夫的剪影和办公桌
+    { kind: 'silhouette', x: 15.2, y: 10.4, w: 0.9, h: 1.5 },
+    // 办公室门、电梯门
+    { kind: 'door', x: 12.8, y: 10, w: 0.2, h: 3 },
+    { kind: 'door', x: 1.0, y: 2.2, w: 0.2, h: 2 },
   ],
   follow: 'both',
   labels: [
+    { text: '电梯', x: 1.6, y: 4.6 },
     { text: '电梯厅', x: 2.0, y: 8.4 },
-    { text: '走廊', x: 9.0, y: 17.4 },
-    { text: 'C 区 · 刷卡门', x: 10.4, y: 7.6 },
-    { text: '技术 VP 办公室', x: 15.6, y: 7.2 },
+    { text: 'C 区 · 刷卡门', x: 6.6, y: 7.2 },
+    { text: '走廊', x: 8.0, y: 12.6 },
+    { text: '技术 VP 办公室', x: 14.2, y: 7.2 },
   ],
 }
 
-/** 夜里的 9 楼：同一套结构，加了巡逻保安；玩家换成莉娜 */
+/** 夜里的 9 楼：同一套结构，走廊里有两个巡逻保安；玩家换成莉娜 */
 export const FLOOR9_NIGHT: MapDef = {
   ...FLOOR9,
   id: 'floor9night',
   name: '音浪科技 · 9F（夜）',
   avatar: 'lina',
   spawn: { entry: { x: 3.5, y: 10 } },
+  // 夜里没有员工刷卡，外层门用白天 openWall 留下的状态
+  swipe: undefined,
+  // 夜里的办公室和走廊是空的：不要白天的员工、灯池和屠夫剪影
+  decor: FLOOR9.decor?.filter(
+    (d) => d.kind !== 'staff' && d.kind !== 'lightpool' && d.kind !== 'silhouette',
+  ),
   guards: [
-    // 走廊正中间来回走：正面挡在必经之路上，只有他往北走远时才能过
-    { x: 8.8, y: 4.0, tx: 8.8, ty: 14.0, r: 4.2, half: Math.PI / 4 },
-    // 办公室门口守着，朝北（面朝走廊出来的方向）
-    { x: 17.6, y: 13.4, tx: 17.6, ty: 13.4, r: 2.8, half: Math.PI / 4, facing: -Math.PI / 2 },
+    // 走廊正中间来回走，手电左右扫：只有他扫开时才能过
+    { x: 9.0, y: 3.0, tx: 9.0, ty: 13.0, r: 4.0, half: Math.PI / 4, sweep: 0.9 },
+    // 办公室上方巡逻，不堵办公室门口
+    { x: 15.0, y: 2.5, tx: 19.5, ty: 2.5, r: 3.2, half: Math.PI / 4, sweep: 0.6 },
   ],
-  labels: [
-    { text: '电梯厅', x: 2.0, y: 8.4 },
-    { text: '别被看到', x: 9.0, y: 17.4 },
-  ],
+  labels: [...FLOOR9.labels, { text: '别被看到', x: 9.2, y: 13.8 }],
 }

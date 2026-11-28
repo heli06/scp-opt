@@ -29,12 +29,14 @@ function needDivider(prev: WxLine | undefined, cur: WxLine): boolean {
 function scriptLines(list: ChatLine[] | undefined): WxLine[] {
   return (list ?? []).map((l) => {
     const meme = /^［模因图 #([12])］$/.exec(l.text)
+    const phish = l.text === '［钓鱼链接］'
     return {
-      who: l.who === 'me' ? 'me' : 'other',
+      who: l.who === 'me' ? 'me' : l.who === 'sys' ? 'sys' : l.who === 'recall' ? 'recall' : 'other',
       name: WX_NAMES[l.who] || l.who,
-      text: meme ? '' : l.file ? `[文件] ${l.file.name}` : l.text,
+      text: meme || phish ? '' : l.file ? `[文件] ${l.file.name}` : l.text,
       time: l.at,
       meme: meme ? Number(meme[1]) : undefined,
+      phish,
     }
   })
 }
@@ -74,6 +76,14 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
     setView(thread)
   }, [thread])
 
+  // 正在看哪个微信会话：通知条不要为当前会话再弹
+  useEffect(() => {
+    const setViewThread = useGame.getState().setViewThread
+    const id = tab === 'chat' && (view === 'lina' || view === 'team' || view === 'tutu') ? view : null
+    setViewThread(id)
+    return () => setViewThread(null)
+  }, [tab, view])
+
   const step = SCRIPT[cursor]
   // 停在 phone 指令上：会话已打开就把流程放过去，后面的对话才开始投递
   useEffect(() => {
@@ -88,20 +98,10 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
     if (el) el.scrollTop = el.scrollHeight
   }, [logs, view, choice])
 
-  const [showReply, setShowReply] = useState(false)
-  const replyReady = flags['phish.sent.ok'] === true
-  useEffect(() => {
-    if (!replyReady) {
-      setShowReply(false)
-      return
-    }
-    const t = window.setTimeout(() => setShowReply(true), 2500)
-    return () => window.clearTimeout(t)
-  }, [replyReady])
-
   const sent = flags['phish.sent'] === true
   const wrong = flags['phish.wrong'] === true
-  const ok = flags['phish.sent.ok'] === true
+  // 钓鱼卡片发过以后，粘贴栏仍然要能给模因图用
+  const canPaste = clipboard !== null && (clipboard.startsWith('MEME-') || !sent)
 
   const opts = wantChoice && step?.t === 'choice' && step.thread === view ? wantChoice : null
   const choiceBar = opts ? (
@@ -196,22 +196,11 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
         {header('莉娜', () => setView('list'))}
         <div className="wx__body" ref={bodyRef}>
           <Chat lines={linaAll} self="me" />
-          {sent ? (
-            <div className="wx__card">
-              <div className="wx__card-thumb" />
-              <div className="wx__card-main">
-                <p className="wx__card-title">{String(flags['phish.link'] ?? '好物推荐，点开看看')}</p>
-                <p className="wx__card-meta">网页链接 · {String(flags['phish.code'] ?? 'YL-000000')}</p>
-              </div>
-            </div>
-          ) : null}
           {wrong ? <div className="wx__msg is-other">这是什么玩意儿？我没兴趣。</div> : null}
-          {ok && !showReply ? <p className="wx__typing">对方正在输入…</p> : null}
-          {showReply ? <div className="wx__msg is-other">行，我看看。</div> : null}
         </div>
-        {!sent && clipboard ? (
+        {canPaste ? (
           <div className="wx__bar">
-            <span className="wx__clip">{clipboard.startsWith('MEME-') ? '模因图' : clipboard}</span>
+            <span className="wx__clip">{clipboard?.startsWith('MEME-') ? '模因图' : clipboard}</span>
             <button className="wx__paste" type="button" onClick={paste}>
               粘贴
             </button>
@@ -371,17 +360,30 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
 }
 
 function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
+  const flags = useGame((s) => s.flags)
   return (
     <>
       {lines.map((l, i) => (
         <div key={i}>
           {needDivider(lines[i - 1], l) ? <p className="wx__time">{splitTime(l.time)?.day} {l.time?.match(/\d{1,2}:\d{2}/)?.[0] ?? ''}</p> : null}
-          {l.meme ? (
+          {l.phish ? (
             <div className="wx__line is-me">
-              <div className={`wx__meme is-${l.meme === 1 ? 'weak' : 'strong'}`}>模因图 #{l.meme}</div>
+              <div className="wx__card">
+                <div className="wx__card-thumb" />
+                <div className="wx__card-main">
+                  <p className="wx__card-title">{String(flags['phish.link'] ?? '好物推荐，点开看看')}</p>
+                  <p className="wx__card-meta">网页链接 · {String(flags['phish.code'] ?? 'YL-000000')}</p>
+                </div>
+              </div>
+            </div>
+          ) : l.meme ? (
+            <div className="wx__line is-me">
+              <div className={`wx__meme is-${l.meme === 1 ? 'weak' : 'strong'}`} />
             </div>
           ) : l.who === 'sys' ? (
             <p className="wx__sys">{l.text}</p>
+          ) : l.who === 'recall' ? (
+            <p className="wx__recall">{l.text}</p>
           ) : (
             <div className={l.who === self ? 'wx__line is-me' : 'wx__line'}>
               {l.who !== self && l.name ? (
