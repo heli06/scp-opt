@@ -31,6 +31,7 @@ function scriptLines(list: ChatLine[] | undefined): WxLine[] {
     who: l.who === 'me' ? 'me' : 'other',
     name: WX_NAMES[l.who] || l.who,
     text: l.file ? `[文件] ${l.file.name}` : l.text,
+    time: l.at,
   }))
 }
 

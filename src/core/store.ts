@@ -4,6 +4,7 @@ import { canPersist, clearLocal, loadBest, persistNow } from './save'
 import { SYS_NOTICES } from '../data/sys'
 import { THREADS } from '../data/link'
 import { scale } from './speed'
+import { minuteOf } from './chatTime'
 import { blankCount, caseOf } from '../data/reasoning'
 import { firstWrong, slotsOf, wrongCount } from './reason'
 import { INTERROGATIONS, appendPath, nextOf, replaySub, subState, walkTo } from '../data/interrogation'
@@ -22,6 +23,8 @@ import {
 export interface ChatLine {
   who: string
   text: string
+  /** 这条消息在剧情里的时间；由当前 phone 指令的 at 推出来 */
+  at?: string
   file?: { name: string; size: string; tag?: string }
 }
 
@@ -43,6 +46,7 @@ interface View {
   bubble: { text: string; comm: boolean; narr: boolean; who?: string } | null
   waiting: { event: MapEvent; zone?: string; thread?: string } | null
   phoneApp: string | null
+  phoneAt: string | null
   linkTab: LinkTab
   linkForm: string | null
   thread: string | null
@@ -63,6 +67,7 @@ const EMPTY: View = {
   bubble: null,
   waiting: null,
   phoneApp: null,
+  phoneAt: null,
   linkTab: 'chat',
   linkForm: null,
   thread: null,
@@ -87,6 +92,7 @@ function viewOf(step: Step): View {
         scene: 'phone',
         hint: step.hint ?? null,
         phoneApp: step.app ?? null,
+        phoneAt: step.at ?? null,
         linkTab: step.tab ?? 'chat',
         linkForm: step.form ?? null,
         thread: step.thread ?? null,
@@ -131,9 +137,20 @@ function phoneBase(idx: number): View {
 function collectLogs(idx: number, flags: Flags): ChatLogs {
   const logs: ChatLogs = {}
   let current: string | null = null
+  let day = ''
+  let min = 0
+  let clock = false
+  const pad = (n: number) => String(n).padStart(2, '0')
   const push = (line: ChatLine) => {
     if (!current) return
     if (!logs[current]) logs[current] = []
+    if (clock) {
+      const h = Math.floor(min / 60) % 24
+      const m = Math.floor(min % 60)
+      logs[current].push({ ...line, at: `${day} ${pad(h)}:${pad(m)}` })
+      min += 0.5
+      return
+    }
     logs[current].push(line)
   }
   // 按「真正走过的路径」重放，而不是按索引从头扫到尾。
@@ -146,6 +163,13 @@ function collectLogs(idx: number, flags: Flags): ChatLogs {
 
     if (s.t === 'phone') {
       current = s.thread ?? null
+      if (s.at) {
+        day = s.at.replace(/\s*\d{1,2}:\d{2}.*$/, '').trim()
+        min = minuteOf(s.at)
+        clock = true
+      } else {
+        clock = false
+      }
       i += 1
       continue
     }

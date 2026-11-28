@@ -46,7 +46,7 @@ export const THREADS: LinkThread[] = [
     unread: 0,
     messages: [
       { system: true, text: '本日站点运行正常。请勿在走廊奔跑。' },
-      { system: true, text: '4 号稳定锚将于明日 10:00 检修，详情见「通知」。' },
+      { system: true, text: '4 号稳定锚将于 11月27日 10:00 检修，详情见「通知」。' },
     ],
   },
   {
@@ -152,7 +152,7 @@ export const NOTICES = [
     from: '设施管理',
     title: '稳定锚 4 号机检修预告',
     time: '今天 09:10',
-    body: '明日 10:00–12:00 对 4 号稳定锚进行例行检修，期间本站现实稳定度将下调至最低保障水平。请避免在此时段进行模因相关操作。',
+    body: '11月27日 10:00–12:00 对 4 号稳定锚进行例行检修，期间本站现实稳定度将下调至最低保障水平。请避免在此时段进行模因相关操作。',
     level: 'warn' as const,
   },
   {

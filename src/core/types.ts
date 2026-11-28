@@ -24,6 +24,8 @@ export type Step =
       app?: string
       tab?: LinkTab
       thread?: string
+      /** 这一场对话的起始时间，如 11月26日 08:12 */
+      at?: string
       form?: string
       /** 别人主动发来消息：直接进入这个会话，不用玩家点 */
       auto?: boolean

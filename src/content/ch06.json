@@ -3,7 +3,7 @@
   "steps": [
     { "t": "cinematic", "style": "subtitle", "lines": ["11月27日 周五 上午", "行动结束后的第二天。"] },
 
-    { "t": "phone", "app": "link", "thread": "sylvia" },
+    { "t": "phone", "app": "link", "thread": "sylvia", "at": "11月27日 09:05" },
     { "t": "chat", "who": "sylvia", "text": "昨天行动很顺利。特遣队逮捕了 MCD 接头人和音浪高管，缴获了大量异常物品。" },
     { "t": "chat", "who": "sylvia", "text": "莉娜也很安全。" },
     {
@@ -48,7 +48,7 @@
     { "t": "setFlag", "key": "mail.refuse", "value": true },
     { "t": "setFlag", "key": "wx.tutu", "value": true },
     { "t": "mark", "key": "cp.ch06.rescue" },
-    { "t": "phone", "app": "wechat", "thread": "tutu" },
+    { "t": "phone", "app": "wechat", "thread": "tutu", "at": "11月27日 10:12" },
     { "t": "chat", "who": "sylvia", "text": "我收到了站点警报，现在 SCP-Link 打不开了，什么情况？" },
     {
       "t": "choice",

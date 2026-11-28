@@ -8,16 +8,16 @@ export interface WxLine {
 }
 
 export const LINA_CHAT: WxLine[] = [
-  { who: 'other', name: '莉娜', text: '周末那局还开吗？', time: '昨天 21:04' },
-  { who: 'me', text: '开，老地方。', time: '昨天 21:07' },
-  { who: 'other', name: '莉娜', text: '好，我把新买的卡牌带上。', time: '昨天 21:08' },
+  { who: 'other', name: '莉娜', text: '周末那局还开吗？', time: '11月24日 21:04' },
+  { who: 'me', text: '开，老地方。', time: '11月24日 21:07' },
+  { who: 'other', name: '莉娜', text: '好，我把新买的卡牌带上。', time: '11月24日 21:08' },
 ]
 
 export const TUTU_CHAT: WxLine[] = []
 
 export const ZHOU_CHAT: WxLine[] = [
-  { who: 'other', name: '老周', text: '李原，你那边的活儿什么时候结？', time: '前天 18:20' },
-  { who: 'me', text: '快了，先扛着。', time: '前天 18:44' },
+  { who: 'other', name: '老周', text: '李原，你那边的活儿什么时候结？', time: '11月23日 18:20' },
+  { who: 'me', text: '快了，先扛着。', time: '11月23日 18:44' },
 ]
 
 export const BOARD_GROUP: WxLine[] = [

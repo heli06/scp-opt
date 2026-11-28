@@ -7,7 +7,7 @@
     },
     { "t": "cinematic", "style": "subtitle", "lines": ["11月26日 周四 上午", "手机在枕头边震个不停。"] },
 
-    { "t": "phone", "app": "wechat", "thread": "lina" },
+    { "t": "phone", "app": "wechat", "thread": "lina", "at": "11月26日 08:12" },
     { "t": "chat", "who": "lina", "text": "原你个王八蛋！" },
     {
       "t": "choice",
@@ -36,7 +36,7 @@
     },
     { "t": "chat", "who": "lina", "text": "哼╭(╯^╰)╮" },
 
-    { "t": "phone", "app": "link", "thread": "sylvia" },
+    { "t": "phone", "app": "link", "thread": "sylvia", "at": "11月26日 08:24" },
     {
       "t": "choice",
       "thread": "sylvia",
@@ -53,7 +53,7 @@
       "t": "mark",
       "key": "cp.ch05.team"
     },
-    { "t": "phone", "app": "wechat", "thread": "team" },
+    { "t": "phone", "app": "wechat", "thread": "team", "at": "11月26日 08:40" },
     { "t": "chat", "who": "lina", "text": "兔兔？这事情还和你有关？" },
     { "t": "chat", "who": "sylvia", "text": "莉娜请原谅，事出紧急，我们这边利用你做了一些事情。" },
     { "t": "chat", "who": "sylvia", "text": "你也应该察觉到了，你的同事们都变得很不对劲。" },
@@ -79,7 +79,7 @@
     { "t": "chat", "who": "lina", "text": "那我去报名了。等我消息吧。" },
     { "t": "chat", "who": "lina", "text": "@李原 事后我要吃牛排自助！三顿！" },
 
-    { "t": "phone", "app": "link", "thread": "sylvia" },
+    { "t": "phone", "app": "link", "thread": "sylvia", "at": "11月26日 09:20" },
     { "t": "chat", "who": "sylvia", "text": "总算把你搞出的烂摊子收拾好了。" },
     {
       "t": "choice",
@@ -103,7 +103,7 @@
     },
     { "t": "chat", "who": "sylvia", "text": "船到桥头自然直。" },
 
-    { "t": "phone", "app": "wechat", "thread": "team" },
+    { "t": "phone", "app": "wechat", "thread": "team", "at": "11月26日 09:32" },
     { "t": "chat", "who": "lina", "text": "我这边报上名了。这次确实搞得玄乎，加个班都要签保密协议。" },
     { "t": "chat", "who": "sylvia", "text": "辛苦莉娜！就在今晚结束一切！" },
 
@@ -113,7 +113,7 @@
       "t": "mark",
       "key": "cp.ch05.night"
     },
-    { "t": "phone", "app": "wechat", "thread": "team" },
+    { "t": "phone", "app": "wechat", "thread": "team", "at": "11月26日 18:05" },
     { "t": "chat", "who": "lina", "text": "今晚申请加班的人不少。屠夫申请了公司班车，目前我们出园区了。" },
     { "t": "chat", "who": "lina", "text": "屠夫说我们要去城东的公司数据中心。其实就是机房。" },
     { "t": "chat", "who": "sylvia", "text": "保持定位开启。我们会保护好你。" },
