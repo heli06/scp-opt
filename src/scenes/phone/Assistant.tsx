@@ -177,6 +177,8 @@ export function Assistant({ ball }: { ball: boolean }) {
       suppressClick.current = true
       return
     }
+    // 这次 pointerup 已经处理了点击，后面的合成 click 直接吞掉
+    suppressClick.current = true
     // 长按但没移动，仍然算一次点击；手机上的慢点按不能判成拖拽
     toggle()
   }
