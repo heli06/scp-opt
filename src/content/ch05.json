@@ -1,6 +1,10 @@
 {
   "id": "ch05",
   "steps": [
+    {
+      "t": "mark",
+      "key": "cp.ch05.start"
+    },
     { "t": "cinematic", "style": "subtitle", "lines": ["11月26日 周四 上午", "手机在枕头边震个不停。"] },
 
     { "t": "phone", "app": "wechat", "thread": "lina" },
@@ -45,6 +49,10 @@
     { "t": "chat", "who": "sylvia", "text": "接下来你看我操作。" },
 
     { "t": "setFlag", "key": "wx.team", "value": true },
+    {
+      "t": "mark",
+      "key": "cp.ch05.team"
+    },
     { "t": "phone", "app": "wechat", "thread": "team" },
     { "t": "chat", "who": "lina", "text": "兔兔？这事情还和你有关？" },
     { "t": "chat", "who": "sylvia", "text": "莉娜请原谅，事出紧急，我们这边利用你做了一些事情。" },
@@ -101,6 +109,10 @@
 
     { "t": "cinematic", "style": "subtitle", "lines": ["当天傍晚", "一辆公司班车驶出园区，往城东去了。"] },
 
+    {
+      "t": "mark",
+      "key": "cp.ch05.night"
+    },
     { "t": "phone", "app": "wechat", "thread": "team" },
     { "t": "chat", "who": "lina", "text": "今晚申请加班的人不少。屠夫申请了公司班车，目前我们出园区了。" },
     { "t": "chat", "who": "lina", "text": "屠夫说我们要去城东的公司数据中心。其实就是机房。" },
@@ -115,6 +127,10 @@
 
     { "t": "cinematic", "style": "subtitle", "lines": ["数据中心 · 地下二层", "特遣队从货梯口潜入。李原留在车上，操控无人机。"] },
 
+    {
+      "t": "mark",
+      "key": "cp.ch05.drone"
+    },
     { "t": "minigame", "kind": "drone", "hint": "操控无人机，把保安引进伏击点" },
 
     { "t": "cinematic", "style": "subtitle", "lines": ["你的任务完成了。", "接下来，就交给那些素未谋面的特遣队同事吧。"] },
