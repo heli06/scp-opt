@@ -103,9 +103,11 @@ function Chat({ doc, onProfile }: { doc: RDoc; onProfile: () => void }) {
     if (l.t === 'day') {
       prevWho = ''
       prevMin = -1
+      const next = doc.lines.slice(i + 1).find((x) => x.t === 'msg')
       rows.push(
         <p key={i} className="chat__day">
           {l.text}
+          {next && next.t === 'msg' ? ` ${next.time}` : ''}
         </p>,
       )
       return

@@ -27,8 +27,8 @@ export function Assistant({ ball }: { ball: boolean }) {
   )
   const [text, setText] = useState('主人，有事叫我～')
   const [level, setLevel] = useState(0)
-  const [bottom, setBottom] = useState(200)
-  const drag = useRef<{ y: number; from: number; moved: boolean } | null>(null)
+  const [bottom, setBottom] = useState(330)
+  const drag = useRef<{ y: number; from: number; moved: boolean; timer: number; active: boolean } | null>(null)
   const lastToggle = useRef(0)
 
   // 换了大节点就把提示层数重置
@@ -125,20 +125,31 @@ export function Assistant({ ball }: { ball: boolean }) {
 
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!ball) return
-    drag.current = { y: e.clientY, from: bottom, moved: false }
+    // 长按 250ms 才进入拖拽，短按一律当点击，避免和原生气泡/图片拖拽打架
+    const timer = window.setTimeout(() => {
+      if (drag.current) drag.current.active = true
+    }, 250)
+    drag.current = { y: e.clientY, from: bottom, moved: false, timer, active: false }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
 
   const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (!drag.current || !ball) return
-    // 阈值按屏幕像素算：手机舞台会缩放，按舞台单位算会把轻点误判成拖拽
-    const screenDy = drag.current.y - e.clientY
-    if (Math.abs(screenDy) > 12) drag.current.moved = true
-    if (!drag.current.moved) return
+    const d = drag.current
+    if (!d || !ball) return
+    const screenDy = d.y - e.clientY
+    if (!d.active) {
+      // 还没到长按时间就划走：取消长按，也不当点击
+      if (Math.abs(screenDy) > 12) {
+        window.clearTimeout(d.timer)
+        d.moved = true
+      }
+      return
+    }
+    d.moved = true
     const stageEl = e.currentTarget.closest('.stage') as HTMLElement | null
     const scale = stageEl ? stageEl.getBoundingClientRect().width / 750 : 1
     const dy = screenDy / (scale || 1)
-    setBottom(Math.max(120, Math.min(760, drag.current.from + dy)))
+    setBottom(Math.max(200, Math.min(760, d.from + dy)))
   }
 
   /** 点球：有主动提示时先换成菜单，不要直接关掉；450ms 内防重复触发 */
@@ -156,10 +167,12 @@ export function Assistant({ ball }: { ball: boolean }) {
   }
 
   const onPointerUp = () => {
-    const moved = drag.current?.moved ?? false
+    const d = drag.current
     drag.current = null
-    if (moved) {
-      // 拖拽结束后的 click 不能再当一次点击
+    if (!d) return
+    window.clearTimeout(d.timer)
+    if (d.active || d.moved) {
+      // 长按拖拽结束后的 click 不能再当一次点击
       lastToggle.current = performance.now()
       return
     }
@@ -167,9 +180,8 @@ export function Assistant({ ball }: { ball: boolean }) {
   }
 
   const onPointerCancel = () => {
-    const moved = drag.current?.moved ?? false
+    if (drag.current) window.clearTimeout(drag.current.timer)
     drag.current = null
-    if (!moved) toggle()
   }
 
   return (
@@ -190,7 +202,7 @@ export function Assistant({ ball }: { ball: boolean }) {
           }}
           aria-label="大肥鱼"
         >
-          <img src={avatarImg} alt="" />
+          <img src={avatarImg} alt="" draggable={false} />
         </button>
       ) : (
         <button

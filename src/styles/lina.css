@@ -14,7 +14,7 @@
 .lina__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(8, 6, 18, 0.62), rgba(8, 6, 18, 0.1) 42%, rgba(8, 6, 18, 0.5));
+  background: linear-gradient(180deg, rgba(8, 6, 18, 0.3), rgba(8, 6, 18, 0.04) 42%, rgba(8, 6, 18, 0.24));
 }
 .lina__bar {
   position: relative;
@@ -33,7 +33,7 @@
 }
 .lina__grid {
   padding: 0 20px;
-  gap: 30px 4px;
+  gap: 36px 34px;
 }
 .lina__toast {
   position: absolute;

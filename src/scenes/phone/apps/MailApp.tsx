@@ -20,7 +20,8 @@ export function MailApp({ onBack, onDownload, wiping, destroyed }: MailAppProps)
   const flags = useGame((s) => s.flags)
   const choice = useGame((s) => s.choice)
   const cursor = useGame((s) => s.cursor)
-  const inbox = flags['mail.mcd'] === true ? [MCD_MAIL, ...INBOX] : INBOX
+  const base = destroyed ? INBOX.filter((m) => m.id !== 'assignment') : INBOX
+  const inbox = flags['mail.mcd'] === true ? [MCD_MAIL, ...base] : base
   const step = SCRIPT[cursor]
   const opts = step?.t === 'choice' ? choice : null
   const [openId, setOpenId] = useState<string | null>(() => {

@@ -73,13 +73,13 @@
   background: #0d1319;
 }
 .wx__tab {
-  flex: 1; padding: 14px 0 18px; border: 0; background: transparent;
-  font-size: var(--fs-note); color: rgba(200,215,225,0.45);
+  flex: 1; padding: 18px 0 20px; border: 0; background: transparent;
+  font-size: 20px; color: rgba(200,215,225,0.45);
 }
 .wx__tab.is-on { color: #7fd0a8; }
 
 /* 时间条：间隔超过 5 分钟才出现 */
-.wx__time { margin: 14px 0 10px; text-align: center; font-size: var(--fs-time); color: rgba(200,215,225,0.4); }
+.wx__time { margin: 14px 0 10px; text-align: center; font-size: var(--fs-note); color: rgba(200,215,225,0.4); }
 
 /* 消息行：头像 + 昵称 + 气泡 */
 .wx__line { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-start; }
