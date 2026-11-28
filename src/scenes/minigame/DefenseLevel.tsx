@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../core/audio'
+import { arc, breach, humStart, humStop, radio } from '../../core/rescueAudio'
 
 type Pt = { x: number; y: number }
 type Phase = 'fight' | 'knock' | 'rescue'
@@ -46,6 +47,7 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
   const doneRef = useRef(onDone)
   doneRef.current = onDone
   const [ready, setReady] = useState(true)
+  const sfx = useRef({ breach: false, hum: false, radio2: false, arc: false, stop: false })
 
   const go = (p: Phase) => {
     phaseRef.current = p
@@ -94,6 +96,27 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
       } else {
         const r = now - rescueAt.current
         setRt(r)
+        if (r > 300 && !sfx.current.breach) {
+          sfx.current.breach = true
+          breach()
+          radio()
+        }
+        if (r > 700 && !sfx.current.radio2) {
+          sfx.current.radio2 = true
+          radio()
+        }
+        if (r > 1200 && !sfx.current.hum) {
+          sfx.current.hum = true
+          humStart()
+        }
+        if (r > 2900 && !sfx.current.arc) {
+          sfx.current.arc = true
+          arc()
+        }
+        if (r > 4300 && !sfx.current.stop) {
+          sfx.current.stop = true
+          humStop()
+        }
         if (r > 3600) progress.current = 1
         if (r > RESCUE_MS && !fired.current) {
           fired.current = true
@@ -105,7 +128,10 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      humStop()
+    }
   }, [])
 
   useEffect(() => {
