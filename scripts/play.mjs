@@ -13,6 +13,10 @@ import { setTimeout as sleep } from 'node:timers/promises'
 const VERBOSE = process.argv.includes('--verbose')
 /** --from=里程碑名：从上次生成的快照起跑（快照必须来自一次全绿的通关） */
 const FROM = (process.argv.find((a) => a.startsWith('--from=')) ?? '').slice(7)
+/** --slice=检查点 key：直接从某个检查点起跑（不依赖 milestones.json） */
+const SLICE = (process.argv.find((a) => a.startsWith('--slice=')) ?? '').slice(8)
+/** --to=里程碑名：跑到这个里程碑就停，用于只验一段 */
+const TO = (process.argv.find((a) => a.startsWith('--to=')) ?? '').slice(5)
 /** --save：把每个里程碑的状态写下来，供下次起跑 */
 const SAVE = process.argv.includes('--save')
 const MILE_FILE = 'prototype/milestones.json'
@@ -43,6 +47,7 @@ const snapshot = () =>
       key: st.key || null,
       app: st.app || null,
       tab: st.tab || null,
+      auto: st.auto === true,
       hint: st.hint || null,
       waiting: g.waiting || null,
       installing: !!g.installing,
@@ -146,17 +151,18 @@ async function openLinkApp() {
   }
 }
 
-/** 在小游戏画布里按 750x1150 的坐标点一下 */
+/** 在小游戏画布里按它的逻辑视口坐标点一下 */
 async function clickArena(x, y) {
   const r = await evaluate(`(() => {
-    const el = document.querySelector('.mg__arena');
+    const el = document.querySelector('.mg__arena, .drone__arena');
     if (!el) return null;
     const b = el.getBoundingClientRect();
     return { x: b.left, y: b.top, w: b.width, h: b.height };
   })()`)
   if (!r) return false
-  const px = r.x + (x / 750) * r.w
-  const py = r.y + (y / 1150) * r.h
+  const v = (await evaluate(`window.__mg?.view?.() ?? null`)) ?? { w: 750, h: 1150 }
+  const px = r.x + (x / v.w) * r.w
+  const py = r.y + (y / v.h) * r.h
   for (const type of ['mousePressed', 'mouseReleased']) {
     await send('Input.dispatchMouseEvent', {
       type,
@@ -185,6 +191,42 @@ async function openThread(name) {
   }
   const ok = await clickText('.link-thread', name)
   await sleep(420)
+  return ok
+}
+
+const WX_ROW = { lina: '莉娜', team: '临时行动组', tutu: '兔兔' }
+
+/** 微信：从桌面图标进来先停在通讯列表，再点进会话 */
+async function openWeChatThread(name) {
+  if (await evaluate(`!!document.querySelector('.wx')`)) {
+    const cur = await evaluate(`document.querySelector('.appwin__title')?.textContent ?? ''`)
+    if (cur === name) return false
+  }
+  if (await evaluate(`!!document.querySelector('.appwin') && !document.querySelector('.wx')`)) {
+    await clickSel('.appwin__back')
+    await sleep(450)
+  }
+  if (!(await evaluate(`!!document.querySelector('.wx')`))) {
+    if (!(await evaluate(`!!document.querySelector('.home')`))) {
+      await clickSel('.appwin__back')
+      await sleep(400)
+    }
+    if (!(await clickText('.app', '微信'))) return false
+    await sleep(750)
+  }
+  const onChatTab = await evaluate(
+    `[...document.querySelectorAll('.wx__tab')].some((t) => t.classList.contains('is-on') && t.textContent.includes('微信'))`,
+  )
+  if (!onChatTab) {
+    await clickText('.wx__tab', '微信')
+    await sleep(350)
+  }
+  if (!(await evaluate(`!!document.querySelector('.wx__row')`))) {
+    await clickSel('.appwin__back')
+    await sleep(400)
+  }
+  const ok = await clickText('.wx__row', name)
+  await sleep(500)
   return ok
 }
 
@@ -719,11 +761,21 @@ async function main() {
   shot = h.shot
   process.on('exit', () => h?.close())
 
-  await h.navigate(`http://localhost:5173/?reset=1&fast=${FAST}`, 2600)
+  await h.navigate(
+    SLICE
+      ? `http://localhost:5173/?cp=${SLICE}&debug=1&fast=${FAST}`
+      : `http://localhost:5173/?reset=1&fast=${FAST}`,
+    SLICE ? 3400 : 2600,
+  )
 
   // 从里程碑起跑：用上一次全绿通关存下的状态
   let seeded = []
-  if (FROM) {
+  if (SLICE) {
+    const at = MILESTONES.findIndex(([n]) => n === '数据中心潜入')
+    if (at < 0) throw new Error('切片缺少「数据中心潜入」这个里程碑')
+    seeded = MILESTONES.slice(0, at + 1).map(([n]) => n)
+    console.log(`切片：从检查点「${SLICE}」起跑，之前的 ${seeded.length} 个里程碑视为已过`)
+  } else if (FROM) {
     const { readFileSync } = await import('node:fs')
     const all = JSON.parse(readFileSync(MILE_FILE, 'utf8'))
     const start = all[FROM]
@@ -772,6 +824,11 @@ async function main() {
           writeFileSync(MILE_FILE, JSON.stringify(all, null, 2))
         }
       }
+    }
+
+    if (TO && marked.has(TO)) {
+      console.log(`\n切片到「${TO}」完成，用时 ${((Date.now() - t0) / 1000).toFixed(1)}s，进度 ${s.cursor}`)
+      return
     }
 
     if (d.end && !d.badEnd) {
@@ -853,7 +910,7 @@ async function main() {
       still = 0
       const mg = await evaluate(`window.__mg ? window.__mg.state() : null`)
       if (mg) {
-        if (mg.phase === 'brief') {
+        if (mg.phase === 'setup' && mg.canStart) {
           await clickSel('[data-test="drone-start"]')
           await sleep(500)
           continue
@@ -864,7 +921,7 @@ async function main() {
           await sleep(420)
           continue
         }
-        if (mg.phase === 'flash') {
+        if (mg.phase === 'finale' && mg.canFlash) {
           await clickSel('[data-test="drone-flash"]')
           await sleep(500)
           continue
@@ -917,6 +974,13 @@ async function main() {
     if (d.cont) {
       await clickSel('.link-continue')
       await sleep(400)
+      continue
+    }
+
+    // 1.5) 横幅：点了就进对应会话（剧情等玩家时优先走这条路）
+    if (d.choices === 0 && (await evaluate(`!!document.querySelector('.toast')`))) {
+      await clickSel('.toast')
+      await sleep(700)
       continue
     }
 
@@ -980,6 +1044,11 @@ async function main() {
     if (s.scene === 'phone') {
       // 剧本要求打开某个应用（或停在桌面等玩家去点）
       if (s.step === 'phone') {
+        // auto：别人发来消息，剧情自己往下走，别替玩家乱点
+        if (s.auto) {
+          await sleep(500)
+          continue
+        }
         const inApp = await evaluate(`!!document.querySelector('.appwin')`)
         // 剧本只说「点开某个应用」：该应用没开着就点图标；开着就继续用（邮件还要点开信件、下载）
         if (!s.app && !s.tab && !s.thread) {
@@ -1135,8 +1204,9 @@ async function main() {
       // 选项在别的会话里：打开它（会话名以 store 里的当前会话为准）
       if (s.step === 'choice' && d.choices === 0) {
         if (s.thread) {
-          const name = s.thread === 'sylvia' ? 'Sylvia' : s.thread
-          const opened = await openThread(name)
+          const opened = WX_ROW[s.thread]
+            ? await openWeChatThread(WX_ROW[s.thread])
+            : await openThread(s.thread === 'sylvia' ? 'Sylvia' : s.thread)
           await sleep(opened ? 600 : 400)
           continue
         }

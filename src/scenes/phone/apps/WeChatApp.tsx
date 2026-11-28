@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { SCRIPT } from '../../../core/script'
 import { useGame, type ChatLine } from '../../../core/store'
-import { BOARD_GROUP, LINA_CHAT, LINA_MOMENTS, TEAM_SEED, TUTU_CHAT, WX_NAMES, ZHOU_CHAT, type WxLine } from '../../../data/wechat'
+import { BOARD_GROUP, LINA_CHAT, LINA_MOMENTS, TEAM_SEED, TUTU_CHAT, WX_NAMES, ZHOU_CHAT, isWechatThread, type WxLine } from '../../../data/wechat'
 
 type Tab = 'chat' | 'contacts' | 'find' | 'me'
 
@@ -52,13 +52,16 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
   const flags = useGame((s) => s.flags)
   const clipboard = useGame((s) => s.clipboard)
   const logs = useGame((s) => s.logs)
-  const thread = useGame((s) => s.thread)
   const cursor = useGame((s) => s.cursor)
   const choice = useGame((s) => s.choice)
   const bodyRef = useRef<HTMLDivElement>(null)
   const wantChoice = SCRIPT[cursor]?.t === 'choice' ? choice : null
   const [tab, setTab] = useState<Tab>('chat')
-  const [view, setView] = useState<'list' | 'lina' | 'zhou' | 'group' | 'team' | 'tutu' | 'moments'>('list')
+  const [view, setView] = useState<'list' | 'lina' | 'zhou' | 'group' | 'team' | 'tutu' | 'moments'>(() => {
+    // 点横幅进来直接进会话；从桌面点微信进来则停在通讯列表
+    const req = useGame.getState().openReq
+    return isWechatThread(req) ? req : 'list'
+  })
 
   const linaAll = [...LINA_CHAT, ...scriptLines(logs.lina)]
   const teamAll = [...TEAM_SEED, ...scriptLines(logs.team)]
@@ -66,15 +69,14 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
   const hasTeam = flags['wx.team'] === true
   const lastOf = (ls: WxLine[]) => ls[ls.length - 1]?.text ?? ''
 
-  // 剧本指到哪个会话，就打开哪个会话
-  const opened = useRef<string | null>(null)
+  // 从横幅/大肥鱼进来：直接打开对应会话；从桌面点微信进来则停在通讯列表
+  const openReq = useGame((s) => s.openReq)
   useEffect(() => {
-    if (thread !== 'lina' && thread !== 'team' && thread !== 'tutu') return
-    if (opened.current === thread) return
-    opened.current = thread
+    if (!isWechatThread(openReq)) return
     setTab('chat')
-    setView(thread)
-  }, [thread])
+    setView(openReq)
+    useGame.getState().setOpenReq(null)
+  }, [openReq])
 
   // 正在看哪个微信会话：通知条不要为当前会话再弹
   useEffect(() => {
@@ -85,13 +87,6 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
   }, [tab, view])
 
   const step = SCRIPT[cursor]
-  // 停在 phone 指令上：会话已打开就把流程放过去，后面的对话才开始投递
-  useEffect(() => {
-    if (!step || step.t !== 'phone' || !step.thread) return
-    if (step.thread !== thread || view !== thread) return
-    const t = window.setTimeout(() => useGame.getState().advance(), 140)
-    return () => window.clearTimeout(t)
-  }, [step, thread, view, cursor])
 
   useEffect(() => {
     const el = bodyRef.current
@@ -106,7 +101,6 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
   const opts = wantChoice && step?.t === 'choice' && step.thread === view ? wantChoice : null
   const choiceBar = opts ? (
     <div className="link-choice">
-      {opts.prompt ? <p className="link-choice__prompt">{opts.prompt}</p> : null}
       <div className="link-choice__row">
         {opts.options.map((o, i) => (
           <button
@@ -196,6 +190,7 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
         {header('莉娜', () => setView('list'))}
         <div className="wx__body" ref={bodyRef}>
           <Chat lines={linaAll} self="me" />
+          {opts?.prompt ? <p className="wx__aside">{opts.prompt}</p> : null}
           {wrong ? <div className="wx__msg is-other">这是什么玩意儿？我没兴趣。</div> : null}
         </div>
         {canPaste ? (
@@ -220,6 +215,7 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
         {header(title, () => setView('list'))}
         <div className="wx__body" ref={bodyRef}>
           <Chat lines={lines} self="me" />
+          {opts?.prompt ? <p className="wx__aside">{opts.prompt}</p> : null}
         </div>
         {choiceBar}
       </div>

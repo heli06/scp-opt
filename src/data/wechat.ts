@@ -35,6 +35,12 @@ export const BOARD_GROUP: WxLine[] = [
 /** 兔兔临时拉的三人小组 */
 export const TEAM_SEED: WxLine[] = [{ who: 'sys', text: '兔兔邀请 莉娜 加入群聊' }]
 
+/** 剧本里属于微信的会话 id：通知条和桌面图标靠它分流 */
+export const WECHAT_THREADS = ['lina', 'team', 'tutu'] as const
+export type WechatThread = (typeof WECHAT_THREADS)[number]
+export const isWechatThread = (id: string | null | undefined): id is WechatThread =>
+  !!id && (WECHAT_THREADS as readonly string[]).includes(id)
+
 export const WX_NAMES: Record<string, string> = {
   me: '李原',
   lina: '莉娜',

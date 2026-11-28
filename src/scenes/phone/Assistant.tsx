@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../core/audio'
 import { scale } from '../../core/speed'
+import { SCRIPT } from '../../core/script'
 import { useGame } from '../../core/store'
 import { TERMS } from '../../data/ch02'
 import { hintsAt } from '../../data/hints'
@@ -15,9 +16,13 @@ const ART = { idle: idleImg, talk: talkImg, happy: happyImg, think: thinkImg }
 /** 剧情阶段的先后顺序，用来判断词条是否已经解锁 */
 const ORDER = ['intro', 'install', 'brief', 'add', 'call', 'report', 'verdict', 'track', 'vax', 'after']
 
+/** 夜间潜入那一幕：过了这个点，白天的提示不该再冒出来 */
+const NIGHT_MAP_AT = SCRIPT.findIndex((s) => s.t === 'map' && s.scene === 'floor9night')
+
 export function Assistant({ ball }: { ball: boolean }) {
   const cursor = useGame((s) => s.cursor)
   const flags = useGame((s) => s.flags)
+  const viewThread = useGame((s) => s.viewThread)
   const stage = String(flags['stage'] ?? 'intro')
   const [open, setOpen] = useState(
     () => import.meta.env.DEV && new URLSearchParams(window.location.search).get('petopen') === '1',
@@ -67,11 +72,19 @@ export function Assistant({ ball }: { ball: boolean }) {
       text: '这个强度不够，她只是觉得头晕。去问问兔兔怎么办',
     })
   }
-  if (flags['meme.strong.sleep'] === true) {
+  if (flags['meme.strong.sleep'] === true && flags['meme.destroy'] !== true) {
     tipQueue.push({ key: 'pet.said.meme.sleep', text: '看来这次足够了' })
   }
-  if (flags['meme.destroy'] === true) {
+  if (flags['meme.destroy'] === true && cursor < NIGHT_MAP_AT) {
     tipQueue.push({ key: 'pet.said.meme.destroy', text: '接下来销毁模因图！' })
+  }
+  // 第二天：莉娜那边先稳住，指引玩家去 SCP-Link 找兔兔
+  if (flags['ch05.ask.sylvia'] === true && viewThread !== 'sylvia') {
+    tipQueue.push({
+      key: 'pet.said.ch05.sylvia',
+      text: '主人，去问问兔兔怎么办吧',
+      go: () => useGame.getState().setOpenReq('sylvia'),
+    })
   }
   if (flags['ch02.done'] === true && flags['reason.pantry.done'] !== true) {
     tipQueue.push({
@@ -92,20 +105,20 @@ export function Assistant({ ball }: { ball: boolean }) {
   if (flags['app.lina'] === true && flags['read.lina.all'] !== true) {
     tipQueue.push({ key: 'pet.said.lina', text: '桌面上多了个东西——我能进去了。里面应该有不少能看的。' })
   }
-  if (flags['read.lina.ding_main'] === true) {
+  if (flags['read.lina.ding_main'] === true && flags['meme.destroy'] !== true) {
     tipQueue.push({
       key: 'pet.said.tufu',
       text: '这个屠夫……看来是司马的推行者呢。要不要点一下他的头像，看看详细资料？',
     })
   }
-  if (flags['read.lina.wx_group'] === true) {
+  if (flags['read.lina.wx_group'] === true && flags['meme.destroy'] !== true) {
     tipQueue.push({ key: 'pet.said.group', text: '莉娜的同事们突然都变得好可怕……' })
   }
   // 只有读到周五那篇（察觉到不对），才提醒莉娜状态不对
-  if (flags['read.lina.diary.fri'] === true) {
+  if (flags['read.lina.diary.fri'] === true && flags['meme.destroy'] !== true) {
     tipQueue.push({ key: 'pet.said.diary', text: '莉娜好像状态不太好呢……她能支撑多久？' })
   }
-  if (flags['read.lina.all'] === true) {
+  if (flags['read.lina.all'] === true && flags['reason.yinlang.done'] !== true) {
     tipQueue.push({
       key: 'pet.said.reason2',
       text: '主人可以去推理面板进行推理了。当然，想再看看也可以。',

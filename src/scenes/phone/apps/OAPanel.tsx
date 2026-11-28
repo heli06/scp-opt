@@ -113,7 +113,7 @@ function HypnoForm({ onClose }: { onClose: () => void }) {
         >
           {copied ? '已复制' : '复制'}
         </button>
-        <p className="oa__hint">复制后到微信里发给莉娜，对方看图即完成催眠。</p>
+        <p className="oa__hint">复制后到微信里发送，对方看图即完成催眠。</p>
         <button
           className={copied ? 'oa__submit' : 'oa__submit is-off'}
           type="button"

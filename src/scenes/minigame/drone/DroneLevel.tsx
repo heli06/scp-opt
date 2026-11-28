@@ -1,0 +1,611 @@
+import { useEffect, useRef, useState } from 'react'
+import { playSe } from '../../../core/audio'
+import {
+  BEATS,
+  FINAL,
+  LOW,
+  MAP_H,
+  MAP_W,
+  MEETING,
+  ROOMS,
+  TALL,
+  TEAM_PATH,
+  VIEW_H,
+  WALLS,
+  type Block,
+  type Pt,
+} from './map'
+import {
+  CONE_HALF,
+  PATIENCE_R,
+  SIGHT,
+  activeGuard,
+  createDroneSim,
+  guidePoint,
+  setDroneTarget,
+  startFinalFlash,
+  startLure,
+  updateDroneSim,
+  type DroneSim,
+  type GuardSim,
+} from './sim'
+
+/** 光锥被墙/高柜截断：沿光线找最近的阻挡 */
+function rayRect(o: Pt, dx: number, dy: number, r: { x: number; y: number; w: number; h: number }): number | null {
+  let tmin = 0
+  let tmax = Infinity
+  if (Math.abs(dx) < 1e-9) {
+    if (o.x < r.x || o.x > r.x + r.w) return null
+  } else {
+    let t1 = (r.x - o.x) / dx
+    let t2 = (r.x + r.w - o.x) / dx
+    if (t1 > t2) [t1, t2] = [t2, t1]
+    tmin = Math.max(tmin, t1)
+    tmax = Math.min(tmax, t2)
+  }
+  if (Math.abs(dy) < 1e-9) {
+    if (o.y < r.y || o.y > r.y + r.h) return null
+  } else {
+    let t1 = (r.y - o.y) / dy
+    let t2 = (r.y + r.h - o.y) / dy
+    if (t1 > t2) [t1, t2] = [t2, t1]
+    tmin = Math.max(tmin, t1)
+    tmax = Math.min(tmax, t2)
+  }
+  if (tmax < tmin || tmax < 0) return null
+  return tmin > 0 ? tmin : 0
+}
+
+const CONE_BLOCKS: { x: number; y: number; w: number; h: number }[] = [...WALLS, ...TALL]
+
+function conePoints(g: GuardSim): string {
+  const pts: string[] = [`${g.pos.x.toFixed(1)},${g.pos.y.toFixed(1)}`]
+  const rays = 15
+  for (let i = 0; i <= rays; i++) {
+    const a = g.face - CONE_HALF + (CONE_HALF * 2 * i) / rays
+    const dx = Math.cos(a)
+    const dy = Math.sin(a)
+    let best = SIGHT
+    for (const r of CONE_BLOCKS) {
+      const t = rayRect(g.pos, dx, dy, r)
+      if (t !== null && t < best) best = t
+    }
+    pts.push(`${(g.pos.x + dx * best).toFixed(1)},${(g.pos.y + dy * best).toFixed(1)}`)
+  }
+  return pts.join(' ')
+}
+
+function blockClass(b: Block): string {
+  const kind = b.kind === 'wall' ? 'is-wall' : b.kind === 'rack' ? 'is-rack' : b.kind === 'shelf' ? 'is-shelf' : 'is-low'
+  return `drone__block ${kind}${b.id ? ' is-' + b.id : ''}`
+}
+
+function GuardArt({ state }: { state: string }) {
+  return (
+    <svg className="drone__guard-art" viewBox="-24 -24 48 48" aria-hidden="true">
+      <ellipse cx="-2" cy="0" rx="9.5" ry="11.5" fill="#26333f" stroke="rgba(240,196,120,0.8)" strokeWidth="1.3" />
+      <circle cx="7" cy="0" r="5.4" fill="#2d3c49" stroke="rgba(240,196,120,0.85)" strokeWidth="1.2" />
+      <path d="M3.5 -6 Q13 -9 15 -2" fill="none" stroke="#f0c27a" strokeWidth="1.8" strokeLinecap="round" />
+      <rect x="10" y="3.6" width="6.5" height="3.4" rx="1.6" fill="#ffe0a0" />
+      <path d="M-5 8 L-9 15" stroke="#1a2530" strokeWidth="3.8" strokeLinecap="round" />
+      <path d="M1 8 L4 15" stroke="#1a2530" strokeWidth="3.8" strokeLinecap="round" />
+      {state === 'alert' ? <circle cx="7" cy="0" r="7.6" fill="none" stroke="#ffb15c" strokeWidth="1.6" /> : null}
+    </svg>
+  )
+}
+
+function OperatorArt() {
+  return (
+    <svg className="drone__op-art" viewBox="-15 -16 30 32" aria-hidden="true">
+      <ellipse cx="0" cy="-5" rx="4.4" ry="4.2" fill="#2c5b82" stroke="#8cc4ef" strokeWidth="1" />
+      <ellipse cx="0" cy="4" rx="8.2" ry="10" fill="#356f9f" stroke="#8cc4ef" strokeWidth="1" />
+      <rect x="-6" y="6" width="12" height="5" rx="2.4" fill="#244a6b" />
+      <path d="M0 -9 L0 -18" stroke="#a9d8f7" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function DroneArt() {
+  return (
+    <svg className="drone__drone-art" viewBox="-20 -20 40 40" aria-hidden="true">
+      <ellipse className="drone__rotor is-l" cx="-9" cy="0" rx="7.5" ry="2.8" fill="rgba(190,230,255,0.32)" />
+      <ellipse className="drone__rotor is-r" cx="9" cy="0" rx="7.5" ry="2.8" fill="rgba(190,230,255,0.32)" />
+      <rect x="-7" y="-4.2" width="14" height="8.4" rx="4" fill="#e9f4ff" />
+      <rect x="-9.5" y="-1.3" width="19" height="2.6" rx="1.3" fill="#b9d9ee" />
+      <circle cx="0" cy="0" r="3.1" fill="#6fc9ff" />
+      <circle cx="6.2" cy="0" r="1.5" fill="#0b1117" />
+    </svg>
+  )
+}
+
+export function DroneLevel({ onDone }: { onDone: () => void }) {
+  const sim = useRef<DroneSim>(createDroneSim())
+  const [, setTick] = useState(0)
+  const done = useRef(false)
+  const prevPhase = useRef<DroneSim['phase']>('advance')
+  const prevGuard = useRef<string>('patrol')
+
+  useEffect(() => {
+    let raf = 0
+    let last = performance.now()
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const s = sim.current
+      updateDroneSim(s, dt)
+
+      const g = activeGuard(s)
+      if (g.state !== prevGuard.current) {
+        if (g.state === 'alert') playSe('deny')
+        else if (g.state === 'down') playSe('open')
+        else if (g.state === 'return') playSe('notice')
+        prevGuard.current = g.state
+      }
+      if (s.phase !== prevPhase.current) {
+        if (s.phase === 'fail') playSe('glitch')
+        else if (s.phase === 'flash') playSe('notice')
+        prevPhase.current = s.phase
+      }
+      setTick((t) => t + 1)
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  useEffect(() => {
+    if (sim.current.phase === 'done' && !done.current) {
+      done.current = true
+      onDone()
+    }
+  })
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const w = window as unknown as Record<string, unknown>
+    w.__mg = {
+      state: () => {
+        const s = sim.current
+        const g = activeGuard(s)
+        return {
+          phase: s.phase,
+          beat: s.beat,
+          canStart: s.canStart,
+          canFlash: s.canFlash,
+          drone: { ...s.drone },
+          target: { ...s.target },
+          camY: s.camY,
+          down: s.guards.filter((x) => x.state === 'down').length,
+          guard: { state: g.state, x: g.pos.x, y: g.pos.y, lost: g.lost },
+          guards: s.guards.map((x) => ({ x: x.pos.x, y: x.pos.y, state: x.state })),
+          ambush: BEATS[s.beat].ambush,
+          team: s.team.map((p) => ({ ...p })),
+        }
+      },
+      guide: () => {
+        const s = sim.current
+        const p = guidePoint(s)
+        if (!p) return null
+        return { x: p.x, y: Math.max(0, Math.min(VIEW_H - 1, p.y - s.camY)) }
+      },
+      view: () => ({ w: MAP_W, h: VIEW_H }),
+    }
+    return () => {
+      delete w.__mg
+    }
+  }, [])
+
+  const s = sim.current
+  const beat = BEATS[s.beat]
+  const g = activeGuard(s)
+  const ambush = beat.ambush
+  const stage = s.phase === 'finale' || s.phase === 'flash' || s.phase === 'done' ? 3 : s.beat
+  const place = stage === 3 ? 'B1 · 数据中心' : beat.name
+  const down = s.guards.filter((x) => x.state === 'down').length
+  const cone =
+    g.state === 'down' || g.state === 'takedown' ? null : conePoints(g)
+  const patience = g.state === 'chase' || g.state === 'return'
+
+  const hint =
+    s.phase === 'flash' || s.phase === 'done'
+      ? ''
+      : s.phase === 'advance'
+        ? '特遣队推进中'
+        : s.phase === 'finale'
+          ? s.canFlash
+            ? '无人机已到吊灯上方'
+            : '无人机正在接近吊灯'
+          : s.phase === 'fail'
+            ? '无人机被扑倒'
+            : s.phase === 'takedown' || s.phase === 'clear'
+              ? '制服'
+              : beat.hint
+
+  const takedownT =
+    s.phase === 'takedown'
+      ? Math.min(1, s.phaseT / 0.8)
+      : s.phase === 'clear'
+        ? 1
+        : 0
+  const attackers: Pt[] = takedownT
+    ? [0, 1].map((i) => {
+        const from = beat.cover[i]
+        const to = g.downPos ?? g.pos
+        const t = takedownT * takedownT * (3 - 2 * takedownT)
+        return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }
+      })
+    : []
+
+  const tap = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (s.phase !== 'lure') return
+    const r = e.currentTarget.getBoundingClientRect()
+    const x = ((e.clientX - r.left) / r.width) * MAP_W
+    const y = ((e.clientY - r.top) / r.height) * VIEW_H + s.camY
+    setDroneTarget(s, { x, y })
+    playSe('click')
+  }
+
+  return (
+    <div className="drone">
+      <div className="drone__hud">
+        <div className="drone__place">
+          <i className="drone__rec" />
+          {place}
+        </div>
+        <div className="drone__progress">
+          <span className="drone__down-count">已制服 {down} / 3</span>
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              className={
+                'drone__pdot' +
+                (s.guards[i].state === 'down' ? ' is-down' : i === s.beat && stage < 3 ? ' is-now' : '')
+              }
+            >
+              <b />
+              <em>{i + 1}</em>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="drone__arena" onPointerDown={tap}>
+        <div className="drone__world" style={{ transform: `translate3d(0, ${-s.camY}px, 0)` }}>
+          <div className="drone__bg" />
+          {ROOMS.map((r) => (
+            <div
+              key={r.id}
+              className="drone__room"
+              style={{ left: r.rect.x, top: r.rect.y, width: r.rect.w, height: r.rect.h, background: r.tint }}
+            />
+          ))}
+          {ROOMS.filter((r) => r.id !== 'alcove').map((r) => (
+            <span key={r.id} className="drone__room-label" style={{ left: r.rect.x + 14, top: r.rect.y + 16 }}>
+              {r.name}
+            </span>
+          ))}
+
+          <span className="drone__elevator" style={{ left: 100, top: 2694 }}>
+            <i />
+            <b>B1</b>
+          </span>
+
+          <svg className="drone__fx" viewBox={`0 0 ${MAP_W} ${MAP_H}`} aria-hidden="true">
+            <defs>
+              <radialGradient
+                id="droneConeCool"
+                gradientUnits="userSpaceOnUse"
+                cx={g.pos.x}
+                cy={g.pos.y}
+                r={SIGHT}
+              >
+                <stop offset="0%" stopColor="#d9f0ff" stopOpacity="0.17" />
+                <stop offset="55%" stopColor="#bfe6ff" stopOpacity="0.065" />
+                <stop offset="100%" stopColor="#bfe6ff" stopOpacity="0.008" />
+              </radialGradient>
+              <radialGradient
+                id="droneConeChase"
+                gradientUnits="userSpaceOnUse"
+                cx={g.pos.x}
+                cy={g.pos.y}
+                r={SIGHT}
+              >
+                <stop offset="0%" stopColor="#ffd0a0" stopOpacity="0.2" />
+                <stop offset="55%" stopColor="#ff9a72" stopOpacity="0.07" />
+                <stop offset="100%" stopColor="#ff9a72" stopOpacity="0.01" />
+              </radialGradient>
+            </defs>
+            <polyline
+              className="drone__team-path"
+              points={TEAM_PATH.map((p) => `${p.x},${p.y}`).join(' ')}
+            />
+            {s.beat === 0 && stage < 3 ? (
+              <polyline
+                className="drone__route"
+                points={BEATS[0].guard.route.map((p) => `${p.x},${p.y}`).join(' ')}
+              />
+            ) : null}
+
+            <circle className="drone__ambush" cx={ambush.x} cy={ambush.y} r={ambush.r} />
+            {s.ambushFlash > 0 ? (
+              <circle
+                className="drone__ambush-flash"
+                cx={ambush.x}
+                cy={ambush.y}
+                r={ambush.r + 16 * (1 - s.ambushFlash)}
+                opacity={s.ambushFlash}
+              />
+            ) : null}
+            {cone ? (
+              <>
+                <circle className="drone__torch" cx={g.pos.x} cy={g.pos.y} r="24" />
+                <polygon
+                  className={
+                    'drone__cone' +
+                    (g.state === 'chase' ? ' is-chase' : '') +
+                    (g.state === 'alert' ? ' is-alert' : '')
+                  }
+                  points={cone}
+                  style={{
+                    fill:
+                      g.state === 'chase' || g.state === 'alert'
+                        ? 'url(#droneConeChase)'
+                        : 'url(#droneConeCool)',
+                  }}
+                />
+              </>
+            ) : null}
+
+            {patience ? (
+              <circle
+                className={
+                  'drone__patience' +
+                  (g.lost > 0.4 ? ' is-lost' : '') +
+                  (g.state === 'return' ? ' is-off' : '')
+                }
+                cx={g.pos.x}
+                cy={g.pos.y}
+                r={PATIENCE_R}
+              />
+            ) : null}
+
+            {s.phase === 'takedown' ? (
+              <circle
+                className="drone__impact"
+                cx={g.pos.x}
+                cy={g.pos.y}
+                r={26 + 80 * Math.min(1, s.phaseT / 0.5)}
+                opacity={Math.max(0, 1 - s.phaseT / 0.85)}
+              />
+            ) : null}
+
+            {s.phase === 'lure' ? (
+              <g className="drone__target">
+                <line x1={s.drone.x} y1={s.drone.y} x2={s.target.x} y2={s.target.y} />
+                <circle cx={s.target.x} cy={s.target.y} r="9" />
+                <path
+                  d={`M${s.target.x - 14},${s.target.y} H${s.target.x + 14} M${s.target.x},${s.target.y - 14} V${s.target.y + 14}`}
+                />
+              </g>
+            ) : null}
+
+            {stage === 3 ? (
+              <g className="drone__final-fx">
+                <circle className="drone__light-glow" cx={FINAL.light.x} cy={FINAL.light.y} r="86" />
+                <circle className="drone__light-core" cx={FINAL.light.x} cy={FINAL.light.y} r="20" />
+                <circle className="drone__light-ring" cx={FINAL.light.x} cy={FINAL.light.y} r="42" />
+              </g>
+            ) : null}
+          </svg>
+
+          {stage === 3 ? (
+            <>
+              <span className="drone__rug" style={{ left: 196, top: 306, width: 358, height: 196 }} />
+              {[0, 1, 2, 3].map((i) => (
+                <span key={'dl-' + i} className="drone__dc-rack" style={{ left: 62, top: 128 + i * 148 }} />
+              ))}
+              {[0, 1, 2, 3].map((i) => (
+                <span key={'dr-' + i} className="drone__dc-rack" style={{ left: 624, top: 128 + i * 148 }} />
+              ))}
+              <div
+                className="drone__table"
+                style={{ left: FINAL.table.x, top: FINAL.table.y, width: FINAL.table.w, height: FINAL.table.h }}
+              />
+              {[0, 1, 2, 3, 4].map((i) => (
+                <span
+                  key={'cn-' + i}
+                  className="drone__chair"
+                  style={{ left: FINAL.table.x + 24 + i * 58, top: FINAL.table.y - 34 }}
+                />
+              ))}
+              {[0, 1, 2, 3, 4].map((i) => (
+                <span
+                  key={'cs-' + i}
+                  className="drone__chair"
+                  style={{ left: FINAL.table.x + 24 + i * 58, top: FINAL.table.y + FINAL.table.h + 18 }}
+                />
+              ))}
+              {MEETING.map((p, i) => (
+                <span
+                  key={i}
+                  className={'drone__meet' + (i === 2 ? ' is-lina' : '')}
+                  style={{ left: p.x, top: p.y }}
+                >
+                  <i />
+                  <b />
+                </span>
+              ))}
+              <span className="drone__screen" style={{ left: 280, top: 74 }} />
+              <span className="drone__light-fixture" style={{ left: FINAL.light.x, top: FINAL.light.y }} />
+            </>
+          ) : null}
+
+          {s.team.map((p, i) =>
+            (s.phase === 'takedown' || s.phase === 'clear') && i < 2 ? null : (
+              <span
+                key={'team-' + i}
+                className={'drone__op' + (i === 0 ? ' is-lead' : '')}
+                style={{
+                  left: p.x,
+                  top: p.y,
+                  transform: `translate(-50%,-50%) rotate(${
+                    s.phase === 'advance'
+                      ? 0
+                      : Math.atan2(ambush.y - p.y, ambush.x - p.x) * (180 / Math.PI) + 90
+                  }deg)`,
+                }}
+              >
+                <OperatorArt />
+              </span>
+            ),
+          )}
+
+          {s.phase === 'takedown' || s.phase === 'clear'
+            ? attackers.map((p, i) => (
+                <span
+                  key={'atk-' + i}
+                  className="drone__op is-attacker"
+                  style={{
+                    left: p.x,
+                    top: p.y,
+                    transform: `translate(-50%,-50%) rotate(${
+                      Math.atan2((g.downPos ?? g.pos).y - p.y, (g.downPos ?? g.pos).x - p.x) * (180 / Math.PI) + 90
+                    }deg)`,
+                  }}
+                >
+                  <OperatorArt />
+                </span>
+              ))
+            : null}
+
+          {LOW.map((b, i) => (
+            <span key={'low-' + i} className={blockClass(b)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
+          ))}
+          {TALL.map((b, i) => (
+            <span key={'tall-' + i} className={blockClass(b)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
+          ))}
+          {WALLS.map((b, i) => (
+            <span key={'wall-' + i} className={blockClass(b)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
+          ))}
+
+          {s.guards.map((x, i) =>
+            i === s.beat || x.state === 'down' ? (
+              <span
+                key={'guard-' + i}
+                className={
+                  'drone__guard' +
+                  (x.state === 'down' ? ' is-down' : '') +
+                  (x.state === 'chase' ? ' is-chase' : '') +
+                  (x.state === 'alert' ? ' is-alert' : '')
+                }
+                style={{ left: x.pos.x, top: x.pos.y }}
+              >
+                <span
+                  className="drone__guard-turn"
+                  style={{ transform: `rotate(${(x.face * 180) / Math.PI}deg)` }}
+                >
+                  <GuardArt state={x.state} />
+                </span>
+                {x.state === 'down' ? <span className="drone__down">制服</span> : null}
+                {x.state === 'alert' ? <span className="drone__mark is-alert">!</span> : null}
+                {x.lost > 0.4 || x.state === 'return' ? <span className="drone__mark is-lost">?</span> : null}
+              </span>
+            ) : null,
+          )}
+
+          <span className="drone__drone-shadow" style={{ left: s.drone.x, top: s.drone.y + 18 }} />
+          <span className="drone__drone" style={{ left: s.drone.x, top: s.drone.y }}>
+            <DroneArt />
+          </span>
+        </div>
+
+        <div className="drone__rail" aria-hidden="true">
+          <span className="drone__rail-line" />
+          {['走廊', '机房', '档案', '数据'].map((label, i) => (
+            <span
+              key={label}
+              className={
+                'drone__rail-node' +
+                (stage === i ? ' is-now' : '') +
+                (i < 3 && s.guards[i]?.state === 'down' ? ' is-done' : '') +
+                (i === 3 && stage === 3 ? ' is-now' : '')
+              }
+              style={{ top: 12 + i * 56 }}
+            >
+              <i />
+              <em>{label}</em>
+            </span>
+          ))}
+        </div>
+
+        {s.phase === 'advance' ? <div className="drone__advance">特遣队推进中</div> : null}
+
+        {s.phase === 'setup' && s.beat === 0 && !s.started ? (
+          <div className="drone__brief" onPointerDown={(e) => e.stopPropagation()}>
+            <p className="drone__brief-title">队长</p>
+            {beat.brief.map((line, i) => (
+              <p key={i} className="drone__brief-line">
+                {line}
+              </p>
+            ))}
+            <button
+              type="button"
+              className={s.canStart ? 'drone__start' : 'drone__start is-off'}
+              data-test="drone-start"
+              disabled={!s.canStart}
+              onClick={() => {
+                playSe('open')
+                startLure(sim.current)
+              }}
+            >
+              起飞
+            </button>
+          </div>
+        ) : null}
+
+        {s.phase === 'setup' && (s.beat !== 0 || s.started) ? (
+          <div className="drone__caption">
+            {beat.brief.map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+          </div>
+        ) : null}
+
+        {s.phase === 'fail' ? (
+          <div className="drone__fail">
+            <p className="drone__fail-title">无人机被扑倒</p>
+            <p className="drone__fail-sub">本段重来</p>
+          </div>
+        ) : null}
+
+        {s.phase === 'finale' ? (
+          <div className="drone__final" onPointerDown={(e) => e.stopPropagation()}>
+            <p className="drone__final-line">
+              {s.canFlash ? '无人机已到吊灯上方' : '无人机正在接近吊灯……'}
+            </p>
+            <button
+              type="button"
+              className={s.canFlash ? 'drone__flash-btn' : 'drone__flash-btn is-off'}
+              data-test="drone-flash"
+              disabled={!s.canFlash}
+              onClick={() => {
+                playSe('open')
+                startFinalFlash(sim.current)
+              }}
+            >
+              投放闪光弹
+            </button>
+          </div>
+        ) : null}
+
+        <div className="drone__hint">{hint}</div>
+
+        {s.phase === 'flash' ? (
+          <div className="drone__flashbang">
+            <span />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}

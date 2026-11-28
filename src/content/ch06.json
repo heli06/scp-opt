@@ -48,7 +48,8 @@
     { "t": "setFlag", "key": "mail.refuse", "value": true },
     { "t": "setFlag", "key": "wx.tutu", "value": true },
     { "t": "mark", "key": "cp.ch06.rescue" },
-    { "t": "phone", "app": "wechat", "thread": "tutu", "at": "11月27日 10:12" },
+    { "t": "phone", "at": "11月27日 10:12", "auto": true },
+    { "t": "push", "thread": "tutu", "delay": 900 },
     { "t": "chat", "who": "sylvia", "text": "我收到了站点警报，现在 SCP-Link 打不开了，什么情况？" },
     {
       "t": "choice",

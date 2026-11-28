@@ -27,7 +27,7 @@ export type Step =
       /** 这一场对话的起始时间，如 11月26日 08:12 */
       at?: string
       form?: string
-      /** 别人主动发来消息：直接进入这个会话，不用玩家点 */
+      /** 不等玩家操作，进手机后过一会儿自动往下走（别人主动发来消息时用） */
       auto?: boolean
     }
   | { t: 'map'; scene: string; spawn: string }
@@ -51,7 +51,7 @@ export type Step =
   | { t: 'setFlag'; key: string; value: FlagValue }
   | { t: 'mark'; key: string }
   /** 只投递消息，不改界面：过一会儿把下面几条对话送到那个会话里 */
-  | { t: 'push'; thread: string; delay?: number }
+  | { t: 'push'; thread: string; delay?: number; /** 这批消息的时间，如 11月26日 08:24 */ at?: string }
   /** 剧情跳转用 */
   | { t: 'label'; id: string }
   | { t: 'jump'; to: string }

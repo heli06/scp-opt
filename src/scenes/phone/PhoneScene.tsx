@@ -33,6 +33,8 @@ import { LinaPhone } from './apps/LinaPhone'
 import { SmsApp } from './apps/SmsApp'
 import { playSe } from '../../core/audio'
 import { useSceneAudio } from '../../core/useSceneAudio'
+import { scale } from '../../core/speed'
+import { isWechatThread } from '../../data/wechat'
 import wallpaper from '../../assets/wallpaper/bg.jpg'
 
 interface AppDef {
@@ -221,11 +223,19 @@ export function PhoneScene() {
     if (phoneApp) setOpenId(phoneApp)
   }, [phoneApp, activeThread])
 
-
-
-  // 点了通知条：不管当前在哪个应用，先把 SCP-Link 打开
+  // 别人主动发来消息：先把手机（桌面或原应用）亮出来，再自动往下走，
+  // 不让「等一条消息」变成需要玩家乱点的停顿
   useEffect(() => {
-    if (openReq) setOpenId('link')
+    const step = SCRIPT[cursorNow]
+    if (step?.t !== 'phone' || step.auto !== true) return
+    const t = window.setTimeout(() => useGame.getState().advance(), scale(520))
+    return () => window.clearTimeout(t)
+  }, [cursorNow])
+
+  // 点了通知条：微信的会话开微信，SCP-Link 的会话开 SCP-Link
+  useEffect(() => {
+    if (!openReq) return
+    setOpenId(isWechatThread(openReq) ? 'chat' : 'link')
   }, [openReq])
 
   // 通知排队：先一条无关的推送，再滑入报到邮件

@@ -1,0 +1,936 @@
+/* 无人机关卡：一张连续大地图 + 战术画面 */
+
+.drone {
+  position: absolute;
+  inset: 0;
+  background: #05080c;
+  color: #dbe8f2;
+  overflow: hidden;
+}
+
+/* ---------- 顶部 HUD ---------- */
+
+.drone__hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 86px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  background: linear-gradient(#070d13, rgba(7, 13, 19, 0));
+  pointer-events: none;
+}
+
+.drone__place {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-body);
+  letter-spacing: 0.08em;
+  color: #cfe6f5;
+}
+
+.drone__rec {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e0653f;
+  box-shadow: 0 0 10px rgba(224, 101, 63, 0.8);
+  animation: droneRec 1.6s ease-in-out infinite;
+}
+
+@keyframes droneRec {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.drone__progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.drone__down-count {
+  font-size: var(--fs-time);
+  color: rgba(190, 215, 230, 0.55);
+  letter-spacing: 0.06em;
+}
+
+.drone__pdot {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(120, 160, 190, 0.35);
+  display: grid;
+  place-items: center;
+  background: rgba(10, 16, 22, 0.8);
+}
+
+.drone__pdot b {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(150, 180, 200, 0.5);
+}
+
+.drone__pdot em {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  font-style: normal;
+  font-size: var(--fs-time);
+  color: rgba(170, 200, 220, 0.55);
+}
+
+.drone__pdot.is-now {
+  border-color: rgba(255, 190, 110, 0.75);
+  box-shadow: 0 0 14px rgba(255, 180, 90, 0.25);
+}
+
+.drone__pdot.is-now b {
+  background: #ffcf8c;
+}
+
+.drone__pdot.is-down {
+  border-color: rgba(90, 200, 150, 0.55);
+}
+
+.drone__pdot.is-down b {
+  background: #5ac896;
+}
+
+/* ---------- 地图 ---------- */
+
+.drone__arena {
+  position: absolute;
+  inset: 86px 0 0;
+  overflow: hidden;
+  background: #05080c;
+  touch-action: none;
+}
+
+.drone__arena::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(150, 200, 230, 0.026) 0 1px, transparent 1px 4px);
+  mix-blend-mode: screen;
+}
+
+.drone__arena::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  box-shadow: inset 0 0 170px 30px rgba(0, 0, 0, 0.72);
+}
+
+.drone__world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 750px;
+  height: 2800px;
+  will-change: transform;
+}
+
+.drone__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: #05080c;
+  background-image: linear-gradient(rgba(110, 155, 185, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(110, 155, 185, 0.055) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+.drone__room {
+  position: absolute;
+  z-index: 0;
+  opacity: 0.78;
+  box-shadow: inset 0 0 0 1px rgba(120, 170, 200, 0.06), inset 0 0 90px rgba(0, 0, 0, 0.55);
+}
+
+.drone__room-label {
+  position: absolute;
+  z-index: 1;
+  font-size: var(--fs-time);
+  letter-spacing: 0.18em;
+  color: rgba(140, 180, 205, 0.28);
+  pointer-events: none;
+}
+
+.drone__elevator {
+  position: absolute;
+  z-index: 3;
+  width: 160px;
+  height: 92px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(0deg, rgba(120, 160, 190, 0.13) 0 2px, transparent 2px 15px),
+    linear-gradient(180deg, #16212b, #0a1117);
+  border: 1px solid rgba(120, 160, 190, 0.22);
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.7);
+}
+
+.drone__elevator i {
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  width: 26px;
+  height: 4px;
+  margin-left: -13px;
+  border-radius: 2px;
+  background: #d8a24a;
+  box-shadow: 0 0 12px rgba(216, 162, 74, 0.55);
+}
+
+.drone__elevator b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: var(--fs-sub);
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  color: rgba(160, 195, 215, 0.4);
+}
+
+.drone__fx {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 750px;
+  height: 2800px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.drone__route {
+  fill: none;
+  stroke: rgba(120, 190, 230, 0.22);
+  stroke-width: 2;
+  stroke-dasharray: 6 10;
+}
+
+.drone__ambush {
+  fill: rgba(70, 200, 140, 0.045);
+  stroke: rgba(90, 230, 160, 0.55);
+  stroke-width: 2;
+  stroke-dasharray: 10 8;
+}
+
+.drone__ambush-flash {
+  fill: rgba(120, 255, 190, 0.18);
+  stroke: #a6ffd8;
+  stroke-width: 4;
+}
+
+.drone__ambush-text {
+  fill: rgba(140, 255, 195, 0.8);
+  font-size: var(--fs-time);
+  letter-spacing: 0.12em;
+}
+
+.drone__impact {
+  fill: none;
+  stroke: #bbffdd;
+  stroke-width: 3;
+}
+
+.drone__rug {
+  position: absolute;
+  z-index: 1;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 40%, rgba(90, 120, 145, 0.18), rgba(20, 30, 40, 0.1) 70%);
+  border: 1px solid rgba(120, 170, 200, 0.12);
+}
+
+.drone__dc-rack {
+  position: absolute;
+  z-index: 2;
+  width: 64px;
+  height: 124px;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 18% 16%, rgba(120, 220, 255, 0.28) 0 1.5px, transparent 2px),
+    repeating-linear-gradient(90deg, rgba(90, 150, 190, 0.13) 0 1px, transparent 1px 9px),
+    linear-gradient(180deg, #15202a, #0a1117);
+  border: 1px solid rgba(90, 150, 190, 0.25);
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.65);
+}
+
+.drone__cone {
+  fill: rgba(191, 230, 255, 0.08);
+  stroke: rgba(190, 230, 255, 0.22);
+  stroke-width: 1;
+}
+
+.drone__cone.is-chase {
+  fill: rgba(255, 120, 85, 0.1);
+  stroke: rgba(255, 150, 110, 0.32);
+}
+
+.drone__cone.is-alert {
+  fill: rgba(255, 178, 95, 0.12);
+  stroke: rgba(255, 190, 120, 0.36);
+}
+
+.drone__torch {
+  fill: rgba(200, 235, 255, 0.15);
+  filter: blur(7px);
+}
+
+.drone__team-path {
+  fill: none;
+  stroke: rgba(120, 190, 230, 0.1);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 12;
+}
+
+.drone__patience {
+  fill: none;
+  stroke: rgba(120, 210, 255, 0.3);
+  stroke-width: 1.6;
+  stroke-dasharray: 3 7;
+}
+
+.drone__patience.is-lost {
+  stroke: rgba(255, 120, 90, 0.75);
+  animation: dronePatience 0.5s linear infinite;
+}
+
+.drone__patience.is-off {
+  opacity: 0.18;
+}
+
+@keyframes dronePatience {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.drone__target line {
+  stroke: rgba(120, 220, 255, 0.35);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 6;
+}
+
+.drone__target circle {
+  fill: none;
+  stroke: #8fe0ff;
+  stroke-width: 1.4;
+}
+
+.drone__target path {
+  fill: none;
+  stroke: #8fe0ff;
+  stroke-width: 1.4;
+}
+
+.drone__light-glow {
+  fill: rgba(170, 225, 255, 0.06);
+  stroke: rgba(160, 220, 255, 0.16);
+}
+
+.drone__light-core {
+  fill: rgba(230, 248, 255, 0.85);
+  filter: blur(6px);
+}
+
+.drone__light-ring {
+  fill: none;
+  stroke: rgba(160, 220, 255, 0.32);
+  stroke-dasharray: 4 8;
+}
+
+/* ---------- 墙 / 机柜 / 书架 / 矮障碍 ---------- */
+
+.drone__block {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.drone__block.is-wall {
+  background: linear-gradient(180deg, #1b2631, #0b1117);
+  border: 1px solid rgba(120, 160, 190, 0.12);
+  box-shadow: inset 0 1px 0 rgba(180, 210, 230, 0.07), 0 10px 22px rgba(0, 0, 0, 0.5);
+}
+
+.drone__block.is-rack {
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(120, 220, 255, 0.28) 0 1.5px, transparent 2px),
+    repeating-linear-gradient(90deg, rgba(90, 150, 190, 0.13) 0 1px, transparent 1px 10px),
+    linear-gradient(180deg, #16212c, #0a1117);
+  border: 1px solid rgba(90, 150, 190, 0.26);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65), 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.drone__block.is-shelf {
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(0deg, rgba(180, 150, 100, 0.16) 0 2px, transparent 2px 12px),
+    linear-gradient(180deg, #1b1a15, #0d0e0b);
+  border: 1px solid rgba(180, 150, 100, 0.22);
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.6);
+}
+
+.drone__block.is-low {
+  border-radius: 6px;
+  background: linear-gradient(180deg, #1b2731, #0f161d);
+  border: 1px solid rgba(120, 160, 190, 0.22);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.55);
+}
+
+.drone__block.is-pipe-a {
+  border-radius: 17px;
+  background: linear-gradient(180deg, #3d4f5c, #1a252e 55%, #0c1319);
+  border-color: rgba(140, 190, 215, 0.3);
+}
+
+.drone__block.is-crate-a,
+.drone__block.is-crate-b {
+  background:
+    linear-gradient(45deg, transparent 46%, rgba(150, 190, 210, 0.1) 47% 53%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, rgba(150, 190, 210, 0.1) 47% 53%, transparent 54%),
+    linear-gradient(180deg, #1c2a34, #0f171e);
+}
+
+/* ---------- 队员 ---------- */
+
+.drone__op {
+  position: absolute;
+  width: 34px;
+  height: 36px;
+  z-index: 2;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 7px rgba(80, 160, 220, 0.3));
+}
+
+.drone__op.is-lead {
+  filter: drop-shadow(0 0 9px rgba(120, 200, 255, 0.4));
+}
+
+.drone__op.is-attacker {
+  z-index: 4;
+  filter: drop-shadow(0 0 9px rgba(150, 225, 255, 0.5));
+}
+
+.drone__op-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  animation: droneOpBreathe 2.8s ease-in-out infinite;
+}
+
+@keyframes droneOpBreathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.035);
+  }
+}
+
+/* ---------- 保安 ---------- */
+
+.drone__guard {
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.drone__guard-turn {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+}
+
+.drone__guard-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 0 7px rgba(255, 190, 110, 0.2));
+}
+
+.drone__guard.is-chase .drone__guard-art {
+  filter: drop-shadow(0 0 10px rgba(255, 110, 80, 0.45));
+}
+
+.drone__guard.is-down {
+  z-index: 3;
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.drone__guard.is-down .drone__guard-art {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.drone__down {
+  position: absolute;
+  left: 50%;
+  top: -20px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: var(--fs-time);
+  color: rgba(170, 195, 210, 0.75);
+  background: rgba(6, 11, 15, 0.7);
+  padding: 2px 7px;
+  border-radius: 8px;
+}
+
+.drone__mark {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-note);
+  background: rgba(8, 14, 20, 0.85);
+  border: 1px solid rgba(255, 190, 110, 0.5);
+  color: #ffd08e;
+}
+
+.drone__mark.is-lost {
+  border-color: rgba(120, 210, 255, 0.6);
+  color: #a6e2ff;
+  animation: dronePatience 0.6s linear infinite;
+}
+
+/* ---------- 无人机 ---------- */
+
+.drone__drone {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  pointer-events: none;
+  filter: drop-shadow(0 0 12px rgba(120, 210, 255, 0.65));
+}
+
+.drone__drone-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.drone__rotor {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: droneRotor 0.16s linear infinite;
+}
+
+@keyframes droneRotor {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 0.7;
+  }
+}
+
+.drone__drone-shadow {
+  position: absolute;
+  width: 26px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  filter: blur(2px);
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ---------- 数据中心 ---------- */
+
+.drone__table {
+  position: absolute;
+  z-index: 2;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #26333d, #131c24);
+  border: 1px solid rgba(120, 170, 200, 0.3);
+  box-shadow: inset 0 1px 0 rgba(220, 240, 255, 0.12), 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+
+.drone__chair {
+  position: absolute;
+  width: 22px;
+  height: 15px;
+  border-radius: 5px;
+  background: #17222b;
+  border: 1px solid rgba(100, 140, 165, 0.25);
+  z-index: 2;
+}
+
+.drone__meet {
+  position: absolute;
+  width: 18px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+
+.drone__meet i {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: #5b6a76;
+}
+
+.drone__meet b {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 16px;
+  height: 18px;
+  margin-left: -8px;
+  border-radius: 8px 8px 4px 4px;
+  background: #3b4853;
+}
+
+.drone__meet.is-lina i,
+.drone__meet.is-lina b {
+  background: #7d6a5c;
+}
+
+.drone__screen {
+  position: absolute;
+  width: 190px;
+  height: 64px;
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, rgba(110, 200, 255, 0.22), rgba(30, 80, 120, 0.12)),
+    #0a1117;
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  box-shadow: 0 0 24px rgba(110, 200, 255, 0.22), inset 0 0 18px rgba(80, 170, 230, 0.18);
+  z-index: 2;
+}
+
+.drone__light-fixture {
+  position: absolute;
+  width: 56px;
+  height: 14px;
+  border-radius: 50%;
+  background: #dff4ff;
+  box-shadow: 0 0 34px 12px rgba(150, 220, 255, 0.5);
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+
+/* ---------- 右侧进度轨 ---------- */
+
+.drone__rail {
+  position: absolute;
+  right: 12px;
+  top: 142px;
+  width: 42px;
+  height: 212px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.drone__rail-line {
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: rgba(120, 160, 190, 0.18);
+}
+
+.drone__rail-node {
+  position: absolute;
+  left: 0;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.drone__rail-node i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(120, 160, 190, 0.35);
+  background: #0a1118;
+}
+
+.drone__rail-node em {
+  font-style: normal;
+  font-size: var(--fs-time);
+  color: rgba(150, 180, 200, 0.38);
+  letter-spacing: 0.08em;
+}
+
+.drone__rail-node.is-now i {
+  border-color: rgba(255, 190, 110, 0.8);
+  background: #ffcf8c;
+  box-shadow: 0 0 12px rgba(255, 180, 90, 0.45);
+}
+
+.drone__rail-node.is-now em {
+  color: rgba(240, 220, 190, 0.8);
+}
+
+.drone__rail-node.is-done i {
+  border-color: rgba(90, 200, 150, 0.6);
+  background: #5ac896;
+}
+
+.drone__rail-node.is-done em {
+  color: rgba(130, 205, 170, 0.6);
+}
+
+/* ---------- 提示与过场 ---------- */
+
+.drone__advance {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 110px;
+  z-index: 15;
+  text-align: center;
+  font-size: var(--fs-sub);
+  letter-spacing: 0.22em;
+  color: rgba(200, 228, 244, 0.7);
+  pointer-events: none;
+  animation: droneAdvance 1.6s ease-in-out infinite;
+}
+
+@keyframes droneAdvance {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.drone__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  z-index: 10;
+  text-align: center;
+  font-size: var(--fs-time);
+  color: rgba(170, 200, 220, 0.5);
+  pointer-events: none;
+}
+
+.drone__brief {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+  z-index: 30;
+  padding: 20px 22px 18px;
+  border-radius: 18px;
+  background: rgba(7, 13, 19, 0.93);
+  border: 1px solid rgba(120, 170, 200, 0.25);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.drone__brief-title {
+  margin: 0 0 8px;
+  font-size: var(--fs-time);
+  letter-spacing: 0.16em;
+  color: rgba(160, 195, 215, 0.55);
+}
+
+.drone__brief-line {
+  margin: 0 0 6px;
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  color: #dbe9f4;
+}
+
+.drone__start {
+  width: 100%;
+  height: 76px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: #1f5f8f;
+  color: #eaf4ff;
+  font-size: var(--fs-body);
+  letter-spacing: 0.18em;
+}
+
+.drone__start.is-off {
+  opacity: 0.35;
+}
+
+.drone__caption {
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  bottom: 58px;
+  z-index: 15;
+  text-align: center;
+  pointer-events: none;
+}
+
+.drone__caption p {
+  margin: 0 0 4px;
+  font-size: var(--fs-sub);
+  line-height: 1.6;
+  color: rgba(210, 232, 245, 0.8);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+
+.drone__fail {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 50%, rgba(120, 24, 20, 0.35), rgba(4, 7, 10, 0.8) 70%);
+  animation: droneFailIn 0.22s ease-out;
+}
+
+@keyframes droneFailIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.drone__fail-title {
+  margin: 0;
+  font-size: var(--fs-title);
+  letter-spacing: 0.12em;
+  color: #ffb5a3;
+}
+
+.drone__fail-sub {
+  margin: 0;
+  font-size: var(--fs-sub);
+  color: rgba(255, 190, 175, 0.6);
+}
+
+.drone__final {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+  z-index: 30;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: rgba(7, 13, 19, 0.93);
+  border: 1px solid rgba(120, 170, 200, 0.25);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.drone__final-line {
+  margin: 0 0 10px;
+  font-size: var(--fs-body);
+  color: rgba(215, 236, 248, 0.85);
+}
+
+.drone__flash-btn {
+  width: 100%;
+  height: 76px;
+  border: 0;
+  border-radius: 12px;
+  background: #8f2f2a;
+  color: #fff0ec;
+  font-size: var(--fs-body);
+  letter-spacing: 0.16em;
+}
+
+.drone__flash-btn.is-off {
+  opacity: 0.35;
+}
+
+.drone__flashbang {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: #fff;
+  pointer-events: none;
+  animation: droneFlash 1.1s ease-out forwards;
+}
+
+.drone__flashbang span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  transform: translate(-50%, -50%);
+  animation: droneFlashRing 1.1s ease-out forwards;
+}
+
+@keyframes droneFlash {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes droneFlashRing {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(26);
+    opacity: 0;
+  }
+}

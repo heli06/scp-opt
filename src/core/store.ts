@@ -175,6 +175,11 @@ export function collectLogs(idx: number, flags: Flags): ChatLogs {
     }
     if (s.t === 'push') {
       current = s.thread
+      if (s.at) {
+        day = s.at.replace(/\s*\d{1,2}:\d{2}.*$/, '').trim()
+        min = minuteOf(s.at)
+        clock = true
+      }
       i += 1
       continue
     }

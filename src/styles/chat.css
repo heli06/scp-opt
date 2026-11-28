@@ -23,6 +23,10 @@
 .wx__typing { align-self: center; margin: 4px 0; font-size: var(--fs-sub); color: rgba(200,215,225,0.4); }
 .wx__sys { align-self: center; font-size: var(--fs-sub); color: rgba(200,215,225,0.4); }
 .wx__recall { align-self: center; margin: 4px 0; font-size: var(--fs-note); color: rgba(200,215,225,0.35); }
+.wx__aside {
+  align-self: center; margin: 6px 0 2px; padding: 0 22px;
+  font-size: var(--fs-sub); line-height: 1.6; text-align: center; color: rgba(233,239,246,0.52);
+}
 .wx__bar {
   display: flex; align-items: center; gap: 14px; padding: 18px 20px;
   border-top: 1px solid rgba(255,255,255,0.08); background: #0e141a;

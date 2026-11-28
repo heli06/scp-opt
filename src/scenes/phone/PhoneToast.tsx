@@ -31,21 +31,12 @@ export function PhoneToast() {
   const flags = useGame((s) => s.flags)
   const viewThread = useGame((s) => s.viewThread)
   const viewNotice = useGame((s) => s.viewNotice)
+  const storyThread = useGame((s) => s.thread)
   const [msg, setMsg] = useState<ToastMsg | null>(null)
   const lenRef = useRef<Record<string, number>>({})
   const inited = useRef(false)
-  // 定时器放在 ref 里：依赖变化会重跑 effect，把定时器清掉就再也不会隐藏了
-  const hideRef = useRef<number | undefined>(undefined)
   /** null = 还没比较过；true/false = 上次看到的短信状态 */
   const smsRef = useRef<boolean | null>(null)
-
-  const hideLater = () => {
-    if (hideRef.current) window.clearTimeout(hideRef.current)
-    hideRef.current = window.setTimeout(() => {
-      hideRef.current = undefined
-      setMsg(null)
-    }, 4200)
-  }
 
   useEffect(() => {
     if (!inited.current) {
@@ -70,8 +61,22 @@ export function PhoneToast() {
     }
     if (!fresh) return
     setMsg(fresh)
-    hideLater()
   }, [logs, viewThread])
+
+  // 剧情正在等的会话：横幅一直留着，直到点开或剧情走到别的会话；
+  // 其余通知仍然过一会儿自己收起来
+  useEffect(() => {
+    if (!msg || msg.sms) return
+    if (msg.thread && msg.thread === storyThread) return
+    const t = window.setTimeout(() => setMsg(null), 4200)
+    return () => window.clearTimeout(t)
+  }, [msg, storyThread])
+
+  // 看到了就不再打扰：进了那个会话，或者在看能显示这条内容的通知页
+  useEffect(() => {
+    if (!msg?.thread) return
+    if (viewThread === msg.thread || (msg.thread === 'sys' && viewNotice)) setMsg(null)
+  }, [msg, viewThread, viewNotice])
 
   // 访客许可短信：到达时弹横幅；刷新读档不重复弹
   const smsPermit = flags['sms.permit'] === true
@@ -86,15 +91,9 @@ export function PhoneToast() {
     }
     smsRef.current = true
     setMsg({ from: '音浪科技 · 访客中心', text: PERMIT_SMS, sms: true })
-    hideLater()
   }, [smsPermit])
 
-  // 看到了就不再打扰：进了那个会话，或者在看能显示这条内容的通知页
-  const seen =
-    msg !== null &&
-    msg.thread !== undefined &&
-    (viewThread === msg.thread || (msg.thread === 'sys' && viewNotice))
-  if (!msg || seen) return null
+  if (!msg) return null
 
   return (
     <button

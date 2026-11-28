@@ -205,6 +205,8 @@
     { "t": "setFlag", "key": "meme.destroy", "value": true },
     { "t": "push", "thread": "lina", "delay": 1200 },
     { "t": "recall", "thread": "lina", "kind": "meme" },
+    { "t": "push", "thread": "lina", "delay": 2000 },
+    { "t": "setFlag", "key": "pet.said.meme.destroy", "value": true },
     {
       "t": "mark",
       "key": "cp.ch04.night"

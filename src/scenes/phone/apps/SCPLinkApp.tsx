@@ -14,6 +14,7 @@ import { canReason, isDone } from '../../../core/reason'
 import { replaySub, subState } from '../../../data/interrogation'
 import { drawCCTV, drawHume } from './cctv'
 import { OAPanel } from './OAPanel'
+import { isWechatThread } from '../../../data/wechat'
 import type { LinkTab } from '../../../core/types'
 
 const TABS: { id: LinkTab; label: string }[] = [
@@ -59,7 +60,11 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const devParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null
   // OA 首页永远是入口列表；点哪一项才进哪个表单
   const [oaForm, setOaForm] = useState<string | null>(null)
-  const [openThread, setOpenThread] = useState<string | null>(() => devParams?.get('thread') ?? null)
+  const [openThread, setOpenThread] = useState<string | null>(() => {
+    // 从横幅/大肥鱼跳进来时直接落在会话上，不要先闪一下列表
+    const req = useGame.getState().openReq
+    return req && !isWechatThread(req) ? req : devParams?.get('thread') ?? null
+  })
   const [openTask, setOpenTask] = useState<string | null>(() =>
     devParams?.get('task') === '1' ? BRIEF.code : null,
   )
@@ -193,7 +198,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   // 通知条被点开：直接进对应会话
   const openReq = useGame((s) => s.openReq)
   useEffect(() => {
-    if (!openReq) return
+    if (!openReq || isWechatThread(openReq)) return
     setOpenThread(openReq)
     useGame.getState().setOpenReq(null)
   }, [openReq])
@@ -494,6 +499,10 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                   </div>
                 ),
               )}
+
+              {choice?.prompt && openThread === thread && !subOpts ? (
+                <p className="link-aside">{choice.prompt}</p>
+              ) : null}
 
               {pendingList.some(
                 (p) =>
@@ -875,7 +884,6 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
       {bottomOpts?.length ? (
         <div className="link-choice">
-          {choice?.prompt && !subOpts ? <p className="link-choice__prompt">{choice.prompt}</p> : null}
           <div className="link-choice__row">
             {bottomOpts.map((o, i) => (
               <button key={o.label} type="button" data-test="choice" className="link-choice__btn" onClick={() => pick(i)}>
