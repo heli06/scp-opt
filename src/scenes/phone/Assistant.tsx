@@ -29,7 +29,8 @@ export function Assistant({ ball }: { ball: boolean }) {
   const [level, setLevel] = useState(0)
   const [bottom, setBottom] = useState(330)
   const drag = useRef<{ y: number; from: number; moved: boolean; timer: number; active: boolean } | null>(null)
-  const lastToggle = useRef(0)
+  const openedAt = useRef(0)
+  const suppressClick = useRef(false)
 
   // 换了大节点就把提示层数重置
   const sector = Math.floor(cursor / 6)
@@ -126,6 +127,7 @@ export function Assistant({ ball }: { ball: boolean }) {
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!ball) return
     // 长按 250ms 才进入拖拽，短按一律当点击，避免和原生气泡/图片拖拽打架
+    suppressClick.current = false
     const timer = window.setTimeout(() => {
       if (drag.current) drag.current.active = true
     }, 250)
@@ -152,18 +154,17 @@ export function Assistant({ ball }: { ball: boolean }) {
     setBottom(Math.max(200, Math.min(760, d.from + dy)))
   }
 
-  /** 点球：有主动提示时先换成菜单，不要直接关掉；450ms 内防重复触发 */
+  /** 点球：有主动提示时先换成菜单，不要直接关掉 */
   const toggle = () => {
-    const now = performance.now()
-    if (now - lastToggle.current < 450) return
-    lastToggle.current = now
     playSe('open')
     if (tip) {
       dismissTip()
+      openedAt.current = performance.now()
       setOpen(true)
       return
     }
-    setOpen((o) => !o)
+    if (!open) openedAt.current = performance.now()
+    setOpen(!open)
   }
 
   const onPointerUp = () => {
@@ -172,12 +173,19 @@ export function Assistant({ ball }: { ball: boolean }) {
     if (!d) return
     window.clearTimeout(d.timer)
     if (d.moved) {
-      // 真正拖动过：这一次不能再当点击
-      lastToggle.current = performance.now()
+      // 真正拖动过：这一次的 click 也要吞掉
+      suppressClick.current = true
       return
     }
     // 长按但没移动，仍然算一次点击；手机上的慢点按不能判成拖拽
     toggle()
+  }
+
+  /** 遮罩：刚打开的 400ms 内忽略，避免同一次点按把它关掉 */
+  const closeScrim = () => {
+    if (performance.now() - openedAt.current < 400) return
+    setOpen(false)
+    dismissTip()
   }
 
   const onPointerCancel = () => {
@@ -199,6 +207,10 @@ export function Assistant({ ball }: { ball: boolean }) {
           onPointerCancel={onPointerCancel}
           onClick={(e) => {
             e.stopPropagation()
+            if (suppressClick.current) {
+              suppressClick.current = false
+              return
+            }
             toggle()
           }}
           aria-label="大肥鱼"
@@ -226,10 +238,11 @@ export function Assistant({ ball }: { ball: boolean }) {
           className="pet-scrim"
           type="button"
           aria-label="收起"
-          onClick={() => {
-            setOpen(false)
-            dismissTip()
+          onPointerDown={(e) => {
+            e.stopPropagation()
+            closeScrim()
           }}
+          onClick={closeScrim}
         />
       ) : null}
 
