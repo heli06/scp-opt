@@ -31,11 +31,17 @@
   padding-top: 30px;
   overflow-y: auto;
 }
+/* 和李原桌面一样每行 4 个；最后一行两个用 flex 居中 */
 .lina__grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 36px 24px;
   padding: 0 20px;
-  gap: 36px 34px;
-  grid-template-columns: repeat(3, 1fr);
-  justify-items: center;
+}
+.lina__grid .app {
+  width: 22%;
 }
 .lina__toast {
   position: absolute;
