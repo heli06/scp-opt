@@ -171,11 +171,12 @@ export function Assistant({ ball }: { ball: boolean }) {
     drag.current = null
     if (!d) return
     window.clearTimeout(d.timer)
-    if (d.active || d.moved) {
-      // 长按拖拽结束后的 click 不能再当一次点击
+    if (d.moved) {
+      // 真正拖动过：这一次不能再当点击
       lastToggle.current = performance.now()
       return
     }
+    // 长按但没移动，仍然算一次点击；手机上的慢点按不能判成拖拽
     toggle()
   }
 
