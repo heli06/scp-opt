@@ -13,7 +13,8 @@
     "validate": "node scripts/validate.mjs",
     "e2e": "node scripts/e2e.mjs",
     "test:play": "node scripts/play.mjs",
-    "test:probe": "node scripts/run-probes.mjs"
+    "test:probe": "node scripts/run-probes.mjs",
+    "test:unit": "vitest run"
   },
   "repository": {
     "type": "git",
@@ -27,7 +28,8 @@
     "@vitejs/plugin-react": "^6.3.0",
     "sharp": "^0.35.5",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@66rpg/lumimaker-sdk": "^0.1.69",

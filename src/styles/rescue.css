@@ -1,0 +1,297 @@
+/* 稳定锚防守与救援：人形剪影、盾墙、声波 */
+
+.mg__emp {
+  width: 26px;
+  height: 36px;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: translate(-50%, -50%);
+  transition: transform 0.5s, opacity 0.5s, filter 0.5s;
+}
+.mg__emp .mg__head,
+.mg__me .mg__head,
+.mg__mate .mg__head,
+.mg__bunny .mg__head,
+.mg__door-man .mg__head,
+.mg__bunny .mg__head {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.mg__emp .mg__body,
+.mg__me .mg__body,
+.mg__mate .mg__body,
+.mg__bunny .mg__body,
+.mg__door-man .mg__body {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  width: 18px;
+  height: 22px;
+  margin-left: -9px;
+  border-radius: 7px 7px 4px 4px;
+  background: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.mg__emp .mg__eye {
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  width: 4px;
+  height: 4px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: #9fe8ff;
+  box-shadow: 0 0 6px #6fd0ff;
+}
+.mg__emp { background: #8f3b34 !important; }
+.mg__emp.is-down {
+  background: #4d545c !important;
+  filter: grayscale(1);
+  transform: translate(-50%, -50%) rotate(74deg) scale(0.94);
+}
+.mg__emp.is-down .mg__eye { opacity: 0; }
+.mg__emp.is-wave {
+  animation: mgDrop 0.7s ease-in forwards;
+}
+@keyframes mgDrop {
+  to {
+    transform: translate(-50%, -50%) rotate(74deg) scale(0.94);
+    background: #4d545c;
+    filter: grayscale(1);
+  }
+}
+
+.mg__me {
+  position: absolute;
+  width: 26px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  background: #1b2530;
+  border-radius: 6px;
+  z-index: 5;
+}
+.mg__me::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  border: 2px solid rgba(235, 245, 255, 0.9);
+  box-shadow: 0 0 14px rgba(170, 220, 255, 0.35);
+}
+.mg__me.is-down {
+  transform: translate(-50%, -50%) rotate(76deg);
+  opacity: 0.85;
+}
+.mg__me.is-down::after {
+  border-color: rgba(235, 245, 255, 0.35);
+  box-shadow: none;
+}
+
+.mg__restart {
+  position: absolute;
+  inset: -46px;
+  border-radius: 50%;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+  transition: background 0.3s;
+}
+
+/* 救援 */
+
+.mg__breach {
+  position: absolute;
+  width: 74px;
+  height: 16px;
+  background: #dfeaf3;
+  box-shadow: 0 0 50px 18px rgba(220, 240, 255, 0.75);
+  animation: mgBreach 0.5s ease-out forwards;
+  z-index: 9;
+}
+.mg__breach.is-l { left: 20px; top: 470px; transform: rotate(90deg); }
+.mg__breach.is-r { right: 20px; top: 470px; transform: rotate(90deg); }
+.mg__breach.is-b { left: 338px; bottom: 18px; }
+@keyframes mgBreach {
+  0% { opacity: 0; transform: scaleX(0.2); }
+  30% { opacity: 1; }
+  100% { opacity: 0.15; }
+}
+
+.mg__pair { position: absolute; width: 70px; height: 80px; }
+.mg__shield {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 66px;
+  height: 44px;
+  border-radius: 10px 10px 4px 4px;
+  background: linear-gradient(180deg, #23384a, #101a24);
+  border: 1px solid rgba(140, 200, 240, 0.45);
+  box-shadow: 0 0 18px rgba(100, 180, 240, 0.18);
+  animation: mgShieldIn 0.55s ease-out both;
+  z-index: 8;
+}
+.mg__shield::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 5px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(140, 210, 255, 0.75);
+}
+@keyframes mgShieldIn {
+  from { transform: translateY(120px); opacity: 0; }
+}
+.mg__mate {
+  position: absolute;
+  top: 42px;
+  width: 24px;
+  height: 34px;
+  background: #3f6f9f;
+  border-radius: 6px;
+  transform: translateX(-50%);
+  z-index: 7;
+}
+.mg__mate.is-bunny {
+  background: #7fb3d5;
+  box-shadow: 0 0 18px rgba(127, 179, 213, 0.55);
+}
+.mg__door-man {
+  position: absolute;
+  width: 24px;
+  height: 34px;
+  background: #34536f;
+  border-radius: 6px;
+  opacity: 0.55;
+  transform: translate(-50%, -50%);
+}
+
+.mg__wave {
+  position: absolute;
+  left: 375px;
+  top: 760px;
+  width: 90px;
+  height: 90px;
+  margin: -45px 0 0 -45px;
+  border-radius: 50%;
+  border: 3px solid rgba(150, 220, 255, 0.85);
+  animation: mgWave 1.5s ease-out forwards;
+  z-index: 10;
+  pointer-events: none;
+}
+.mg__wave.is-late { animation-delay: 0.25s; }
+.mg__wave.is-later { animation-delay: 0.5s; }
+@keyframes mgWave {
+  from { transform: scale(0.3); opacity: 0.9; }
+  to { transform: scale(6.2); opacity: 0; }
+}
+
+.mg__beam {
+  position: absolute;
+  left: 50%;
+  top: -40px;
+  width: 260px;
+  height: 900px;
+  margin-left: -130px;
+  transform-origin: 50% 0;
+  background: linear-gradient(180deg, rgba(220, 240, 255, 0.28), rgba(220, 240, 255, 0.02) 70%);
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  animation: mgSweep 2.4s ease-in-out infinite alternate;
+  z-index: 6;
+  pointer-events: none;
+}
+@keyframes mgSweep {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(16deg); }
+}
+
+.mg__arc {
+  position: absolute;
+  width: 4px;
+  height: 70px;
+  background: linear-gradient(180deg, #dff6ff, #6fd0ff, transparent);
+  transform: rotate(28deg);
+  box-shadow: 0 0 16px #6fd0ff;
+  animation: mgArc 0.35s steps(2) infinite;
+  z-index: 11;
+}
+@keyframes mgArc {
+  50% { opacity: 0.25; }
+}
+
+.mg__cable {
+  position: absolute;
+  width: 5px;
+  height: 58px;
+  background: linear-gradient(#c9a227, #5fc08a);
+  transform: rotate(-18deg);
+  box-shadow: 0 0 10px rgba(95, 192, 138, 0.5);
+}
+
+.mg__bunny {
+  position: absolute;
+  width: 26px;
+  height: 36px;
+  background: #7fb3d5;
+  border-radius: 6px;
+  transform: translate(-50%, -50%) scale(0.96);
+  z-index: 12;
+}
+
+.mg__radio {
+  position: absolute;
+  left: 28px;
+  bottom: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 14;
+  pointer-events: none;
+}
+.mg__radio p {
+  margin: 0;
+  padding: 6px 12px;
+  background: rgba(6, 10, 14, 0.7);
+  border-left: 2px solid rgba(150, 220, 255, 0.6);
+  font-size: var(--fs-time);
+  color: rgba(190, 225, 245, 0.75);
+  letter-spacing: 0.06em;
+}
+
+.mg__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 210px;
+  text-align: center;
+  z-index: 15;
+}
+.mg__line p {
+  margin: 0;
+  font-size: var(--fs-title);
+  letter-spacing: 0.06em;
+  color: #eaf4ff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
+}
+.mg__medic {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 160px;
+  text-align: center;
+  font-size: var(--fs-note);
+  color: rgba(190, 220, 240, 0.65);
+  z-index: 15;
+}

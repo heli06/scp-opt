@@ -12,6 +12,7 @@ import './styles/chat.css'
 import './styles/lina.css'
 import './styles/overrides.css'
 import './styles/minigame.css'
+import './styles/rescue.css'
 import './styles/takeover.css'
 import './styles/mailtask.css'
 

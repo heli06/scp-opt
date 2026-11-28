@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../core/audio'
 
 type Pt = { x: number; y: number }
+type Phase = 'fight' | 'knock' | 'rescue'
 
 interface Emp {
   id: number
   pos: Pt
   down: boolean
-  downAt: number
 }
 
 const CONSOLE: Pt = { x: 375, y: 640 }
@@ -22,10 +22,18 @@ const COOLDOWN = 1500
 const TOTAL = 20000
 const KNOCK = 15000
 const NEAR = 84
+const RESCUE_MS = 6600
+const RADIO = [
+  { at: 0, text: 'A 组到位，左门准备。' },
+  { at: 700, text: 'B 组右门，三、二、一——' },
+  { at: 2100, text: '医疗组跟进。' },
+]
 
 export function DefenseLevel({ onDone }: { onDone: () => void }) {
-  const [phase, setPhase] = useState<'fight' | 'knock' | 'rescue'>('fight')
+  const [phase, setPhase] = useState<Phase>('fight')
+  const [rt, setRt] = useState(0)
   const [, setTick] = useState(0)
+  const phaseRef = useRef<Phase>('fight')
   const emps = useRef<Emp[]>([])
   const seq = useRef(0)
   const started = useRef(performance.now())
@@ -34,7 +42,15 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
   const paused = useRef(false)
   const progress = useRef(0)
   const fired = useRef(false)
+  const rescueAt = useRef(0)
+  const doneRef = useRef(onDone)
+  doneRef.current = onDone
   const [ready, setReady] = useState(true)
+
+  const go = (p: Phase) => {
+    phaseRef.current = p
+    setPhase(p)
+  }
 
   useEffect(() => {
     let raf = 0
@@ -44,12 +60,12 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
       last = now
       const t = now - started.current
 
-      if (phase === 'fight') {
+      if (phaseRef.current === 'fight') {
         const interval = t < 10000 ? 2600 : 700
         if (t < KNOCK && now - lastSpawn.current > interval) {
           lastSpawn.current = now
           const gate = GATES[seq.current % GATES.length]
-          emps.current.push({ id: ++seq.current, pos: { ...gate }, down: false, downAt: 0 })
+          emps.current.push({ id: ++seq.current, pos: { ...gate }, down: false })
         }
 
         let near = false
@@ -65,17 +81,23 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
         }
         paused.current = near
         if (!near) progress.current = Math.min(1, progress.current + dt / 20)
-
-        const cd = Math.max(0, readyAt.current - now)
-        setReady(cd <= 0)
-
-        if (t >= KNOCK) setPhase('knock')
-      } else if (phase === 'knock') {
-        if (t >= KNOCK + 1800) setPhase('rescue')
-      } else if (phase === 'rescue') {
-        if (t >= KNOCK + 4200 && !fired.current) {
+        setReady(readyAt.current <= now)
+        if (t >= KNOCK) {
+          go('knock')
+          rescueAt.current = now + 1300
+        }
+      } else if (phaseRef.current === 'knock') {
+        if (now >= rescueAt.current) {
+          go('rescue')
+          rescueAt.current = now
+        }
+      } else {
+        const r = now - rescueAt.current
+        setRt(r)
+        if (r > 3600) progress.current = 1
+        if (r > RESCUE_MS && !fired.current) {
           fired.current = true
-          onDone()
+          doneRef.current()
         }
       }
 
@@ -84,13 +106,14 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [phase, onDone])
+  }, [])
 
   useEffect(() => {
     const w = window as unknown as Record<string, unknown>
     w.__mg = {
       state: () => ({
-        phase,
+        phase: phaseRef.current,
+        rescue: rt,
         ready: readyAt.current <= performance.now(),
         progress: progress.current,
         paused: paused.current,
@@ -100,7 +123,7 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
         const live = emps.current.filter((e) => !e.down)
         if (!live.length) return null
         const e = live.reduce((a, b) =>
-          Math.hypot(a.pos.x - CONSOLE.x, a.pos.y - CONSOLE.y) < Math.hypot(b.pos.x - CONSOLE.x, b.pos.y - CONSOLE.y) ? a : b,
+          Math.hypot(a.pos.x - CONSOLE.x, a.pos.y - CONSOLE.y) <= Math.hypot(b.pos.x - CONSOLE.x, b.pos.y - CONSOLE.y) ? a : b,
         )
         return { x: e.pos.x, y: e.pos.y }
       },
@@ -108,7 +131,7 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
     return () => {
       delete w.__mg
     }
-  }, [phase])
+  }, [rt])
 
   const fire = (p: Pt) => {
     const now = performance.now()
@@ -116,31 +139,41 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
       playSe('click')
       return
     }
-    const hit = emps.current
-      .filter((e) => !e.down)
-      .find((e) => Math.hypot(e.pos.x - p.x, e.pos.y - p.y) < 46)
+    const hit = emps.current.filter((e) => !e.down).find((e) => Math.hypot(e.pos.x - p.x, e.pos.y - p.y) < 46)
     if (!hit) {
       playSe('click')
       return
     }
     hit.down = true
-    hit.downAt = now
     readyAt.current = now + COOLDOWN
     setReady(false)
     playSe('open')
   }
 
   const tap = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (phase !== 'fight') return
+    if (phaseRef.current !== 'fight') return
     const r = e.currentTarget.getBoundingClientRect()
     fire({ x: ((e.clientX - r.left) / r.width) * 750, y: ((e.clientY - r.top) / r.height) * 1150 })
   }
+
+  const rescue = phase === 'rescue'
+  const breached = rescue && rt > 300
+  const shieldsIn = rescue && rt > 700
+  const wave = rescue && rt > 1200
+  const beam = rescue && rt > 2100
+  const zap = rescue && rt > 2900
+  const plug = rescue && rt > 3600
+  const kneel = rescue && rt > 4300
+  const line = rescue && rt > 4800
+  const medic = rescue && rt > 5600
+  const rate = Math.round(Math.min(1, progress.current) * 100)
+  const ring = plug ? '#5fc08a' : paused.current ? '#e0653f' : '#c9a227'
 
   return (
     <div className="mg mg--def">
       <div className="mg__hud">
         <span className="mg__place">4 号稳定锚 · 重启中</span>
-        <span className="mg__hint">守住控制台</span>
+        <span className="mg__hint">{rescue ? '机动特遣队已抵达' : '守住控制台'}</span>
       </div>
 
       <div className="mg__timer">
@@ -149,28 +182,79 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
 
       <div className="mg__arena" onPointerDown={tap}>
         <div className="mg__floor" />
+
         <span className="mg__console" style={{ left: CONSOLE.x, top: CONSOLE.y }}>
-          <span className="mg__console-ring" style={{ opacity: paused.current ? 1 : 0.25 }} />
-        </span>
-        <span className="mg__progress">
-          <span style={{ height: `${progress.current * 100}%` }} />
+          <span className="mg__restart" style={{ background: `conic-gradient(${ring} ${rate}%, rgba(120,160,190,0.18) 0)` }} />
         </span>
 
-        {emps.current.map((e) =>
-          e.down ? (
-            <span key={e.id} className="mg__emp is-down" style={{ left: e.pos.x, top: e.pos.y }} />
-          ) : (
-            <span key={e.id} className="mg__emp" style={{ left: e.pos.x, top: e.pos.y }} />
-          ),
-        )}
+        <span className={phase === 'fight' ? 'mg__me' : 'mg__me is-down'} style={{ left: CONSOLE.x - 96, top: CONSOLE.y + 40 }}>
+          <i className="mg__head" />
+          <i className="mg__body" />
+        </span>
+
+        {emps.current.map((e, i) => (
+          <span
+            key={e.id}
+            className={['mg__emp', e.down ? 'is-down' : '', wave && !e.down ? 'is-wave' : ''].filter(Boolean).join(' ')}
+            style={{ left: e.pos.x, top: e.pos.y, animationDelay: wave && !e.down ? `${(i % 6) * 110}ms` : undefined }}
+          >
+            <i className="mg__head" />
+            <i className="mg__body" />
+            <i className="mg__eye" />
+          </span>
+        ))}
+
+        {breached ? (
+          <>
+            <span className="mg__breach is-l" />
+            <span className="mg__breach is-r" />
+            <span className="mg__breach is-b" />
+          </>
+        ) : null}
+
+        {shieldsIn ? (
+          <>
+            {[
+              { x: 235, mate: 205 },
+              { x: 375, mate: 345 },
+              { x: 515, mate: 485 },
+            ].map((s, i) => (
+              <span key={i} className="mg__pair" style={{ left: s.x, top: 790 }}>
+                <i className="mg__shield" style={{ animationDelay: `${i * 90}ms` }} />
+                <i className={kneel && i === 2 ? 'mg__mate is-bunny' : 'mg__mate'} style={{ left: s.mate - s.x }} />
+              </span>
+            ))}
+            <span className="mg__door-man" style={{ left: 120, top: 1040 }} />
+            <span className="mg__door-man" style={{ left: 620, top: 1040 }} />
+          </>
+        ) : null}
+
+        {wave ? (
+          <>
+            <span className="mg__wave" />
+            <span className="mg__wave is-late" />
+            <span className="mg__wave is-later" />
+          </>
+        ) : null}
+
+        {beam ? <span className="mg__beam" /> : null}
+        {zap ? <span className="mg__arc" style={{ left: 430, top: 700 }} /> : null}
+        {plug ? <span className="mg__cable" style={{ left: CONSOLE.x - 30, top: CONSOLE.y + 46 }} /> : null}
+
+        {kneel ? (
+          <span className="mg__bunny" style={{ left: CONSOLE.x - 132, top: CONSOLE.y + 56 }}>
+            <i className="mg__head" />
+            <i className="mg__body" />
+          </span>
+        ) : null}
 
         <button
           type="button"
-          className={ready ? 'mg__taser is-ready' : 'mg__taser'}
+          className={ready && !rescue ? 'mg__taser is-ready' : 'mg__taser'}
+          data-test="taser"
           style={{
             ['--cd' as string]: `${ready ? 100 : Math.max(0, 100 - ((readyAt.current - performance.now()) / COOLDOWN) * 100)}%`,
           }}
-          data-test="taser"
           onClick={() => {
             const g = emps.current.filter((e) => !e.down)[0]
             if (g) fire(g.pos)
@@ -181,7 +265,22 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
         </button>
 
         {phase === 'knock' ? <div className="mg__knock">被按倒了</div> : null}
-        {phase === 'rescue' ? <div className="mg__rescue">兔兔突入</div> : null}
+
+        {rescue ? (
+          <div className="mg__radio">
+            {RADIO.filter((r) => rt >= r.at).map((r) => (
+              <p key={r.text}>{r.text}</p>
+            ))}
+          </div>
+        ) : null}
+
+        {line ? (
+          <div className="mg__line">
+            <p>笨蛋原。每次都得我来收尾。</p>
+          </div>
+        ) : null}
+
+        {medic ? <div className="mg__medic">血压稳定，抬走。</div> : null}
       </div>
     </div>
   )
