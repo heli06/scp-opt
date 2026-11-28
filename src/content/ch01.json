@@ -32,12 +32,12 @@
     {
       "t": "bubble",
       "comm": false,
-      "text": "怎么是个小巷子？我没来错地方吧。"
+      "text": "怎么是个小巷子？我没来错地方吧"
     },
     {
       "t": "bubble",
       "comm": true,
-      "text": "你没走错。接下来听我指引。"
+      "text": "你没走错接下来听我指引"
     },
     {
       "t": "bubble",
@@ -47,12 +47,12 @@
     {
       "t": "bubble",
       "comm": true,
-      "text": "工作的时候称职务，叫我组长。"
+      "text": "工作的时候称职务，叫我组长"
     },
     {
       "t": "bubble",
       "comm": true,
-      "text": "往南走到第二个路口。"
+      "text": "往南走到第二个路口"
     },
     {
       "t": "wait",
@@ -62,7 +62,7 @@
     {
       "t": "bubble",
       "comm": true,
-      "text": "再往西走到底。"
+      "text": "再往西走到底"
     },
     {
       "t": "wait",
@@ -72,7 +72,7 @@
     {
       "t": "bubble",
       "comm": true,
-      "text": "再往北走到底。"
+      "text": "再往北走到底"
     },
     {
       "t": "wait",
@@ -87,7 +87,7 @@
     {
       "t": "bubble",
       "comm": true,
-      "text": "那就撞一下墙。"
+      "text": "那就撞一下墙"
     },
     {
       "t": "wait",
@@ -110,7 +110,7 @@
     {
       "t": "bubble",
       "comm": true,
-      "text": "往东走到底。"
+      "text": "往东走到底"
     },
     {
       "t": "wait",
@@ -125,12 +125,12 @@
     {
       "t": "bubble",
       "narr": true,
-      "text": "一栋大楼突然出现在眼前。"
+      "text": "一栋大楼突然出现在眼前"
     },
     {
       "t": "bubble",
       "comm": true,
-      "text": "欢迎来到SCP基金会-杭州分站。"
+      "text": "欢迎来到SCP基金会-杭州分站"
     }
   ]
 }

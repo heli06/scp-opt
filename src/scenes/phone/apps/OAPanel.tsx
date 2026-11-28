@@ -121,7 +121,7 @@ function TeamForm({ onClose }: { onClose: () => void }) {
 }
 
 /** 钓鱼攻击工具：选伪造的信息类型，系统生成对应的诱饵链接 */
-const PHISH_TYPES = ['二次元周边', '健身器材', '母婴用品', '数码新品']
+const PHISH_TYPES = ['会议通知', '版本更新', '外卖红包', '公司福利', '二次元周边', '健身器材', '理财讲座']
 
 function PhishForm({ onClose }: { onClose: () => void }) {
   const flags = useGame((s) => s.flags)
@@ -141,9 +141,15 @@ function PhishForm({ onClose }: { onClose: () => void }) {
         ? '【限时】原神新手办发售！点开看看 →'
         : type === '健身器材'
           ? '【限时】家用划船机五折，点开看看 →'
-          : type === '母婴用品'
-            ? '【限时】婴儿车以旧换新，点开看看 →'
-            : '【限时】新款降噪耳机首发，点开看看 →'
+          : type === '会议通知'
+            ? '【重要】Q4 全员会议议程更新，请点开确认 →'
+            : type === '版本更新'
+              ? '【紧急】办公套件安全更新，请立即点开安装 →'
+              : type === '外卖红包'
+                ? '【限时】午餐红包已到账，点开领取 →'
+                : type === '公司福利'
+                  ? '【福利】年度体检预约通道已开放，点开选时间 →'
+                  : '【讲座】个人理财公开课报名，点开查看 →'
     st.setFlag('phish.type', type)
     st.setFlag('phish.link', bait)
     // 给一个“看起来像链接”的短码，但不含协议、也不是 a 标签，避免被判外链

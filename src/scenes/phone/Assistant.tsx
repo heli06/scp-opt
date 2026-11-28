@@ -91,15 +91,7 @@ export function Assistant({ ball }: { ball: boolean }) {
     if (tip) useGame.getState().setFlag(tip.key, true)
   }
 
-  // 玩家开始操作（点任何地方）就收起提示，避免它一直挡着界面；
-  // 用捕获阶段，先收起再让这次点击照常落到目标上。
-  const tipKey = tip?.key
-  useEffect(() => {
-    if (!tipKey) return
-    const hide = () => useGame.getState().setFlag(tipKey, true)
-    window.addEventListener('pointerdown', hide, { once: true, capture: true })
-    return () => window.removeEventListener('pointerdown', hide, true)
-  }, [tipKey])
+  // 主动提示不再因为点屏幕任何地方就消失，只由气泡里的按钮收起
 
   const tips = hintsAt(cursor, flags)
   const stageIdx = Math.max(0, ORDER.indexOf(stage))

@@ -11,7 +11,7 @@
     { "t": "push", "thread": "sys", "delay": 900 },
     { "t": "chat", "who": "sys", "text": "【SCP-Link】正在注入远程控制程序……" },
     { "t": "push", "thread": "sys", "delay": 2600 },
-    { "t": "chat", "who": "sys", "text": "注入成功。目标设备已接管，桌面新增「莉娜的手机」。" },
+    { "t": "chat", "who": "sys", "text": "注入成功目标设备已接管，桌面新增「莉娜的手机」" },
     { "t": "setFlag", "key": "app.lina", "value": true },
     { "t": "waitFlag", "key": "read.lina.all" },
     { "t": "waitFlag", "key": "reason.yinlang.done" },
@@ -21,8 +21,8 @@
       "thread": "sylvia",
       "options": [
         {
-          "label": "音浪科技有个叫屠夫的技术高管，搞了个降本增效的司马系统。好像把员工都搞得不太正常了。",
-          "reply": "音浪科技有个叫屠夫的技术高管，搞了个降本增效的司马系统。好像把员工都搞得不太正常了。"
+          "label": "音浪科技有个叫屠夫的技术高管，搞了个降本增效的司马系统好像把员工都搞得不太正常了",
+          "reply": "音浪科技有个叫屠夫的技术高管，搞了个降本增效的司马系统好像把员工都搞得不太正常了"
         }
       ]
     },
@@ -32,22 +32,22 @@
       "thread": "sylvia",
       "options": [
         {
-          "label": "似乎和一个注入广告页的脚本有关。这个脚本里应该下了模因。",
-          "reply": "似乎和一个注入广告页的脚本有关。这个脚本里应该下了模因。"
+          "label": "似乎和一个注入广告页的脚本有关这个脚本里应该下了模因",
+          "reply": "似乎和一个注入广告页的脚本有关这个脚本里应该下了模因"
         }
       ]
     },
-    { "t": "chat", "who": "sylvia", "text": "那你去OA系统申请一下，让机动特遣队出动查一下吧。" },
+    { "t": "chat", "who": "sylvia", "text": "那你去OA系统申请一下，让机动特遣队出动查一下吧" },
     {
       "t": "choice",
       "thread": "sylvia",
-      "options": [{ "label": "好。", "reply": "好。" }]
+      "options": [{ "label": "好", "reply": "好" }]
     },
     { "t": "setFlag", "key": "oa.team.available", "value": true },
     { "t": "waitFlag", "key": "oa.team.submitted" },
     { "t": "push", "thread": "sys", "delay": 3000 },
-    { "t": "chat", "who": "sys", "text": "【OA 审批】机动特遣队支援申请已被自动审批系统驳回。" },
-    { "t": "chat", "who": "sys", "text": "理由：降本增效，该异常优先级不高，建议获得更深入证据后再申请。" },
+    { "t": "chat", "who": "sys", "text": "【OA 审批】机动特遣队支援申请已被自动审批系统驳回" },
+    { "t": "chat", "who": "sys", "text": "理由：降本增效，该异常优先级不高，建议获得更深入证据后再申请" },
     { "t": "setFlag", "key": "oa.team.rejected", "value": true },
     { "t": "waitFlag", "key": "notice.read" },
     {
@@ -55,48 +55,56 @@
       "thread": "sylvia",
       "options": [{ "label": "申请又没批下来……", "reply": "申请又没批下来……" }]
     },
-    { "t": "chat", "who": "sylvia", "text": "不然你线下去一趟音浪科技，给那个叫屠夫的安放一下窃听器。" },
+    { "t": "chat", "who": "sylvia", "text": "不然你线下去一趟音浪科技，给那个叫屠夫的安放一下窃听器" },
     {
       "t": "choice",
       "thread": "sylvia",
       "options": [{ "label": "啊？我？", "reply": "啊？我？" }]
     },
-    { "t": "chat", "who": "sylvia", "text": "多发挥下你的主观能动性。加油。" },
+    { "t": "chat", "who": "sylvia", "text": "多发挥下你的主观能动性加油" },
     { "t": "setFlag", "key": "sms.permit", "value": true },
     { "t": "push", "thread": "sys", "delay": 1600 },
-    { "t": "chat", "who": "sys", "text": "「音浪科技」访客申请已通过，凭短信与证件于前台换取访客卡。" },
+    { "t": "chat", "who": "sys", "text": "【短信】「音浪科技」临时访问许可已生效，有效期至今日 18:00" },
+    { "t": "chat", "who": "sys", "text": "大肥鱼：主人，我翻了下莉娜手机，他们公司员工可以给访客申请权限的~我已经帮你搞定啦~" },
+    { "t": "chat", "who": "sys", "text": "大肥鱼：主人是不是应该对我说声谢谢？" },
+    { "t": "phone", "app": "link", "thread": "sys" },
+    {
+      "t": "choice",
+      "thread": "sys",
+      "options": [{ "label": "谢谢那我们出发吧", "reply": "谢谢那我们出发吧" }]
+    },
     { "t": "map", "scene": "lobby" },
-    { "t": "bubble", "text": "音浪科技，1 楼。先去前台换张访客卡。" },
-    { "t": "bubble", "text": "前台说，技术 VP 的办公室在 9 楼 C 区。" },
+    { "t": "bubble", "text": "从南门进来，往北走是电梯" },
+    { "t": "bubble", "text": "9 楼 C 区 08 号屠夫的办公室" },
     { "t": "wait", "event": "arrive", "zone": "z_lift" },
-    { "t": "bubble", "text": "电梯来了。" },
+    { "t": "bubble", "text": "电梯来了" },
     { "t": "map", "scene": "floor9" },
-    { "t": "bubble", "text": "9 楼。C 区在最里面，门口是刷卡门。" },
+    { "t": "bubble", "text": "9 楼C 区在最里面，门口是刷卡门" },
     { "t": "wait", "event": "arrive", "zone": "z_door" },
-    { "t": "bubble", "text": "门推不开——要刷卡。" },
-    { "t": "bubble", "text": "有人在里面刷卡出来了。跟上去。" },
+    { "t": "bubble", "text": "门推不开——要刷卡" },
+    { "t": "bubble", "text": "有人在里面刷卡出来了跟上去" },
     { "t": "openWall", "wall": "door9" },
     { "t": "wait", "event": "arrive", "zone": "z_office" },
-    { "t": "bubble", "text": "就是这间。把窃听器贴到桌子底下。" },
-    { "t": "bubble", "text": "好了。出去吧——原路返回。" },
+    { "t": "bubble", "text": "就是这间把窃听器贴到桌子底下" },
+    { "t": "bubble", "text": "好了出去吧——原路返回" },
     { "t": "setFlag", "key": "sms.expired", "value": true },
     { "t": "push", "thread": "sylvia", "delay": 1600 },
-    { "t": "chat", "who": "sylvia", "text": "夜里再回去一趟。东西还在里面。" },
-    { "t": "chat", "who": "sylvia", "text": "你的访客权限已经过期了，走正门进不去。" },
-    { "t": "chat", "who": "sylvia", "text": "去 OA 申请远程精神催眠和同步模因，控制莉娜带你进去。" },
+    { "t": "chat", "who": "sylvia", "text": "夜里再回去一趟东西还在里面" },
+    { "t": "chat", "who": "sylvia", "text": "你的访客权限已经过期了，走正门进不去" },
+    { "t": "chat", "who": "sylvia", "text": "去 OA 申请远程精神催眠和同步模因，控制莉娜带你进去" },
     { "t": "setFlag", "key": "oa.hypno.available", "value": true },
     { "t": "waitFlag", "key": "oa.hypno.done" },
-    { "t": "chat", "who": "sylvia", "text": "她的精神抗性不低。用强模因，别省。" },
-    { "t": "chat", "who": "sylvia", "text": "还有——别被保安看到。" },
+    { "t": "chat", "who": "sylvia", "text": "她的精神抗性不低用强模因，别省" },
+    { "t": "chat", "who": "sylvia", "text": "还有——别被保安看到" },
     {
       "t": "mark",
       "key": "cp.ch04.night"
     },
     { "t": "map", "scene": "floor9night" },
-    { "t": "bubble", "text": "莉娜在梦游。你借她的眼睛看路。" },
+    { "t": "bubble", "text": "莉娜在梦游你借她的眼睛看路" },
     { "t": "wait", "event": "arrive", "zone": "z_office" },
-    { "t": "bubble", "text": "窃听器还在桌下。取走。" },
-    { "t": "bubble", "text": "拿到了。剩下的路，慢慢走出去。" },
+    { "t": "bubble", "text": "窃听器还在桌下取走" },
+    { "t": "bubble", "text": "拿到了剩下的路，慢慢走出去" },
     { "t": "cinematic", "style": "subtitle", "lines": ["你从音浪科技出来的时候，天快亮了。"] }
   ]
 }

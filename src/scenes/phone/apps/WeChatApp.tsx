@@ -84,6 +84,17 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
     if (el) el.scrollTop = el.scrollHeight
   }, [logs, view, choice])
 
+  const [showReply, setShowReply] = useState(false)
+  const replyReady = flags['phish.sent.ok'] === true
+  useEffect(() => {
+    if (!replyReady) {
+      setShowReply(false)
+      return
+    }
+    const t = window.setTimeout(() => setShowReply(true), 2500)
+    return () => window.clearTimeout(t)
+  }, [replyReady])
+
   const sent = flags['phish.sent'] === true
   const wrong = flags['phish.wrong'] === true
   const ok = flags['phish.sent.ok'] === true
@@ -184,7 +195,8 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
             </div>
           ) : null}
           {wrong ? <div className="wx__msg is-other">这是什么玩意儿？我没兴趣。</div> : null}
-          {ok ? <div className="wx__msg is-other">行，我看看。</div> : null}
+          {ok && !showReply ? <p className="wx__typing">对方正在输入…</p> : null}
+          {showReply ? <div className="wx__msg is-other">行，我看看。</div> : null}
         </div>
         {!sent && clipboard ? (
           <div className="wx__bar">
