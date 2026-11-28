@@ -47,7 +47,7 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
   const doneRef = useRef(onDone)
   doneRef.current = onDone
   const [ready, setReady] = useState(true)
-  const sfx = useRef({ breach: false, hum: false, radio2: false, arc: false, stop: false })
+  const sfx = useRef({ breach: false, hum: false, radio2: false, radio3: false, arc: false, stop: false })
 
   const go = (p: Phase) => {
     phaseRef.current = p
@@ -103,6 +103,10 @@ export function DefenseLevel({ onDone }: { onDone: () => void }) {
         }
         if (r > 700 && !sfx.current.radio2) {
           sfx.current.radio2 = true
+          radio()
+        }
+        if (r > 2100 && !sfx.current.radio3) {
+          sfx.current.radio3 = true
           radio()
         }
         if (r > 1200 && !sfx.current.hum) {
