@@ -62,8 +62,8 @@ async function main() {
   await send('Page.enable')
   await send('Runtime.enable')
 
-  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=3' })
-  await sleep(1300)
+  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=4' })
+  await sleep(2600)
   console.log('进场：', JSON.stringify(await evaluate(`window.__audio()`)))
 
   // 进场后立刻点一下地图（玩家会做的事）

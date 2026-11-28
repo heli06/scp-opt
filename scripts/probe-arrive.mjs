@@ -69,7 +69,7 @@ async function main() {
   await send('Runtime.enable')
 
   // 先在墙上那段对话附近挂载地图
-  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=14' })
+  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=15' })
   await sleep(900)
 
   // 人主动站进墙角区域（此时剧本没有任何等待，区域记录因此「已经在这里」）
@@ -78,7 +78,7 @@ async function main() {
   console.log('站进去：', JSON.stringify(await snap()))
 
   // 这时才把「走到北墙」这个等待挂上
-  await evaluate(`window.__game.getState().jump(13, {}, 'reset')`)
+  await evaluate(`window.__game.getState().jump(14, {}, 'reset')`)
   await sleep(1200)
 
   const after = await snap()

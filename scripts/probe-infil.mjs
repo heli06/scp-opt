@@ -358,7 +358,7 @@ async function main() {
     console.log('  状态：', JSON.stringify(await ev(`({ wrong: document.querySelector('.reason__wrong')?.textContent ?? '', filled: document.querySelectorAll('.reason__blank.is-filled').length })`)))
     throw new Error('第二份推理没通过')
   }
-  await clickText('[data-test="reason-submit"]', '收起卷宗')
+  await clickText('[data-test="reason-close"]', '收起卷宗')
   await sleep(600)
 
   // 6.5) 汇报：李原的三句话是选项，依次点掉

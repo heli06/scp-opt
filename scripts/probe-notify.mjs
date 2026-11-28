@@ -131,7 +131,7 @@ async function main() {
   }
   await evaluate(`document.querySelector('[data-test="reason-submit"]')?.click()`)
   await sleep(800)
-  await evaluate(`document.querySelector('[data-test="reason-submit"]')?.click()`)
+  await evaluate(`document.querySelector('[data-test="reason-close"]')?.click()`)
   await sleep(500)
 
   // 关键一步：退到桌面，让应用关掉
@@ -161,7 +161,7 @@ async function main() {
   console.log('  之后 openReq =', await evaluate(`String(window.__game.getState().openReq)`))
   const head = await header()
   const arrived = await evaluate(
-    `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('有结果了没'))`,
+    `[...document.querySelectorAll('.link-msg')].some((m) => m.textContent.includes('我看了你那份梳理'))`,
   )
   console.log('点开后进入：', head, '｜消息在：', arrived ? '是' : '否')
   if (!head.includes('Sylvia') || !arrived) throw new Error('点通知没有进到对应会话')

@@ -95,7 +95,7 @@ async function main() {
   await send('Runtime.enable')
 
   // 停在「再往北走到底」这句上，人还在走廊中段
-  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=12' })
+  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=13' })
   await sleep(1200)
   await evaluate(`window.__map.put(1.5, 8)`)
   await sleep(400)

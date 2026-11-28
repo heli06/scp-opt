@@ -72,7 +72,7 @@ async function main() {
 
   let failed = 0
   for (const c of CASES) {
-    await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=16' })
+    await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=17' })
     await sleep(2500)
     const ready = await evaluate(`window.__map?.ready() ?? false`)
     if (!ready) throw new Error('剧情没有停在等撞墙那一步')

@@ -63,7 +63,7 @@ async function main() {
   await send('Runtime.enable')
 
   // 从「等一下要去 OA 申请」那两句对话之前开始，一路靠推进走到等待标记
-  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=56&ins=1&pet=1' })
+  await send('Page.navigate', { url: 'http://localhost:5173/?reset=1&step=67&ins=1&pet=1' })
   await sleep(7000)
 
   const snap = await evaluate(`(() => {

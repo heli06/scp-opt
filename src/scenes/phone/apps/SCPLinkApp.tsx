@@ -577,21 +577,13 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
             {openTask !== BRIEF.code ? (
               <>
-                <div className="report">
-                  <div className="report__head">
-                    <span className="report__code">{openTask}</span>
-                    <span className="report__state">{openTaskItem ? stateOf(openTaskItem) : ''}</span>
-                  </div>
-                  <h3 className="report__title">{openTaskItem?.title ?? ''}</h3>
-                  <dl className="report__meta">
-                    <dt>发件人</dt>
-                    <dd>{openTaskItem?.from ?? ''}</dd>
-                    <dt>优先级</dt>
-                    <dd>{openTaskItem?.priority ?? '中'}</dd>
-                    <dt>状态</dt>
-                    <dd>{openTaskItem ? stateOf(openTaskItem) : ''}</dd>
-                  </dl>
-                </div>
+                <TaskHead
+                  code={openTask}
+                  state={openTaskItem ? stateOf(openTaskItem) : ''}
+                  title={openTaskItem?.title ?? ''}
+                  from={openTaskItem?.from ?? ''}
+                  priority={openTaskItem?.priority ?? '中'}
+                />
 
                 {openTaskItem?.background ? (
                   <section className="report__sec">
@@ -620,24 +612,13 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
               </>
             ) : (
             <>
-            <div className="report">
-              <div className="report__head">
-                <span className="report__code">{BRIEF.code}</span>
-                <span className="report__state">{openTaskItem ? stateOf(openTaskItem) : BRIEF.state}</span>
-              </div>
-              <h3 className="report__title">{BRIEF.title}</h3>
-
-              <dl className="report__meta">
-                <dt>发件人</dt>
-                <dd>
-                  {BRIEF.from} · {BRIEF.fromTitle}
-                </dd>
-                <dt>优先级</dt>
-                <dd>{BRIEF.priority}</dd>
-                <dt>状态</dt>
-                <dd>{openTaskItem ? stateOf(openTaskItem) : BRIEF.state}</dd>
-              </dl>
-            </div>
+            <TaskHead
+              code={BRIEF.code}
+              state={openTaskItem ? stateOf(openTaskItem) : BRIEF.state}
+              title={BRIEF.title}
+              from={`${BRIEF.from} · ${BRIEF.fromTitle}`}
+              priority={BRIEF.priority}
+            />
 
             <section className="report__sec">
               <h4>事故概述</h4>
@@ -942,6 +923,39 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
       ) : null}
 
       {toast ? <div className="link-toast">{toast}</div> : null}
+    </div>
+  )
+}
+
+/** 任务详情的公共头部：两种详情只在这里共用一次，正文各自渲染 */
+function TaskHead({
+  code,
+  state,
+  title,
+  from,
+  priority,
+}: {
+  code: string
+  state: string
+  title: string
+  from: string
+  priority: string
+}) {
+  return (
+    <div className="report">
+      <div className="report__head">
+        <span className="report__code">{code}</span>
+        <span className="report__state">{state}</span>
+      </div>
+      <h3 className="report__title">{title}</h3>
+      <dl className="report__meta">
+        <dt>发件人</dt>
+        <dd>{from}</dd>
+        <dt>优先级</dt>
+        <dd>{priority}</dd>
+        <dt>状态</dt>
+        <dd>{state}</dd>
+      </dl>
     </div>
   )
 }
