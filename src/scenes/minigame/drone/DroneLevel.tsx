@@ -11,6 +11,7 @@ import {
   TALL,
   TEAM_PATH,
   VIEW_H,
+  VIEW_W,
   WALLS,
   type Block,
   type Pt,
@@ -174,6 +175,7 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
           canFlash: s.canFlash,
           drone: { ...s.drone },
           target: { ...s.target },
+          camX: s.camX,
           camY: s.camY,
           down: s.guards.filter((x) => x.state === 'down').length,
           guard: { state: g.state, x: g.pos.x, y: g.pos.y, lost: g.lost },
@@ -186,9 +188,12 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
         const s = sim.current
         const p = guidePoint(s)
         if (!p) return null
-        return { x: p.x, y: Math.max(0, Math.min(VIEW_H - 1, p.y - s.camY)) }
+        return {
+          x: Math.max(0, Math.min(VIEW_W - 1, p.x - s.camX)),
+          y: Math.max(0, Math.min(VIEW_H - 1, p.y - s.camY)),
+        }
       },
-      view: () => ({ w: MAP_W, h: VIEW_H }),
+      view: () => ({ w: VIEW_W, h: VIEW_H }),
     }
     return () => {
       delete w.__mg
@@ -239,8 +244,8 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
   const tap = (e: React.PointerEvent<HTMLDivElement>) => {
     if (s.phase !== 'lure') return
     const r = e.currentTarget.getBoundingClientRect()
-    const x = ((e.clientX - r.left) / r.width) * MAP_W
-    const y = ((e.clientY - r.top) / r.height) * VIEW_H + s.camY
+    const x = s.camX + ((e.clientX - r.left) / r.width) * VIEW_W
+    const y = s.camY + ((e.clientY - r.top) / r.height) * VIEW_H
     setDroneTarget(s, { x, y })
     playSe('click')
   }
@@ -270,7 +275,7 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
       </div>
 
       <div className="drone__arena" onPointerDown={tap}>
-        <div className="drone__world" style={{ transform: `translate3d(0, ${-s.camY}px, 0)` }}>
+        <div className="drone__world" style={{ transform: `translate3d(${-s.camX}px, ${-s.camY}px, 0)` }}>
           <div className="drone__bg" />
           {ROOMS.map((r) => (
             <div
@@ -285,7 +290,7 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
             </span>
           ))}
 
-          <span className="drone__elevator" style={{ left: 100, top: 2694 }}>
+          <span className="drone__elevator" style={{ left: 100, top: 2440 }}>
             <i />
             <b>B1</b>
           </span>
@@ -400,12 +405,12 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
 
           {stage === 3 ? (
             <>
-              <span className="drone__rug" style={{ left: 196, top: 306, width: 358, height: 196 }} />
+              <span className="drone__rug" style={{ left: 676, top: 286, width: 358, height: 196 }} />
               {[0, 1, 2, 3].map((i) => (
-                <span key={'dl-' + i} className="drone__dc-rack" style={{ left: 62, top: 128 + i * 148 }} />
+                <span key={'dl-' + i} className="drone__dc-rack" style={{ left: 500, top: 128 + i * 148 }} />
               ))}
               {[0, 1, 2, 3].map((i) => (
-                <span key={'dr-' + i} className="drone__dc-rack" style={{ left: 624, top: 128 + i * 148 }} />
+                <span key={'dr-' + i} className="drone__dc-rack" style={{ left: 1100, top: 128 + i * 148 }} />
               ))}
               <div
                 className="drone__table"
@@ -435,7 +440,7 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
                   <b />
                 </span>
               ))}
-              <span className="drone__screen" style={{ left: 280, top: 74 }} />
+              <span className="drone__screen" style={{ left: 740, top: 74 }} />
               <span className="drone__light-fixture" style={{ left: FINAL.light.x, top: FINAL.light.y }} />
             </>
           ) : null}

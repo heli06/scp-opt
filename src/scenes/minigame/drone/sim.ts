@@ -7,8 +7,11 @@ import {
   FINAL,
   MAP_H,
   MAP_W,
+  TALL,
   TEAM_PATH,
   VIEW_H,
+  VIEW_W,
+  WALLS,
   droneBlocked,
   sightBlocked,
   type BeatDef,
@@ -46,6 +49,7 @@ export interface GuardSim {
   pathIdx: number
   pathAt: number
   goal: Pt | null
+  lastSeen: Pt
   downPos: Pt | null
 }
 
@@ -64,8 +68,15 @@ export interface DroneSim {
   started: boolean
   drone: Pt
   target: Pt
+  dronePath: Pt[] | null
+  dronePathIdx: number
+  droneGoal: Pt | null
+  camX: number
   camY: number
   guards: GuardSim[]
+  lureIdx: number
+  lureBranch: 0 | 1
+  lureBranchSet: boolean
   ambushFlash: number
 }
 
@@ -177,6 +188,13 @@ const GRID: MapDef = {
   follow: 'both',
 }
 
+/** 无人机网格：矮障碍可以飞越，只挡墙和高柜 */
+const DRONE_GRID: MapDef = {
+  ...GRID,
+  id: 'drone-air',
+  solid: [...WALLS, ...TALL].map(toGridRect),
+}
+
 const cellOf = (p: Pt) => ({ x: Math.floor(p.x / CELL), y: Math.floor(p.y / CELL) })
 const cellCenter = (c: { x: number; y: number }): Pt => ({ x: (c.x + 0.5) * CELL, y: (c.y + 0.5) * CELL })
 
@@ -189,6 +207,20 @@ function pathTo(g: GuardSim, target: Pt): Pt[] | null {
   const path = findPath(GRID, s, t, EMPTY_WALLS)
   if (!path) return null
   return path.map(cellCenter)
+}
+
+function pathToDrone(start: Pt, target: Pt): Pt[] | null {
+  const rawS = cellOf(start)
+  const rawT = cellOf(target)
+  const s = isSolid(DRONE_GRID, rawS.x, rawS.y, EMPTY_WALLS)
+    ? nearestWalkable(DRONE_GRID, rawS, EMPTY_WALLS, 6)
+    : rawS
+  const t = isSolid(DRONE_GRID, rawT.x, rawT.y, EMPTY_WALLS)
+    ? nearestWalkable(DRONE_GRID, rawT, EMPTY_WALLS, 6)
+    : rawT
+  if (!s || !t) return null
+  const path = findPath(DRONE_GRID, s, t, EMPTY_WALLS)
+  return path ? path.map(cellCenter) : null
 }
 
 /* ---------- 保安 ---------- */
@@ -225,6 +257,7 @@ export function createGuard(def: GuardDef): GuardSim {
     pathIdx: 1,
     pathAt: 0,
     goal: null,
+    lastSeen: { ...pos },
     downPos: null,
   }
   const ti = firstTarget(g)
@@ -328,9 +361,16 @@ function startFail(sim: DroneSim) {
 
 function updateGuardChase(sim: DroneSim, g: GuardSim, dt: number) {
   const beat = BEATS[sim.beat]
-  const d = dist(g.pos, sim.drone)
-  if (d > PATIENCE_R) g.lost += dt
-  else g.lost = 0
+  // 一旦进入追击，保安会盯着 250px 内、没被墙挡住的无人机；
+  // 无人机躲到机柜后/跑出范围，他才只能去最后看到的位置找。
+  const tracked =
+    dist(g.pos, sim.drone) <= PATIENCE_R && !sightBlocked(g.pos, sim.drone)
+  if (tracked) {
+    g.lastSeen = { ...sim.drone }
+    g.lost = 0
+  } else {
+    g.lost += dt
+  }
 
   if (g.lost >= PATIENCE_T) {
     g.state = 'return'
@@ -342,16 +382,17 @@ function updateGuardChase(sim: DroneSim, g: GuardSim, dt: number) {
     startTakedown(sim, g)
     return
   }
-  if (d < CATCH_R) {
+  if (dist(g.pos, sim.drone) < CATCH_R) {
     startFail(sim)
     return
   }
 
-  if (!g.path || sim.time - g.pathAt > 0.3 || !g.goal || dist(g.goal, sim.drone) > 28) {
-    g.path = pathTo(g, sim.drone)
+  const goal = g.lastSeen
+  if (!g.path || sim.time - g.pathAt > 0.3 || !g.goal || dist(g.goal, goal) > 18) {
+    g.path = pathTo(g, goal)
     g.pathIdx = 1
     g.pathAt = sim.time
-    g.goal = { ...sim.drone }
+    g.goal = { ...goal }
   }
   if (g.path && g.pathIdx < g.path.length) {
     const target = g.path[g.pathIdx]
@@ -359,7 +400,7 @@ function updateGuardChase(sim: DroneSim, g: GuardSim, dt: number) {
     g.pos = r.pos
     if (r.done) g.pathIdx++
   }
-  g.face = angleOf(g.pos, sim.drone)
+  g.face = angleOf(g.pos, tracked ? sim.drone : g.lastSeen)
 }
 
 function updateGuard(sim: DroneSim, g: GuardSim, dt: number) {
@@ -447,9 +488,26 @@ function updateDrone(sim: DroneSim, dt: number) {
     const t = { x: team.x, y: team.y - 80 }
     sim.drone = lerpPt(sim.drone, t, Math.min(1, dt * 5))
     sim.target = { ...sim.drone }
+    sim.dronePath = null
+    sim.droneGoal = null
     return
   }
   if (sim.phase === 'finale') sim.target = { ...FINAL.light }
+
+  // 目标变了就重新规划一条绕墙的航线；矮障碍不挡无人机
+  if (!sim.dronePath || !sim.droneGoal || dist(sim.droneGoal, sim.target) > 12) {
+    sim.droneGoal = { ...sim.target }
+    sim.dronePath = pathToDrone(sim.drone, sim.target)
+    sim.dronePathIdx = 1
+  }
+  if (sim.dronePath && sim.dronePathIdx < sim.dronePath.length) {
+    const target = sim.dronePath[sim.dronePathIdx]
+    const r = moveToward(sim.drone, target, DRONE_SPEED, dt)
+    sim.drone = r.pos
+    if (r.done) sim.dronePathIdx++
+    return
+  }
+
   const d = dist(sim.drone, sim.target)
   if (d < 0.6) return
   const step = Math.min(DRONE_SPEED * dt, d)
@@ -468,24 +526,44 @@ function updateDrone(sim: DroneSim, dt: number) {
 }
 
 function updateCamera(sim: DroneSim, dt: number) {
-  let target = sim.camY
+  let tx = sim.camX
+  let ty = sim.camY
   if (sim.phase === 'advance') {
     const c = sim.team[0] ?? { x: 375, y: 1400 }
-    target = c.y - VIEW_H * 0.62
-  } else if (sim.phase === 'setup' || sim.phase === 'lure' || sim.phase === 'clear') {
+    tx = c.x - VIEW_W / 2
+    ty = c.y - VIEW_H * 0.62
+  } else if (
+    sim.phase === 'setup' ||
+    sim.phase === 'lure' ||
+    sim.phase === 'takedown' ||
+    sim.phase === 'clear' ||
+    sim.phase === 'fail'
+  ) {
     const beat = BEATS[sim.beat]
-    const g = sim.guards[sim.beat]
-    const cy = sim.drone.y * 0.4 + g.pos.y * 0.35 + beat.ambush.y * 0.25
-    target = cy - VIEW_H / 2
-    target = clamp(target, beat.cam.min, beat.cam.max)
-  } else if (sim.phase === 'takedown' || sim.phase === 'fail') {
-    const beat = BEATS[sim.beat]
-    target = clamp(beat.ambush.y - VIEW_H / 2, beat.cam.min, beat.cam.max)
+    const xs = [
+      ...beat.cover.map((p) => p.x),
+      beat.ambush.x,
+      beat.droneStart.x,
+      ...beat.guard.route.map((p) => p.x),
+    ]
+    const ys = [
+      ...beat.cover.map((p) => p.y),
+      beat.ambush.y,
+      beat.droneStart.y,
+      ...beat.guard.route.map((p) => p.y),
+    ]
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2
+    const cy = (Math.min(...ys) + Math.max(...ys)) / 2
+    tx = clamp(cx - VIEW_W / 2, beat.cam.xMin, beat.cam.xMax)
+    ty = clamp(cy - VIEW_H / 2, beat.cam.yMin, beat.cam.yMax)
   } else if (sim.phase === 'finale' || sim.phase === 'flash' || sim.phase === 'done') {
-    target = FINAL.cam.min
+    tx = FINAL.cam.xMin
+    ty = FINAL.cam.yMin
   }
-  target = clamp(target, 0, MAP_H - VIEW_H)
-  sim.camY += (target - sim.camY) * Math.min(1, dt * 6)
+  tx = clamp(tx, 0, MAP_W - VIEW_W)
+  ty = clamp(ty, 0, MAP_H - VIEW_H)
+  sim.camX += (tx - sim.camX) * Math.min(1, dt * 6)
+  sim.camY += (ty - sim.camY) * Math.min(1, dt * 6)
 }
 
 /* ---------- 状态机 ---------- */
@@ -498,11 +576,14 @@ function advanceToBeat(sim: DroneSim, next: number) {
   sim.finalAdvance = false
   sim.fanT = 0
   sim.canStart = false
+  sim.lureIdx = 0
+  sim.lureBranch = 0
+  sim.lureBranchSet = false
 }
 
 export function createDroneSim(): DroneSim {
   const team = formationAt(0)
-  const drone = { x: 160, y: 2620 }
+  const drone = { x: 200, y: 2400 }
   return {
     phase: 'advance',
     beat: 0,
@@ -518,8 +599,15 @@ export function createDroneSim(): DroneSim {
     started: false,
     drone,
     target: { ...drone },
+    dronePath: null,
+    dronePathIdx: 1,
+    droneGoal: null,
+    camX: clamp(team[0].x - VIEW_W / 2, 0, MAP_W - VIEW_W),
     camY: clamp(team[0].y - VIEW_H * 0.62, 0, MAP_H - VIEW_H),
     guards: BEATS.map((b) => createGuard(b.guard)),
+    lureIdx: 0,
+    lureBranch: 0,
+    lureBranchSet: false,
     ambushFlash: 0,
   }
 }
@@ -530,6 +618,9 @@ export function startLure(sim: DroneSim) {
   sim.phase = 'lure'
   sim.phaseT = 0
   sim.canStart = false
+  sim.lureIdx = 0
+  sim.lureBranch = 0
+  sim.lureBranchSet = false
 }
 
 export function setDroneTarget(sim: DroneSim, p: Pt) {
@@ -549,11 +640,17 @@ function resetBeat(sim: DroneSim) {
   sim.guards[sim.beat] = createGuard(beat.guard)
   sim.drone = { ...beat.droneStart }
   sim.target = { ...beat.droneStart }
+  sim.dronePath = null
+  sim.dronePathIdx = 1
+  sim.droneGoal = null
   sim.phase = 'setup'
   sim.phaseT = 0
   sim.fanT = 1
   sim.canStart = false
   sim.canFlash = false
+  sim.lureIdx = 0
+  sim.lureBranch = 0
+  sim.lureBranchSet = false
   sim.ambushFlash = 0
 }
 
@@ -565,6 +662,11 @@ export function updateDroneSim(sim: DroneSim, rawDt: number) {
 
   const guard = sim.guards[sim.beat]
   if (sim.phase !== 'fail' && sim.phase !== 'done') updateGuard(sim, guard, dt)
+  if (guard.state === 'return') {
+    sim.lureIdx = 0
+    sim.lureBranch = 0
+    sim.lureBranchSet = false
+  }
 
   switch (sim.phase) {
     case 'advance': {
@@ -599,6 +701,9 @@ export function updateDroneSim(sim: DroneSim, rawDt: number) {
         sim.phase = 'lure'
         sim.phaseT = 0
         sim.canStart = false
+        sim.lureIdx = 0
+        sim.lureBranch = 0
+        sim.lureBranchSet = false
       }
       break
     }
@@ -666,9 +771,19 @@ export function activeGuard(sim: DroneSim): GuardSim {
 export function guidePoint(sim: DroneSim): Pt | null {
   if (sim.phase !== 'lure') return null
   const g = activeGuard(sim)
-  if (g.state === 'alert' || g.state === 'chase') return { ...BEATS[sim.beat].ambush }
-  const p = { x: g.pos.x + Math.cos(g.face) * 90, y: g.pos.y + Math.sin(g.face) * 90 }
-  return droneBlocked(p.x, p.y) ? { x: g.pos.x + 40, y: g.pos.y } : p
+  const beat = BEATS[sim.beat]
+  if (g.state === 'alert' || g.state === 'chase') {
+    if (!sim.lureBranchSet) {
+      sim.lureBranch = g.pos.y > sim.drone.y + 20 && beat.lureAlt ? 1 : 0
+      sim.lureBranchSet = true
+    }
+    const route = sim.lureBranch === 1 && beat.lureAlt ? beat.lureAlt : beat.lure
+    const last = route.length - 1
+    if (sim.lureIdx < last && dist(g.pos, route[sim.lureIdx]) < 130) sim.lureIdx++
+    return { ...route[Math.min(sim.lureIdx, last)] }
+  }
+  // 还没被发现：去引诱路线的起点等手电扫过来
+  return { ...beat.lure[0] }
 }
 
 export function beatOf(sim: DroneSim): BeatDef {
