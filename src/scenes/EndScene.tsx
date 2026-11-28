@@ -5,7 +5,7 @@ export function EndScene() {
   const restart = useGame((s) => s.restart)
 
   return (
-    <div className="end">
+    <div className={ending?.bad ? 'end end--bad' : 'end'}>
       <h1 className="end__title">{ending?.title ?? '演示结束'}</h1>
       <div className="end__lines">
         {(ending?.lines ?? []).map((line, i) => (

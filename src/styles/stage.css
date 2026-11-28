@@ -158,3 +158,10 @@
   color: rgba(233, 239, 246, 0.4);
 }
 
+
+.end--bad .end__title {
+  color: #e0716a;
+}
+.end--bad .end__lines {
+  color: rgba(224, 113, 106, 0.72);
+}

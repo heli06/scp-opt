@@ -7,13 +7,9 @@
  *   node scripts/play.mjs            完整跑，输出里程碑
  *   node scripts/play.mjs --verbose  每一步都打印
  */
-import { spawn } from 'node:child_process'
-import { rmSync, mkdirSync } from 'node:fs'
+import { boot } from './lib/harness.mjs'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-const PORT = 9352
-const PROFILE = `${process.env.TEMP}/edge-play`
 const VERBOSE = process.argv.includes('--verbose')
 /** --from=里程碑名：从上次生成的快照起跑（快照必须来自一次全绿的通关） */
 const FROM = (process.argv.find((a) => a.startsWith('--from=')) ?? '').slice(7)
@@ -22,91 +18,13 @@ const SAVE = process.argv.includes('--save')
 const MILE_FILE = 'prototype/milestones.json'
 /** 开发期倍速：只影响等待与动画，不影响任何判定 */
 const FAST = 3
-rmSync(PROFILE, { recursive: true, force: true })
-mkdirSync('prototype/e2e', { recursive: true })
 
-const browser = spawn(
-  EDGE,
-  [
-    '--headless=new',
-    '--disable-gpu',
-    '--no-first-run',
-    `--remote-debugging-port=${PORT}`,
-    `--user-data-dir=${PROFILE}`,
-    '--window-size=800,1400',
-    'about:blank',
-  ],
-  { stdio: 'ignore' },
-)
-
-let ws
-let seq = 0
-const inbox = new Map()
-const send = (method, params = {}) => {
-  const id = ++seq
-  ws.send(JSON.stringify({ id, method, params }))
-  return new Promise((res, rej) => inbox.set(id, { res, rej }))
-}
-const evaluate = async (expr) => {
-  const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true })
-  if (r.exceptionDetails) return undefined
-  return r.result?.value
-}
-async function shot(name) {
-  const { data } = await send('Page.captureScreenshot', { format: 'png' })
-  const { writeFileSync } = await import('node:fs')
-  writeFileSync(`prototype/e2e/${name}.png`, Buffer.from(data, 'base64'))
-}
-
-/* ---------- 基本动作 ---------- */
-
-async function clickSel(sel, nth = 0) {
-  const box = await evaluate(`(() => {
-    const els = document.querySelectorAll(${JSON.stringify(sel)});
-    const el = els[${nth}];
-    if (!el) return null;
-    el.scrollIntoView({ block: 'center', inline: 'center' });
-    const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return null;
-    if (r.top < 0 || r.left < 0 || r.top > innerHeight || r.left > innerWidth) return null;
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  })()`)
-  if (!box) return false
-  for (const type of ['mousePressed', 'mouseReleased']) {
-    await send('Input.dispatchMouseEvent', {
-      type,
-      x: Math.round(box.x),
-      y: Math.round(box.y),
-      button: 'left',
-      clickCount: 1,
-    })
-    await sleep(4)
-  }
-  return true
-}
-
-async function clickText(sel, text) {
-  const box = await evaluate(`(() => {
-    const el = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.textContent.includes(${JSON.stringify(text)}));
-    if (!el) return null;
-    el.scrollIntoView({ block: 'center', inline: 'center' });
-    const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return null;
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  })()`)
-  if (!box) return false
-  for (const type of ['mousePressed', 'mouseReleased']) {
-    await send('Input.dispatchMouseEvent', {
-      type,
-      x: Math.round(box.x),
-      y: Math.round(box.y),
-      button: 'left',
-      clickCount: 1,
-    })
-    await sleep(4)
-  }
-  return true
-}
+let h = null
+let send = null
+let evaluate = null
+let clickSel = null
+let clickText = null
+let shot = null
 
 /* ---------- 读状态 ---------- */
 
@@ -764,30 +682,15 @@ function reached(s) {
 /* ---------- 主循环 ---------- */
 
 async function main() {
-  let url
-  for (let i = 0; i < 40 && !url; i++) {
-    try {
-      const list = await fetch(`http://127.0.0.1:${PORT}/json/list`).then((r) => r.json())
-      url = list.find((t) => t.type === 'page')?.webSocketDebuggerUrl
-    } catch {
-      /* 等 */
-    }
-    if (!url) await sleep(250)
-  }
-  ws = new WebSocket(url)
-  ws.onmessage = (e) => {
-    const m = JSON.parse(e.data)
-    const w = inbox.get(m.id)
-    if (!w) return
-    inbox.delete(m.id)
-    m.error ? w.rej(new Error(m.error.message)) : w.res(m.result)
-  }
-  await new Promise((r) => (ws.onopen = r))
-  await send('Page.enable')
-  await send('Runtime.enable')
+  h = await boot({ dir: 'prototype/e2e' })
+  send = h.send
+  evaluate = h.ev
+  clickSel = h.click
+  clickText = h.clickText
+  shot = h.shot
+  process.on('exit', () => h?.close())
 
-  await send('Page.navigate', { url: `http://localhost:5173/?reset=1&fast=${FAST}` })
-  await sleep(2600)
+  await h.navigate(`http://localhost:5173/?reset=1&fast=${FAST}`, 2600)
 
   // 从里程碑起跑：用上一次全绿通关存下的状态
   let seeded = []
@@ -1225,6 +1128,5 @@ main()
   })
   .finally(async () => {
     await sleep(200)
-    ws?.close()
-    browser.kill()
+    h?.close()
   })

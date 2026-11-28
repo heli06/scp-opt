@@ -11,7 +11,9 @@
     "build:demo": "tsc --noEmit && vite build --mode demo",
     "preview": "vite preview",
     "validate": "node scripts/validate.mjs",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "test:play": "node scripts/play.mjs",
+    "test:probe": "node scripts/run-probes.mjs"
   },
   "repository": {
     "type": "git",
