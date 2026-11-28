@@ -21,7 +21,11 @@ export async function boot({
   // Chromium 对相对的 user-data-dir 会直接退出（退出码 21），这里统一转绝对路径
   profile = resolve(profile)
   dir = resolve(dir)
-  rmSync(profile, { recursive: true, force: true })
+  try {
+    rmSync(profile, { recursive: true, force: true })
+  } catch {
+    /* 旧浏览器进程还占着目录，换一个新目录即可 */
+  }
   mkdirSync(dir, { recursive: true })
 
   const browser = spawn(

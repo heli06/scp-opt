@@ -29,6 +29,7 @@ export function Assistant({ ball }: { ball: boolean }) {
   const [level, setLevel] = useState(0)
   const [bottom, setBottom] = useState(200)
   const drag = useRef<{ y: number; from: number; moved: boolean } | null>(null)
+  const lastToggle = useRef(0)
 
   // 换了大节点就把提示层数重置
   const sector = Math.floor(cursor / 6)
@@ -82,7 +83,8 @@ export function Assistant({ ball }: { ball: boolean }) {
       go: () => useGame.getState().setReasonOpen('yinlang'),
     })
   }
-  const tip = tipQueue.find((q) => flags[q.key] !== true) ?? null
+  // 玩家主动打开了菜单，就不要再让主动提示把气泡顶掉
+  const tip = open ? null : (tipQueue.find((q) => flags[q.key] !== true) ?? null)
 
   const dismissTip = () => {
     if (tip) useGame.getState().setFlag(tip.key, true)
@@ -139,21 +141,35 @@ export function Assistant({ ball }: { ball: boolean }) {
     setBottom(Math.max(120, Math.min(760, drag.current.from + dy)))
   }
 
+  /** 点球：有主动提示时先换成菜单，不要直接关掉；450ms 内防重复触发 */
+  const toggle = () => {
+    const now = performance.now()
+    if (now - lastToggle.current < 450) return
+    lastToggle.current = now
+    playSe('open')
+    if (tip) {
+      dismissTip()
+      setOpen(true)
+      return
+    }
+    setOpen((o) => !o)
+  }
+
   const onPointerUp = () => {
     const moved = drag.current?.moved ?? false
     drag.current = null
-    if (moved) return
-    playSe('open')
-    if (open || tip) {
-      setOpen(false)
-      dismissTip()
-    } else {
-      setOpen(true)
+    if (moved) {
+      // 拖拽结束后的 click 不能再当一次点击
+      lastToggle.current = performance.now()
+      return
     }
+    toggle()
   }
 
   const onPointerCancel = () => {
+    const moved = drag.current?.moved ?? false
     drag.current = null
+    if (!moved) toggle()
   }
 
   return (
@@ -168,6 +184,10 @@ export function Assistant({ ball }: { ball: boolean }) {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerCancel}
+          onClick={(e) => {
+            e.stopPropagation()
+            toggle()
+          }}
           aria-label="大肥鱼"
         >
           <img src={avatarImg} alt="" />
@@ -177,9 +197,9 @@ export function Assistant({ ball }: { ball: boolean }) {
           className="pet"
           data-test="pet-ball"
           type="button"
-          onClick={() => {
-            playSe('open')
-            setOpen((o) => !o)
+          onClick={(e) => {
+            e.stopPropagation()
+            toggle()
           }}
           aria-label="大肥鱼"
         >
