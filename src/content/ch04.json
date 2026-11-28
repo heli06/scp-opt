@@ -11,7 +11,7 @@
     { "t": "push", "thread": "sys", "delay": 900 },
     { "t": "chat", "who": "sys", "text": "【SCP-Link】正在注入远程控制程序……" },
     { "t": "push", "thread": "sys", "delay": 2600 },
-    { "t": "chat", "who": "sys", "text": "注入成功目标设备已接管，桌面新增「莉娜的手机」" },
+    { "t": "chat", "who": "sys", "text": "注入成功。目标设备已接管，桌面新增「莉娜的手机」" },
     { "t": "setFlag", "key": "app.lina", "value": true },
     { "t": "waitFlag", "key": "read.lina.all" },
     { "t": "waitFlag", "key": "reason.yinlang.done" },
@@ -21,8 +21,8 @@
       "thread": "sylvia",
       "options": [
         {
-          "label": "音浪科技有个叫屠夫的技术高管，搞了个降本增效的司马系统好像把员工都搞得不太正常了",
-          "reply": "音浪科技有个叫屠夫的技术高管，搞了个降本增效的司马系统好像把员工都搞得不太正常了"
+          "label": "音浪科技有个叫屠夫的技术高管，搞了个降本增效的司马系统。好像把员工都搞得不太正常了",
+          "reply": "音浪科技有个叫屠夫的技术高管，搞了个降本增效的司马系统。好像把员工都搞得不太正常了"
         }
       ]
     },
@@ -32,8 +32,8 @@
       "thread": "sylvia",
       "options": [
         {
-          "label": "似乎和一个注入广告页的脚本有关这个脚本里应该下了模因",
-          "reply": "似乎和一个注入广告页的脚本有关这个脚本里应该下了模因"
+          "label": "似乎和一个注入广告页的脚本有关。这个脚本里应该下了模因",
+          "reply": "似乎和一个注入广告页的脚本有关。这个脚本里应该下了模因"
         }
       ]
     },
@@ -61,44 +61,36 @@
       "thread": "sylvia",
       "options": [{ "label": "啊？我？", "reply": "啊？我？" }]
     },
-    { "t": "chat", "who": "sylvia", "text": "多发挥下你的主观能动性加油" },
+    { "t": "chat", "who": "sylvia", "text": "多发挥下你的主观能动性。加油" },
     { "t": "setFlag", "key": "sms.permit", "value": true },
-    { "t": "push", "thread": "sys", "delay": 1600 },
-    { "t": "chat", "who": "sys", "text": "【短信】「音浪科技」临时访问许可已生效，有效期至今日 18:00" },
-    { "t": "chat", "who": "sys", "text": "大肥鱼：主人，我翻了下莉娜手机，他们公司员工可以给访客申请权限的~我已经帮你搞定啦~" },
-    { "t": "chat", "who": "sys", "text": "大肥鱼：主人是不是应该对我说声谢谢？" },
-    { "t": "phone", "app": "link", "thread": "sys" },
-    {
-      "t": "choice",
-      "thread": "sys",
-      "options": [{ "label": "谢谢那我们出发吧", "reply": "谢谢那我们出发吧" }]
-    },
+    { "t": "waitFlag", "key": "sms.thanks" },
     { "t": "map", "scene": "lobby" },
-    { "t": "bubble", "text": "从南门进来，往北走是电梯" },
-    { "t": "bubble", "text": "9 楼 C 区 08 号屠夫的办公室" },
+    { "t": "bubble", "comm": true, "text": "主人，目标在 9 楼 C 区 8 号" },
+    { "t": "bubble", "comm": true, "text": "我们找个电梯上去吧" },
+    { "t": "bubble", "comm": true, "text": "我们是合法进入，不用躲着谁" },
     { "t": "wait", "event": "arrive", "zone": "z_lift" },
-    { "t": "bubble", "text": "按了上行键 电梯从 1 楼下来" },
+    { "t": "bubble", "text": "按了上行键，电梯从 1 楼下来" },
     { "t": "cinematic", "style": "elevator", "lines": ["9F"] },
     { "t": "map", "scene": "floor9" },
-    { "t": "bubble", "text": "9 楼C 区在最里面，门口是刷卡门" },
+    { "t": "bubble", "text": "9 楼。C 区在最里面，门口是刷卡门" },
     { "t": "wait", "event": "arrive", "zone": "z_door" },
     { "t": "bubble", "text": "门推不开——要刷卡" },
-    { "t": "bubble", "text": "有人在里面刷卡出来了跟上去" },
+    { "t": "bubble", "text": "有人在里面刷卡出来了。跟上去" },
     { "t": "openWall", "wall": "door9" },
-    { "t": "bubble", "text": "门开了 别进去 就在门外走廊 把窃听器贴到门边" },
+    { "t": "bubble", "text": "门开了。别进去，就在门外走廊，把窃听器贴到门边" },
     { "t": "bubble", "text": "（门后传来压低的说话声）" },
     { "t": "bubble", "text": "屠夫：……系统……临时扩容……" },
     { "t": "bubble", "text": "MCD 专员：……明晚数据中心……" },
     { "t": "bubble", "text": "屠夫：……越快越好……" },
     { "t": "bubble", "text": "屠夫：我会亲自接待……" },
-    { "t": "bubble", "text": "贴好了 试了一下 有 WiFi 干扰 只能本地模式 半夜再来取" },
+    { "t": "bubble", "text": "贴好了。试了一下，有 WiFi 干扰，只能本地模式，半夜再来取" },
     { "t": "bubble", "text": "原路出去" },
     { "t": "setFlag", "key": "sms.expired", "value": true },
     { "t": "push", "thread": "sylvia", "delay": 1600 },
-    { "t": "chat", "who": "sylvia", "text": "夜里再回去一趟东西还在里面" },
+    { "t": "chat", "who": "sylvia", "text": "夜里再回去一趟。东西还在里面" },
     { "t": "chat", "who": "sylvia", "text": "你的访客权限已经过期了，走正门进不去" },
     { "t": "chat", "who": "sylvia", "text": "去 OA 申请远程精神催眠和同步模因，控制莉娜带你进去" },
-    { "t": "chat", "who": "sylvia", "text": "负责这一块的员工被优化了 上午那个钓鱼链接还是蒸馏了 skill 才起效" },
+    { "t": "chat", "who": "sylvia", "text": "负责这一块的员工被优化了。上午那个钓鱼链接还是蒸馏了 skill 才起效" },
     {
       "t": "choice",
       "thread": "sylvia",
@@ -110,14 +102,14 @@
       "thread": "sylvia",
       "options": [{ "label": "莉娜好歹也是我朋友 得争取点精神损失费吧", "reply": "莉娜好歹也是我朋友 得争取点精神损失费吧" }]
     },
-    { "t": "chat", "who": "sylvia", "text": "我尽量争取 但现在降本增效啊" },
+    { "t": "chat", "who": "sylvia", "text": "我尽量争取，但现在降本增效啊" },
     {
       "t": "choice",
       "thread": "sylvia",
       "options": [{ "label": "是给我精神损失费 以补偿我不安的良心", "reply": "是给我精神损失费 以补偿我不安的良心" }]
     },
-    { "t": "chat", "who": "sylvia", "text": "滚蛋 赶紧干活" },
-    { "t": "chat", "who": "sylvia", "text": "最近这个降本增效力度实在是有点大 我也觉得奇怪" },
+    { "t": "chat", "who": "sylvia", "text": "滚蛋，赶紧干活" },
+    { "t": "chat", "who": "sylvia", "text": "最近这个降本增效力度实在是有点大，我也觉得奇怪" },
     { "t": "chat", "who": "sylvia", "text": "（消息已撤回）" },
     { "t": "chat", "who": "sylvia", "text": "赶紧干活" },
     { "t": "setFlag", "key": "oa.hypno.available", "value": true },
@@ -125,7 +117,7 @@
     { "t": "waitFlag", "key": "meme.weak.sent.ok" },
     { "t": "chat", "who": "me", "text": "［模因图 #1］" },
     { "t": "push", "thread": "lina", "delay": 1200 },
-    { "t": "chat", "who": "lina", "text": "这什么图 看着有点晕" },
+    { "t": "chat", "who": "lina", "text": "这什么图，看着有点晕" },
     {
       "t": "choice",
       "thread": "lina",
@@ -162,11 +154,11 @@
     },
     { "t": "map", "scene": "floor9night" },
     { "t": "bubble", "text": "兔兔：还有——别被保安看到" },
-    { "t": "bubble", "text": "莉娜在梦游 你借她的眼睛看路" },
+    { "t": "bubble", "text": "莉娜在梦游。你借她的眼睛看路" },
     { "t": "wait", "event": "arrive", "zone": "z_door" },
-    { "t": "bubble", "text": "窃听器还在门边 取走" },
-    { "t": "bubble", "text": "走廊尽头有手电扫过来 等它转开" },
-    { "t": "bubble", "text": "拿到了 贴着墙 慢慢退出去" },
+    { "t": "bubble", "text": "窃听器还在门边。取走" },
+    { "t": "bubble", "text": "走廊尽头有手电扫过来。等它转开" },
+    { "t": "bubble", "text": "拿到了。贴着墙，慢慢退出去" },
     { "t": "cinematic", "style": "subtitle", "lines": ["你从音浪科技出来的时候，天快亮了。"] }
   ]
 }

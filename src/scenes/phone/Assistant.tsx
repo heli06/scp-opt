@@ -44,7 +44,15 @@ export function Assistant({ ball }: { ball: boolean }) {
   }, [sector])
 
   // 主动插话由标记决定：没确认就一直挂在屏幕上，确认后写标记
-  const tipQueue: { key: string; text: string; go?: () => void }[] = []
+  const tipQueue: { key: string; text: string; go?: () => void; reply?: string; doneKey?: string }[] = []
+  if (flags['sms.permit'] === true && flags['sms.thanks'] !== true) {
+    tipQueue.push({
+      key: 'pet.said.permit',
+      text: '主人，我翻了下莉娜手机，他们公司员工可以给访客申请权限的~我已经帮你搞定啦~ 主人是不是应该对我说声谢谢？',
+      reply: '谢谢。那我们出发吧。',
+      doneKey: 'sms.thanks',
+    })
+  }
   if (flags['ch02.done'] === true && flags['reason.pantry.done'] !== true) {
     tipQueue.push({
       key: 'pet.said.pantry',
@@ -247,7 +255,24 @@ export function Assistant({ ball }: { ball: boolean }) {
               <p className="pet-bubble__title">大肥鱼</p>
               <p className="pet-bubble__text">{tip.text}</p>
               <div className="pet-bubble__acts">
-                {tip.go ? (
+                {tip.reply ? (
+                  <>
+                    <input className="pet-reply__input" defaultValue={tip.reply} aria-label="回复" />
+                    <button
+                      type="button"
+                      className="pet-act is-primary"
+                      data-test="pet-send"
+                      onClick={() => {
+                        playSe('open')
+                        if (tip.doneKey) useGame.getState().setFlag(tip.doneKey, true)
+                        dismissTip()
+                        setOpen(false)
+                      }}
+                    >
+                      发送
+                    </button>
+                  </>
+                ) : tip.go ? (
                   <button
                     type="button"
                     className="pet-act is-primary"

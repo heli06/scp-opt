@@ -96,6 +96,10 @@ const TABS = { chat: 0, task: 1, notice: 2, oa: 3, me: 4 }
 /** 大肥鱼的气泡会盖住桌面图标和页签，点之前先关掉 */
 async function dismissPet() {
   if (!(await evaluate(`!!document.querySelector('.pet-bubble')`))) return
+  if (await clickSel('[data-test="pet-send"]')) {
+    await sleep(350)
+    return
+  }
   // 主动提示：有跳转的是「等一下」，纯提示是「知道了」
   if (await clickText('[data-test="pet-dismiss"]', '等一下')) {
     await sleep(320)
@@ -1095,6 +1099,10 @@ async function main() {
         }
         if (s.key === 'meme.weak.sent.ok') {
           await sendMeme()
+          continue
+        }
+        if (s.key === 'sms.thanks') {
+          await dismissPet()
           continue
         }
         if (s.key === 'oa.hypno.done') {

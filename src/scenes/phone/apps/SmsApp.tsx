@@ -22,7 +22,7 @@ export function SmsApp({ onBack }: { onBack: () => void }) {
           <div className="wx__msg is-other sms__msg">
             <p className="sms__from">音浪科技 · 访客中心</p>
             <p>
-              李原先生您好，您的临时访客申请已通过。生效时间 今日 13:00–18:00，凭本短信与身份证件于前台换取访客卡。
+              李原先生您好，您的临时访问许可已生效。有效期至今日 18:00，凭本短信与证件从南门进入。
               {expired ? '【已过期】' : ''}
             </p>
           </div>

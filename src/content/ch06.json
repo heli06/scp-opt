@@ -4,14 +4,14 @@
     { "t": "cinematic", "style": "subtitle", "lines": ["11月27日 周五 上午", "行动结束后的第二天。"] },
 
     { "t": "phone", "app": "link", "thread": "sylvia", "at": "11月27日 09:05" },
-    { "t": "chat", "who": "sylvia", "text": "昨天行动很顺利特遣队逮捕了 MCD 接头人和音浪高管，缴获了大量异常物品" },
+    { "t": "chat", "who": "sylvia", "text": "昨天行动很顺利。特遣队逮捕了 MCD 接头人和音浪高管，缴获了大量异常物品" },
     { "t": "chat", "who": "sylvia", "text": "莉娜也很安全" },
     {
       "t": "choice",
       "thread": "sylvia",
       "options": [{ "label": "那真是太好了", "reply": "那真是太好了" }]
     },
-    { "t": "chat", "who": "sylvia", "text": "特遣队从数据中心导出大量数据屠夫的邮件往来就你来看吧看看还能挖出什么" },
+    { "t": "chat", "who": "sylvia", "text": "特遣队从数据中心导出大量数据。屠夫的邮件往来就你来看吧。看看还能挖出什么" },
     {
       "t": "choice",
       "thread": "sylvia",
@@ -19,7 +19,7 @@
     },
     { "t": "chat", "who": "sylvia", "text": "你就这么和上司说话的？让你看看邮件能累死啊" },
     { "t": "chat", "who": "sylvia", "text": "我还在音浪公司这里，有数不清的事情要忙" },
-    { "t": "chat", "who": "sylvia", "text": "邮件我让爬虫实时抓取，塞任务面板里了你在任务那边看就行" },
+    { "t": "chat", "who": "sylvia", "text": "邮件我让爬虫实时抓取，塞任务面板里了。你在任务那边看就行" },
 
     { "t": "setFlag", "key": "task.mail", "value": true },
     { "t": "mark", "key": "cp.ch06.mail" },
@@ -65,14 +65,14 @@
       "thread": "tutu",
       "options": [{ "label": "不然我们投降吧老大", "reply": "不然我们投降吧老大" }]
     },
-    { "t": "chat", "who": "sylvia", "text": "不要慌，听我说这个异常现在才发作，应该是之前被稳定锚压制了" },
+    { "t": "chat", "who": "sylvia", "text": "不要慌，听我说。这个异常现在才发作，应该是之前被稳定锚压制了" },
     { "t": "chat", "who": "sylvia", "text": "今天稳定锚检修，才让它钻了空子" },
     { "t": "chat", "who": "sylvia", "text": "只要重启稳定锚，一切都会好起来的" },
     { "t": "chat", "who": "sylvia", "text": "接下来你要做的：" },
     { "t": "chat", "who": "sylvia", "text": "首先，用 SCP-Link 查下站点主管在哪儿" },
     { "t": "chat", "who": "sylvia", "text": "然后，去我工位取电击枪" },
     { "t": "chat", "who": "sylvia", "text": "再去找站点主管，找他问稳定锚的临时启动密钥" },
-    { "t": "chat", "who": "sylvia", "text": "最后，找到稳定锚，重启它一切就能回归正常" },
+    { "t": "chat", "who": "sylvia", "text": "最后，找到稳定锚，重启它。一切就能回归正常" },
     {
       "t": "choice",
       "thread": "tutu",

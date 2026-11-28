@@ -57,6 +57,7 @@ const RUNTIME_FLAGS = [
   // 访客许可
   /^sms\.permit$/,
   /^sms\.expired$/,
+  /^sms\.thanks$/,
 ]
 
 const THREADS = new Set(['sylvia', 'd8832', 'd9104', 'sys', 'lina', 'team', 'tutu'])

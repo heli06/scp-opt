@@ -1576,6 +1576,11 @@
   font-size: 16px;
   color: rgba(127, 208, 232, 0.7);
 }
+.pet-reply__input {
+  flex: 1; min-width: 0; height: 54px; padding: 0 14px;
+  border: 1px solid rgba(127,208,232,0.35); border-radius: 8px;
+  background: #0b1219; color: #dff2ff; font-size: 18px;
+}
 .pet-bubble__acts {
   display: flex;
   gap: 10px;
