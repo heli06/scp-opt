@@ -127,6 +127,11 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const holdClick =
     SCRIPT[cursor]?.t === 'chat' ? SCRIPT[cursor].hold === 'click' : false
 
+  // 剧本指到某个会话：先把应用切到那个会话，否则停在旧页签上会卡住
+  useEffect(() => {
+    if (stepType === 'phone' && stepThread && openThread !== stepThread) setOpenThread(stepThread)
+  }, [stepType, stepThread, openThread])
+
   // 剧本指到某个会话：那是「打开就有的历史」，直接显示，不打「正在输入」
   useEffect(() => {
     if (stepType !== 'phone' || !stepThread || openThread !== stepThread) return
