@@ -181,22 +181,6 @@ export function MailCrawl() {
         </div>
       )}
 
-      {flags['mail.pro.read'] === true ? (
-        <div className="mailcrawl__alarm">
-          <button
-            type="button"
-            data-test="mail-report"
-            className="mailcrawl__report"
-            disabled={flags['mail.report'] === true}
-            onClick={() => {
-              playSe('open')
-              useGame.getState().setFlag('mail.report', true)
-            }}
-          >
-            {flags['mail.report'] === true ? '已汇报' : '赶紧汇报给兔兔'}
-          </button>
-        </div>
-      ) : null}
     </section>
   )
 }

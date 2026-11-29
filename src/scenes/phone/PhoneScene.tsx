@@ -117,6 +117,13 @@ interface Notice {
   mail?: boolean
 }
 
+/** 横幅图标直接用桌面那套，玩家在桌面上认过的图形不再换 */
+const NOTICE_ICON: Record<string, AppDef['Icon']> = {
+  邮件: MAIL_APP.Icon,
+  微信: WeChatIcon,
+  'SCP-Link': LINK_APP.Icon,
+}
+
 const NOTICES: Notice[] = [
   {
     id: 'game',
@@ -393,8 +400,12 @@ export function PhoneScene() {
           type="button"
           onClick={notice.mail ? openMail : () => setNoticeIdx(-1)}
         >
+          <i className="notice__bar" style={{ backgroundImage: notice.tint }} />
           <span className="notice__icon" style={{ backgroundImage: notice.tint }}>
-            {notice.app}
+            {(() => {
+              const I = NOTICE_ICON[notice.app]
+              return I ? <I /> : notice.app
+            })()}
           </span>
           <span className="notice__text">
             <span className="notice__from">

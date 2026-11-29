@@ -171,12 +171,12 @@
   gap: 8px;
   width: 100%;
   margin: 0 0 14px;
-  padding: 16px 4px;
+  padding: 22px 4px;
   border: 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   background: transparent;
   text-align: left;
-  font-size: var(--fs-sub);
+  font-size: var(--fs-body);
   color: #9fd0e8;
 }
 
@@ -202,9 +202,9 @@
 }
 .mailcrawl__sign p {
   margin: 0;
-  font-size: var(--fs-time);
+  font-size: var(--fs-title);
   line-height: 1.9;
-  color: rgba(190, 210, 225, 0.55);
+  color: rgba(230, 241, 250, 0.92);
 }
 
 .mailcrawl__attach {

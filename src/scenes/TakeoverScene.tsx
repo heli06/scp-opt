@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { scale } from '../core/speed'
 import { playSe } from '../core/audio'
+import { useGame } from '../core/store'
 
 const GLYPHS = '▓▒░█▌▐╳〓◇◆※＃'
 
@@ -15,10 +16,12 @@ function garble(text: string, p: number): string {
     .join('')
 }
 
-const CHAT = [
-  { me: false, text: '邮件我让爬虫实时抓取，塞任务面板里了。你在任务那边看就行' },
-  { me: true, text: '紧急情况，基金会似乎也采购了司马系统。', fail: true },
-]
+/** 用通讯里真实的会话记录，首帧和上一幕完全对齐 */
+function useChat(): { me: boolean; text: string; fail?: boolean }[] {
+  const logs = useGame((s) => s.logs)
+  const raw = logs['sylvia'] ?? []
+  return raw.slice(-9).map((l) => ({ me: l.who === 'me', text: l.text, fail: l.fail }))
+}
 
 const LOG = ['你很聪明', '但是太迟了', '我们给你发了邮件邀请函', '注意查收']
 
@@ -29,6 +32,7 @@ const TABS = ['通讯', '任务', '通知', 'OA', '我的']
  * 全程只在 SCP-Link 应用内部，不碰手机系统。
  */
 export function TakeoverScene({ onDone }: { onDone: () => void }) {
+  const CHAT = useChat()
   const [elapsed, setElapsed] = useState(0)
   const start = useRef(performance.now())
   const doneRef = useRef(onDone)
@@ -122,10 +126,9 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
           ) : (
             <div className="tk__chat">
               {CHAT.map((m, i) => (
-                <div key={i} className={m.me ? 'tk__msg is-me' : 'tk__msg'}>
-                  <div className={m.me ? 'tk__bubble is-me' : 'tk__bubble'}>
+                <div key={i} className={m.me ? 'link-msg is-me' : 'link-msg'}>
+                    {m.fail ? <b className="tk__faildot">!</b> : null}
                     {garble(m.text, msgGarble(i, CHAT.length))}
-                  </div>
                   {m.fail ? (
                     <span className="tk__fail">
                       <i>!</i>

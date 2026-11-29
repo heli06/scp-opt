@@ -421,3 +421,18 @@
   font-size: var(--fs-time);
   color: rgba(200, 215, 225, 0.3);
 }
+
+.tk__faildot {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #e5484d;
+  color: #fff;
+  font-weight: 400;
+  font-size: var(--fs-time);
+  line-height: 18px;
+  text-align: center;
+  vertical-align: 2px;
+}

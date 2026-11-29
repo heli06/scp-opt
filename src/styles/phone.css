@@ -934,3 +934,13 @@
   font-size: var(--fs-sub);
   z-index: 12;
 }
+
+/* 横幅：左侧品牌色条 + 真实应用图标 */
+.notice__bar {
+  flex: none;
+  width: 4px;
+  align-self: stretch;
+  border-radius: 2px;
+  opacity: 0.9;
+}
+.notice__icon svg { width: 38px; height: 38px; }
