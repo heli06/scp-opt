@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
+import { GuardArt, OperatorArt } from '../art'
 import { useGame } from '../../../core/store'
 import {
   BLOCKS,
@@ -17,6 +18,7 @@ import {
 } from './map'
 import {
   ZAP_CD,
+  ZAP_RANGE,
   conePoints,
   createSim,
   nearConsole,
@@ -188,8 +190,7 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
           {/* 主管 */}
           {sim.phase === 'taser' || sim.phase === 'card' || sim.phase === 'boss' ? (
             <span className="fn__boss" style={{ left: BOSS_AT.x, top: BOSS_AT.y }}>
-              <i />
-              <b />
+              <GuardArt />
             </span>
           ) : null}
 
@@ -222,6 +223,15 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
               />
               ),
             )}
+            {sim.taser ? (
+              <circle
+                className="fn__range"
+                cx={sim.player.x}
+                cy={sim.player.y}
+                r={ZAP_RANGE}
+                style={{ opacity: sim.cool > 0 ? 0.12 : sim.zap ? 0.4 : 0.22 }}
+              />
+            ) : null}
             {sim.zap ? (
               <line
                 className="fn__zap"
@@ -236,10 +246,9 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
             <span
               key={'e' + e.id}
               className={'fn__guard is-' + e.state + (e.down ? ' is-down' : '')}
-              style={{ left: e.pos.x, top: e.pos.y }}
+              style={{ left: e.pos.x, top: e.pos.y, transform: `rotate(${(e.dir * 180) / Math.PI}deg)` }}
             >
-              <i />
-              <b />
+              <GuardArt state={e.state} tone="cold" />
               {e.state === 'chase' ? <em>!</em> : null}
             </span>
           ))}
@@ -276,9 +285,13 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
           {/* 玩家 */}
           <span
             className={'fn__me' + (sim.phase === 'rescue' || sim.phase === 'done' ? ' is-down' : '')}
-            style={{ left: sim.player.x, top: sim.player.y }}
+            style={{
+              left: sim.player.x,
+              top: sim.player.y,
+              transform: `rotate(${(sim.dir * 180) / Math.PI + 90 + (sim.phase === 'rescue' || sim.phase === 'done' ? 74 : 0)}deg) scale(${sim.phase === 'rescue' || sim.phase === 'done' ? 0.92 : 1})`,
+            }}
           >
-            <span className="fn__me-dot" style={{ transform: `rotate(${(sim.dir * 180) / Math.PI + 90}deg)` }} />
+            <OperatorArt />
           </span>
 
           {/* 主管对话 */}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
+import { GuardArt, OperatorArt } from '../art'
 import {
   BEATS,
   FINAL,
@@ -80,31 +81,6 @@ function conePoints(g: GuardSim): string {
 function blockClass(b: Block): string {
   const kind = b.kind === 'wall' ? 'is-wall' : b.kind === 'rack' ? 'is-rack' : b.kind === 'shelf' ? 'is-shelf' : 'is-low'
   return `drone__block ${kind}${b.id ? ' is-' + b.id : ''}`
-}
-
-function GuardArt({ state }: { state: string }) {
-  return (
-    <svg className="drone__guard-art" viewBox="-24 -24 48 48" aria-hidden="true">
-      <ellipse cx="-2" cy="0" rx="9.5" ry="11.5" fill="#26333f" stroke="rgba(240,196,120,0.8)" strokeWidth="1.3" />
-      <circle cx="7" cy="0" r="5.4" fill="#2d3c49" stroke="rgba(240,196,120,0.85)" strokeWidth="1.2" />
-      <path d="M3.5 -6 Q13 -9 15 -2" fill="none" stroke="#f0c27a" strokeWidth="1.8" strokeLinecap="round" />
-      <rect x="10" y="3.6" width="6.5" height="3.4" rx="1.6" fill="#ffe0a0" />
-      <path d="M-5 8 L-9 15" stroke="#1a2530" strokeWidth="3.8" strokeLinecap="round" />
-      <path d="M1 8 L4 15" stroke="#1a2530" strokeWidth="3.8" strokeLinecap="round" />
-      {state === 'alert' ? <circle cx="7" cy="0" r="7.6" fill="none" stroke="#ffb15c" strokeWidth="1.6" /> : null}
-    </svg>
-  )
-}
-
-function OperatorArt() {
-  return (
-    <svg className="drone__op-art" viewBox="-15 -16 30 32" aria-hidden="true">
-      <ellipse cx="0" cy="-5" rx="4.4" ry="4.2" fill="#2c5b82" stroke="#8cc4ef" strokeWidth="1" />
-      <ellipse cx="0" cy="4" rx="8.2" ry="10" fill="#356f9f" stroke="#8cc4ef" strokeWidth="1" />
-      <rect x="-6" y="6" width="12" height="5" rx="2.4" fill="#244a6b" />
-      <path d="M0 -9 L0 -18" stroke="#a9d8f7" strokeWidth="2.2" strokeLinecap="round" />
-    </svg>
-  )
 }
 
 function DroneArt() {

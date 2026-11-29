@@ -89,54 +89,22 @@
 /* 主管 */
 .fn__boss {
   position: absolute;
-  width: 30px;
-  height: 52px;
-  margin: -40px 0 0 -15px;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
   pointer-events: none;
-}
-.fn__boss i {
-  position: absolute;
-  left: 10px;
-  top: 0;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #1a2530;
-  border: 1px solid rgba(232, 200, 150, 0.65);
-}
-.fn__boss b {
-  position: absolute;
-  left: 5px;
-  top: 12px;
-  width: 20px;
-  height: 30px;
-  border-radius: 7px 7px 4px 4px;
-  background: #1a2530;
-  border: 1px solid rgba(232, 200, 150, 0.65);
+  transform: rotate(-90deg);
 }
 
 /* 玩家 */
 .fn__me {
   position: absolute;
-  width: 30px;
-  height: 30px;
-  margin: -15px 0 0 -15px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #3f7fae, #1b3c55);
-  border: 1px solid rgba(180, 226, 255, 0.9);
-  box-shadow: 0 0 16px rgba(120, 200, 255, 0.45);
+  width: 34px;
+  height: 36px;
+  margin: -18px 0 0 -17px;
   pointer-events: none;
-}
-.fn__me-dot {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 2px;
-  height: 14px;
-  margin: -14px 0 0 -1px;
-  transform-origin: 50% 100%;
-  background: linear-gradient(180deg, rgba(210, 240, 255, 0.95), rgba(210, 240, 255, 0));
-  border-radius: 1px;
+  transform-origin: 50% 50%;
+  filter: drop-shadow(0 0 10px rgba(120, 200, 255, 0.5));
 }
 
 /* 控制台与重启环 */
@@ -340,33 +308,13 @@
 
 .fn__guard {
   position: absolute;
-  width: 30px;
-  height: 46px;
-  margin: -36px 0 0 -15px;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
   pointer-events: none;
+  transform-origin: 50% 50%;
 }
-.fn__guard i {
-  position: absolute;
-  left: 10px;
-  top: 0;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #17222b;
-  border: 1px solid rgba(150, 220, 255, 0.6);
-}
-.fn__guard b {
-  position: absolute;
-  left: 5px;
-  top: 11px;
-  width: 20px;
-  height: 26px;
-  border-radius: 6px 6px 4px 4px;
-  background: #17222b;
-  border: 1px solid rgba(150, 220, 255, 0.6);
-}
-.fn__guard.is-chase i,
-.fn__guard.is-chase b { border-color: rgba(240, 130, 110, 0.9); }
+.fn__guard .mg-guard-art { filter: drop-shadow(0 0 8px rgba(120, 220, 255, 0.28)); }
 .fn__guard em {
   position: absolute;
   left: 50%;
@@ -395,12 +343,7 @@
 }
 
 /* 倒地的人：灯灭、变灰 */
-.fn__guard.is-down i,
-.fn__guard.is-down b {
-  border-color: rgba(150, 165, 175, 0.35);
-  background: #12171b;
-}
-.fn__guard.is-down { opacity: 0.55; }
+.fn__guard.is-down { opacity: 0.45; filter: grayscale(1); }
 
 /* 电击弧 */
 .fn__zap {
@@ -525,7 +468,13 @@
   to { opacity: 0; }
 }
 
-.fn__me.is-down {
-  transform: rotate(74deg) scale(0.92);
-  opacity: 0.85;
+
+
+
+/* 电击枪射程：一圈虚线，跟着玩家走 */
+.fn__range {
+  fill: none;
+  stroke: rgba(150, 232, 255, 0.75);
+  stroke-width: 1.6;
+  stroke-dasharray: 12 10;
 }

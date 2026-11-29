@@ -16,20 +16,22 @@ import {
 
 export type Phase = 'taser' | 'card' | 'boss' | 'hall' | 'defense' | 'rescue' | 'done'
 
-export const SPEED = 190
+export const SPEED = 240
 export const TASER_RANGE = 80
 export const BOSS_RANGE = 90
 export const CONSOLE_RANGE = 118
 export const DEFENSE_TOTAL = 20
 export const TACKLE_AT = 15
 export const RESCUE_TOTAL = 9.6
-export const ENEMY_SPEED = 95
-export const CHASE_SPEED = 150
+export const ENEMY_SPEED = 102
+export const CHASE_SPEED = 165
 export const SIGHT_R = 280
 export const SIGHT_HALF = (32 * Math.PI) / 180
-export const ZAP_RANGE = 130
+export const ZAP_RANGE = 240
 export const ZAP_CD = 1.5
 export const CATCH_DIST = 22
+export const TURN_RATE = (220 * Math.PI) / 180
+export const PATROL_PAUSE = 0.5
 export const LOST_LIMIT = 3
 export const CAUGHT_TIME = 1.1
 export const RAID_SPEED = 112
@@ -51,6 +53,11 @@ export interface Enemy {
   down: boolean
   /** 防守段冲控制台的人 */
   raid?: boolean
+  path: Pt[]
+  pathIdx: number
+  pathAt: number
+  goal: Pt | null
+  pause: number
 }
 
 export interface FinaleSim {
@@ -97,6 +104,11 @@ function seedEnemies(): Enemy[] {
     state: 'patrol' as const,
     lost: 0,
     down: false,
+    path: [],
+    pathIdx: 0,
+    pathAt: 0,
+    goal: null,
+    pause: 0,
   }))
 }
 
@@ -243,7 +255,8 @@ export function pathTo(from: Pt, to: Pt): Pt[] {
 /* ---------------- 推进 ---------------- */
 
 export function setTarget(sim: FinaleSim, p: Pt) {
-  if (sim.phase === 'boss' || sim.phase === 'defense' || sim.phase === 'rescue' || sim.phase === 'done') return
+  // 防守段也允许走位：四个门的压力才成立
+  if (sim.phase === 'boss' || sim.phase === 'rescue' || sim.phase === 'done') return
   const goal = clampTarget(p)
   sim.target = goal
   sim.path = pathTo(sim.player, goal)
@@ -299,6 +312,39 @@ function sees(sim: FinaleSim, e: Enemy): boolean {
   return !losBlocked(e.pos, sim.player)
 }
 
+/** 朝向按角速度转，不瞬间对齐 */
+function turnTo(e: Enemy, want: number, dt: number) {
+  let diff = want - e.dir
+  while (diff > Math.PI) diff -= Math.PI * 2
+  while (diff < -Math.PI) diff += Math.PI * 2
+  const max = TURN_RATE * dt
+  e.dir += Math.max(-max, Math.min(max, diff))
+}
+
+/** 沿 A* 路径走，绕开桌子和墙；每 replan 秒重算一次 */
+function follow(e: Enemy, target: Pt, speed: number, dt: number, now: number, replan: number) {
+  if (!e.goal || dist(e.goal, target) > 18 || now - e.pathAt > replan) {
+    e.goal = { ...target }
+    e.path = pathTo(e.pos, target)
+    e.pathIdx = 0
+    e.pathAt = now
+  }
+  const next = e.path[e.pathIdx] ?? target
+  turnTo(e, Math.atan2(next.y - e.pos.y, next.x - e.pos.x), dt)
+  const d = dist(e.pos, next)
+  const len = speed * dt
+  if (d <= len) {
+    e.pos = { ...next }
+    e.pathIdx += 1
+    if (e.pathIdx >= e.path.length) {
+      e.path = []
+      e.goal = null
+    }
+  } else {
+    e.pos = { x: e.pos.x + ((next.x - e.pos.x) / d) * len, y: e.pos.y + ((next.y - e.pos.y) / d) * len }
+  }
+}
+
 function step(e: Enemy, to: Pt, speed: number, dt: number) {
   const d = dist(e.pos, to)
   if (d < 0.001) return
@@ -345,7 +391,7 @@ function updateEnemies(sim: FinaleSim, dt: number) {
     }
 
     if (e.state === 'chase') {
-      step(e, sim.player, CHASE_SPEED, dt)
+      follow(e, sim.player, CHASE_SPEED, dt, sim.time, 0.3)
       if (hunting && dist(e.pos, sim.player) < CATCH_DIST) {
         sim.caught = CAUGHT_TIME
         return
@@ -355,15 +401,24 @@ function updateEnemies(sim: FinaleSim, dt: number) {
       if (dist(e.pos, home) < 8) {
         e.state = 'patrol'
         e.lost = 0
+        e.path = []
+        e.goal = null
       } else {
-        step(e, home, ENEMY_SPEED, dt)
+        follow(e, home, ENEMY_SPEED, dt, sim.time, 0.6)
       }
     } else {
       const next = e.route[e.leg] ?? e.route[0]
-      if (dist(e.pos, next) < 6) {
+      if (e.pause > 0) {
+        // 到点先停半秒再掉头，别一帧转 180°
+        e.pause -= dt
+        turnTo(e, Math.atan2(next.y - e.pos.y, next.x - e.pos.x), dt)
+      } else if (dist(e.pos, next) < 8) {
+        e.pause = PATROL_PAUSE
         e.leg = (e.leg + 1) % e.route.length
+        e.path = []
+        e.goal = null
       } else {
-        step(e, next, ENEMY_SPEED, dt)
+        follow(e, next, ENEMY_SPEED, dt, sim.time, 0.6)
       }
     }
   }
@@ -444,6 +499,11 @@ export function updateSim(sim: FinaleSim, dt: number) {
           lost: 0,
           down: false,
           raid: true,
+          path: [],
+          pathIdx: 0,
+          pathAt: 0,
+          goal: null,
+          pause: 0,
         })
         sim.spawned += 1
       }

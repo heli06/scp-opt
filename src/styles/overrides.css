@@ -380,3 +380,9 @@
 
 .wx__file.is-tap { cursor: pointer; }
 .wx__file-go { margin-left: auto; font-size: var(--fs-time); color: #576b95; }
+
+/* 两关共用的人物棋子 */
+.mg-guard-art,
+.mg-op-art { width: 100%; height: 100%; display: block; }
+.mg-op-art { animation: droneOpBreathe 2.8s ease-in-out infinite; }
+.mg-guard-art { filter: drop-shadow(0 0 7px rgba(255, 190, 110, 0.2)); }
