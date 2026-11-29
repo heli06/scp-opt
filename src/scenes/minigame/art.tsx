@@ -38,20 +38,22 @@ export function GuardArt({ state, tone = 'amber' }: { state?: string; tone?: Gua
   )
 }
 
-export type OpTone = 'blue' | 'pink'
+export type OpTone = 'blue' | 'pink' | 'black'
 
 const OP: Record<OpTone, { body: string; head: string; chest: string; rim: string; line: string }> = {
   blue: { body: '#356f9f', head: '#2c5b82', chest: '#244a6b', rim: '#8cc4ef', line: '#a9d8f7' },
   pink: { body: '#a85078', head: '#8c4062', chest: '#7a3555', rim: '#ffc2dc', line: '#ffd9e8' },
+  black: { body: '#05070a', head: '#03050a', chest: '#000000', rim: '#eef5fb', line: '#f4f9ff' },
 }
 
 /** 队员 / 李原：头盔、肩、胸甲、天线（天线指向前方）。tone=pink 给兔兔 */
 export function OperatorArt({ tone = 'blue' }: { tone?: OpTone } = {}) {
   const c = OP[tone]
+  const w = tone === 'black' ? 1.6 : 1
   return (
     <svg className="mg-op-art" viewBox="-15 -16 30 32" aria-hidden="true">
-      <ellipse cx="0" cy="-5" rx="4.4" ry="4.2" fill={c.head} stroke={c.rim} strokeWidth="1" />
-      <ellipse cx="0" cy="4" rx="8.2" ry="10" fill={c.body} stroke={c.rim} strokeWidth="1" />
+      <ellipse cx="0" cy="-5" rx="4.4" ry="4.2" fill={c.head} stroke={c.rim} strokeWidth={w} />
+      <ellipse cx="0" cy="4" rx="8.2" ry="10" fill={c.body} stroke={c.rim} strokeWidth={w} />
       <rect x="-6" y="6" width="12" height="5" rx="2.4" fill={c.chest} />
       <path d="M0 -9 L0 -18" stroke={c.line} strokeWidth="2.2" strokeLinecap="round" />
     </svg>

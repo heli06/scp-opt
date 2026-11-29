@@ -776,7 +776,7 @@ function startTackle(sim: FinaleSim) {
 /** 声波的发源地（A 的盾前）与波半径 */
 export const RESCUE_ORIGIN = { x: 470, y: 2332 }
 
-export const WAVE_MAX = 620
+export const WAVE_MAX = 900
 export const WAVE_AT = 3.0
 
 export function waveRadius(t: number): number {

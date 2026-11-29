@@ -239,6 +239,14 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
             </>
           ) : null}
 
+          {[
+            { x: 420, y: 390 }, { x: 980, y: 330 }, { x: 300, y: 760 }, { x: 1080, y: 760 },
+            { x: 1200, y: 1010 }, { x: 360, y: 1600 }, { x: 520, y: 2160 }, { x: 980, y: 2160 },
+          ].map((l, i) => (
+            <span key={'lamp' + i} className="fn__lamp" style={{ left: l.x, top: l.y }} />
+          ))}
+          <span className="fn__decal" style={{ left: 750, top: 2160 }} />
+
           {PROPS.map((p, i) => (
             <span
               key={'p' + i}
@@ -341,7 +349,7 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
               transform: `rotate(${(sim.dir * 180) / Math.PI + 90 + (sim.phase === 'tackle' || sim.phase === 'rescue' || sim.phase === 'done' ? 74 : 0)}deg) scale(${sim.phase === 'tackle' || sim.phase === 'rescue' || sim.phase === 'done' ? 0.92 : 1})`,
             }}
           >
-            <OperatorArt />
+            <OperatorArt tone="black" />
           </span>
 
           {/* 救援：三个门破门，人从门外走进来 */}
@@ -371,16 +379,16 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
                   const r = waveRadius(rt - delay)
                   if (r <= 6) return null
                   const face = Math.atan2(CONSOLE_AT.y - RESCUE_ORIGIN.y, CONSOLE_AT.x - RESCUE_ORIGIN.x)
-                  const a0 = face - Math.PI / 2
-                  const a1 = face + Math.PI / 2
+                  const a0 = face - (Math.PI * 5) / 6
+                  const a1 = face + (Math.PI * 5) / 6
                   const p0 = { x: RESCUE_ORIGIN.x + Math.cos(a0) * r, y: RESCUE_ORIGIN.y + Math.sin(a0) * r }
                   const p1 = { x: RESCUE_ORIGIN.x + Math.cos(a1) * r, y: RESCUE_ORIGIN.y + Math.sin(a1) * r }
                   return (
                     <path
                       key={'wv' + i}
                       className="fn__wave3"
-                      d={`M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`}
-                      opacity={Math.max(0.1, 1 - r / 640)}
+                      d={`M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 1 1 ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`}
+                      opacity={Math.max(0.12, 1 - r / 900)}
                     />
                   )
                 })}
@@ -510,6 +518,7 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
 
       {sim.phase === 'done' ? <div className="fn__fade" /> : null}
 
+      <span className="fn__vignette" aria-hidden="true" />
       <span className="fn__hint">
         {sim.phase === 'boss'
           ? '听他说完'
