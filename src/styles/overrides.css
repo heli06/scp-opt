@@ -226,3 +226,8 @@
 .report__text {
   white-space: pre-line;
 }
+
+/* 系统消息 / 撤回提示：外层是普通 div，align-self 不生效，这里补居中 */
+.wx__sys,
+.wx__recall,
+.wx__typing { text-align: center; }

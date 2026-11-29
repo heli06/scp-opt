@@ -190,9 +190,9 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
         {header('莉娜', () => setView('list'))}
         <div className="wx__body" ref={bodyRef}>
           <Chat lines={linaAll} self="me" />
-          {opts?.prompt ? <p className="wx__aside">{opts.prompt}</p> : null}
           {wrong ? <div className="wx__msg is-other">这是什么玩意儿？我没兴趣。</div> : null}
         </div>
+        {opts?.prompt ? <p className="wx__aside">{opts.prompt}</p> : null}
         {canPaste ? (
           <div className="wx__bar">
             <span className="wx__clip">{clipboard?.startsWith('MEME-') ? '模因图' : clipboard}</span>
@@ -215,8 +215,8 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
         {header(title, () => setView('list'))}
         <div className="wx__body" ref={bodyRef}>
           <Chat lines={lines} self="me" />
-          {opts?.prompt ? <p className="wx__aside">{opts.prompt}</p> : null}
         </div>
+        {opts?.prompt ? <p className="wx__aside">{opts.prompt}</p> : null}
         {choiceBar}
       </div>
     )

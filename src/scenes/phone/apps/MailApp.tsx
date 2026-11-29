@@ -24,6 +24,8 @@ export function MailApp({ onBack, onDownload, wiping, destroyed }: MailAppProps)
   const inbox = flags['mail.mcd'] === true ? [MCD_MAIL, ...base] : base
   const step = SCRIPT[cursor]
   const opts = step?.t === 'choice' ? choice : null
+  // 只有「邮件里的选项」（没有 thread）才贴在邮件下面；通讯里的选项不该串到这里
+  const mailChoice = step?.t === 'choice' && !step.thread ? opts : null
   const [openId, setOpenId] = useState<string | null>(() => {
     if (!import.meta.env.DEV) return null
     const id = new URLSearchParams(window.location.search).get('mail')
@@ -48,10 +50,10 @@ export function MailApp({ onBack, onDownload, wiping, destroyed }: MailAppProps)
       {open ? (
         <>
           <MailDetail mail={open} wiping={wiping} destroyed={destroyed} onDownload={onDownload} />
-          {open.id === 'mcd' && opts ? (
+          {open.id === 'mcd' && mailChoice ? (
             <div className="link-choice">
               <div className="link-choice__row">
-                {opts.options.map((o, i) => (
+                {mailChoice.options.map((o, i) => (
                   <button
                     key={o.label}
                     type="button"
@@ -110,7 +112,8 @@ function MailDetail({
   destroyed: boolean
   onDownload: () => void
 }) {
-  const gone = destroyed || wiping
+  // 只有作业邮件会经历擦除/销毁；别把这条状态套到收件箱里其它邮件上
+  const gone = mail.id === 'assignment' && (destroyed || wiping)
   const [progress, setProgress] = useState<number | null>(null)
 
   // 擦除动画只是视觉，真正的移除由计时器保证
@@ -150,7 +153,7 @@ function MailDetail({
           <span className="maildetail__time">{mail.time}</span>
         </div>
 
-        {wiping && !cleared ? (
+        {wiping && !cleared && mail.id === 'assignment' ? (
           <div className="maildetail__body is-wiping">
             {(mail.body ?? []).map((p, i) => (
               <p key={i} style={{ animationDelay: `${i * 70}ms` }}>

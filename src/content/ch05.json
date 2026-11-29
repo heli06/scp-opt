@@ -39,10 +39,10 @@
 
     { "t": "setFlag", "key": "ch05.ask.sylvia", "value": true },
     { "t": "push", "thread": "sylvia", "delay": 1200, "at": "11月26日 08:24" },
-    { "t": "chat", "who": "sylvia", "text": "笨蛋原，竟然搞出这种事情" },
     {
       "t": "choice",
       "thread": "sylvia",
+      "prompt": "得赶紧把昨晚的事跟兔兔说清楚。",
       "options": [
         {
           "label": "昨天行动搞砸了，莉娜好像察觉到我们的事情了，不然使用记忆清除？",
@@ -50,6 +50,7 @@
         }
       ]
     },
+    { "t": "chat", "who": "sylvia", "text": "笨蛋原，竟然搞出这种事情" },
     { "t": "setFlag", "key": "ch05.ask.sylvia", "value": false },
     { "t": "chat", "who": "sylvia", "text": "接下来你看我操作" },
 

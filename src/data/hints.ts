@@ -1,4 +1,13 @@
 import type { Flags } from '../core/types'
+import { SCRIPT } from '../core/script'
+
+/** 用「剧情标记」而不是写死的下标，脚本增删行也不会错位 */
+function markAt(key: string): number {
+  const i = SCRIPT.findIndex((s) => s.t === 'mark' && s.key === key)
+  return i < 0 ? Number.POSITIVE_INFINITY : i
+}
+const CH05 = markAt('cp.ch05.start')
+const CH06 = markAt('cp.ch06.mail')
 
 /**
  * 大肥鱼的指引：看「玩家已经做完了什么」，不看剧情走到第几条。
@@ -45,6 +54,31 @@ export function hintsAt(cursor: number, flags: Flags): string[] {
       return [`还剩 ${who} 没审。`, `回「通讯」页点 ${who} 的会话，接着问完。`]
     }
     return ['两段都审完了，Sylvia 马上会来找你。']
+  }
+
+  // 第五幕：早上收尾 → 夜里行动 → 数据中心（这一段原来没有分支，提示会一直停在 9 楼）
+  if (cursor >= CH05 && cursor < CH06) {
+    if (flags['ch05.ask.sylvia'] === true) {
+      return ['去「通讯」找 Sylvia，把昨天的事说清楚。', '她知道了才好安排下一步。']
+    }
+    if (flags['wx.team'] !== true) {
+      return ['莉娜还在等你解释。看手机，回她的话。']
+    }
+    return ['今晚要进数据中心，跟着兔兔的安排走。', '该动手的时候，界面里会告诉我。']
+  }
+
+  // 第六幕：MCD 邮件 → 找主管要密钥 → 稳定锚
+  if (cursor >= CH06) {
+    if (flags['mail.mcd'] !== true) {
+      return ['看手机，站点出事了。', '兔兔应该在通讯里等你。']
+    }
+    if (flags['mail.refuse'] !== true) {
+      return ['收件箱里有一封 MCD 发来的邮件。', '看完再决定怎么回。']
+    }
+    if (flags['key.got'] !== true) {
+      return ['去会议室找站点主管，要稳定锚的临时密钥。']
+    }
+    return ['去稳定锚大厅，刷卡重启。']
   }
 
   // 第四幕：钓鱼取证 → 夜探
