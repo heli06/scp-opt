@@ -436,3 +436,69 @@
   text-align: center;
   vertical-align: 2px;
 }
+
+/* 站点级通知：全宽通栏，和应用横幅在结构上就不一样 */
+.tk__banner.is-station {
+  left: 0;
+  right: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px;
+  background: rgba(34, 28, 14, 0.96);
+  border-top: 1px solid rgba(220, 178, 90, 0.45);
+  border-bottom: 1px solid rgba(220, 178, 90, 0.45);
+  color: #f0d9a8;
+  font-size: var(--fs-sub);
+}
+.tk__banner.is-station.is-alarm {
+  background: rgba(46, 18, 14, 0.96);
+  border-color: rgba(228, 110, 80, 0.55);
+  color: #ffd2c6;
+}
+.tk__seal {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1.5px solid currentColor;
+  position: relative;
+  opacity: 0.85;
+}
+.tk__seal::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.tk__msgs { padding: 20px 22px; }
+
+.link-tab.is-dead {
+  color: rgba(120, 132, 140, 0.28);
+  text-decoration: line-through;
+}
+.link-chat__online.is-dead { color: rgba(200, 120, 110, 0.75); }
+
+/* 跳过按钮去掉 UA 默认的白底 */
+.tk__skip {
+  background: transparent;
+  border: 0;
+  padding: 8px 12px;
+  font: inherit;
+  color: rgba(200, 215, 225, 0.35);
+}
+.tk__skip:hover { color: rgba(200, 215, 225, 0.6); }
+
+/* 顶栏右下角的在线状态别被切 */
+.tk .link-chat__online {
+  flex: none;
+  margin-right: 10px;
+  padding: 4px 10px;
+}

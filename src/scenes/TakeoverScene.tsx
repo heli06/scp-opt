@@ -88,24 +88,32 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
   return (
     <div className={ending ? 'tk tk--ending' : 'tk'}>
       <div className="tk__phone">
-        <div className="tk__bar">
-          <span className="tk__back">‹</span>
-          <span className="tk__barname">{mePage ? '我的' : breaking ? '—' : '兔兔'}</span>
-          <span className="tk__close">关闭</span>
+        <div className="link-chat__head">
+          <span className="link-chat__back">‹ 通讯</span>
+          <span className="link-chat__who">{mePage ? '我的' : breaking ? '—' : 'Sylvia'}</span>
+          <span className={breaking ? 'link-chat__online is-dead' : 'link-chat__online'}>
+            {breaking ? '离线' : '在线'}
+          </span>
         </div>
 
         {banner1 ? (
-          <div className="tk__banner">
-            <b>站点通知</b> · 4 号斯克兰顿现实稳定锚开始检修
+          <div className="tk__banner is-station">
+            <i className="tk__seal" />
+            <span>
+              <b>站点通知</b> · 4 号斯克兰顿现实稳定锚开始检修
+            </span>
           </div>
         ) : null}
         {banner2 ? (
-          <div className="tk__banner is-alarm">
-            <b>全站警报</b> · {garble('检测到不明数字模因异常正在入侵', alarmGarble)}
+          <div className="tk__banner is-station is-alarm">
+            <i className="tk__seal" />
+            <span>
+              <b>全站警报</b> · {garble('检测到不明数字模因异常正在入侵', alarmGarble)}
+            </span>
           </div>
         ) : null}
 
-        <div className="tk__body">
+        <div className="link-chat__msgs tk__msgs">
           {mePage ? (
             <div className="tk__me">
               <div className="tk__avatar"> </div>
@@ -147,9 +155,9 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
           </div>
         ) : null}
 
-        <div className="tk__tabs">
+        <div className="link__tabs">
           {TABS.map((label, i) => (
-            <span key={label} className={i < deadTabs ? 'tk__tab is-dead' : 'tk__tab'}>
+            <span key={label} className={i < deadTabs ? 'link-tab is-dead' : i === 0 ? 'link-tab is-on' : 'link-tab'}>
               {label}
             </span>
           ))}
