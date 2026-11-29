@@ -44,7 +44,7 @@ interface View {
   ending: { title: string; lines: string[]; bad?: boolean } | null
   hint: string | null
   map: { sceneId: string; spawn: string } | null
-  minigame: { kind: 'drone' | 'defense' | 'taser'; hint?: string } | null
+  minigame: { kind: 'drone' | 'finale'; hint?: string } | null
   bubble: { text: string; comm: boolean; narr: boolean; who?: string; at?: { x: number; y: number } } | null
   waiting: { event: MapEvent; zone?: string; thread?: string } | null
   phoneApp: string | null

@@ -34,7 +34,7 @@ export type Step =
     }
   | { t: 'map'; scene: string; spawn: string }
   /** 实时小游戏：无人机引诱、电击枪防守 */
-  | { t: 'minigame'; kind: 'drone' | 'defense' | 'taser'; hint?: string }
+  | { t: 'minigame'; kind: 'drone' | 'finale'; hint?: string }
   /** 夺权演出：SCP-Link 内部被逐层改写，播完自动继续 */
   | { t: 'takeover' }
   | {

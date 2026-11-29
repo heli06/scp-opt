@@ -940,6 +940,23 @@ async function main() {
           continue
         }
       }
+      const fn = await evaluate(`window.__fn ? window.__fn.state() : null`)
+      if (fn) {
+        if (fn.phase === 'hall' && fn.near) {
+          await evaluate(`window.__fn.swipe()`)
+          await sleep(500)
+          continue
+        }
+        const where =
+          fn.phase === 'taser' ? 'taser' : fn.phase === 'card' ? 'boss' : fn.phase === 'hall' ? 'console' : null
+        if (where) {
+          await evaluate(`window.__fn.go('${where}')`)
+          await sleep(700)
+          continue
+        }
+        await sleep(600)
+        continue
+      }
       await sleep(400)
       continue
     }

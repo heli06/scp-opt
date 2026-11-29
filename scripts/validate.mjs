@@ -110,11 +110,11 @@ for (const file of entries) {
       fail(file, i, `未知指令类型 t=${step.t}`)
       return
     }
-    if (step.t === 'minigame' && !['drone', 'defense', 'taser'].includes(step.kind)) {
+    if (step.t === 'minigame' && !['drone', 'finale'].includes(step.kind)) {
       fail(file, i, `minigame 的 kind 不认识：${step.kind}`)
       return
     }
-    if (step.t === 'minigame' && !['drone', 'defense', 'taser'].includes(step.kind)) {
+    if (step.t === 'minigame' && !['drone', 'finale'].includes(step.kind)) {
       fail(file, i, `minigame 的 kind 不认识：${step.kind}`)
       return
     }

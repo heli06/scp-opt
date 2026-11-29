@@ -105,17 +105,8 @@
 
     { "t": "mark", "key": "cp.ch06.taser" },
     { "t": "cinematic", "style": "subtitle", "lines": ["兔兔的工位。抽屉里那把电击枪还在。", "走廊上有两个人迎了过来——眼神不对。"] },
-    { "t": "minigame", "kind": "taser", "hint": "点一下靠近的人，电击枪有冷却" },
-
-    { "t": "cinematic", "style": "subtitle", "lines": ["会议室的门虚掩着。长桌旁只坐着一个人。"] },
-    { "t": "cinematic", "style": "subtitle", "lines": ["陈恪：竟然是站点的新人，本事不小啊。", "李原：主管，稳定锚的临时密钥——", "陈恪：这张卡拿去，刷一下就行。能不能保住站点，看你了。"] },
-    { "t": "setFlag", "key": "key.got", "value": true },
-
     { "t": "mark", "key": "cp.ch06.anchor" },
-    { "t": "cinematic", "style": "subtitle", "lines": ["稳定锚大厅。卡片刷过，重启程序开始倒计时。", "身后的门一扇接一扇被推开。"] },
-    { "t": "minigame", "kind": "defense", "hint": "守住控制台，撑到兔兔赶到" },
-
-    { "t": "cinematic", "style": "subtitle", "lines": ["枪声从门口响起。", "兔兔带着人冲了进来。", "你看见天花板在转，然后什么都听不见了。"] },
+    { "t": "minigame", "kind": "finale", "hint": "潜行到兔兔的工位拿电击枪，再去会议室找主管；最后守住稳定锚" },
     { "t": "end", "title": "终局", "lines": ["稳定锚重启完成。", "杭州分站恢复了正常。", "你醒来的时候，病房窗外的天已经黑了。"] },
 
     { "t": "badend", "id": "mcd", "title": "加入 MCD", "lines": ["你签了字。", "第二天，你拿到了新的工牌。", "玻璃门在身后合上，没有一点声音。"] }

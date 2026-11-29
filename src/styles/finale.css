@@ -1,0 +1,320 @@
+/* 终局：基金会站点 */
+
+.fn {
+  position: absolute;
+  inset: 0;
+  width: 750px;
+  height: 1248px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  background: #05080c;
+  font-family: inherit;
+  user-select: none;
+  touch-action: none;
+}
+
+.fn__view {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 750px;
+  height: 1248px;
+  overflow: hidden;
+}
+
+.fn__world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1500px;
+  height: 2600px;
+  will-change: transform;
+}
+
+.fn__room {
+  position: absolute;
+  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.75);
+  border: 1px solid rgba(120, 170, 205, 0.1);
+}
+
+.fn__block {
+  position: absolute;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #1a242e, #0b1117);
+  border: 1px solid rgba(120, 160, 190, 0.16);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+.fn__block.is-wall {
+  background: linear-gradient(180deg, #253340, #101820);
+  border-color: rgba(140, 190, 220, 0.2);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+
+.fn__block.is-desk {
+  background: linear-gradient(180deg, #1b2731, #0e151c);
+  border-color: rgba(130, 175, 205, 0.22);
+}
+
+.fn__label {
+  position: absolute;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(6, 10, 14, 0.6);
+  font-size: var(--fs-time);
+  letter-spacing: 0.08em;
+  color: rgba(190, 220, 240, 0.5);
+  pointer-events: none;
+}
+
+/* 电击枪 */
+.fn__taser {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 4px;
+  background: #ffd479;
+  box-shadow: 0 0 14px rgba(255, 212, 121, 0.8);
+  animation: fnPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes fnPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* 主管 */
+.fn__boss {
+  position: absolute;
+  width: 30px;
+  height: 52px;
+  margin: -40px 0 0 -15px;
+  pointer-events: none;
+}
+.fn__boss i {
+  position: absolute;
+  left: 10px;
+  top: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #1a2530;
+  border: 1px solid rgba(232, 200, 150, 0.65);
+}
+.fn__boss b {
+  position: absolute;
+  left: 5px;
+  top: 12px;
+  width: 20px;
+  height: 30px;
+  border-radius: 7px 7px 4px 4px;
+  background: #1a2530;
+  border: 1px solid rgba(232, 200, 150, 0.65);
+}
+
+/* 玩家 */
+.fn__me {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #3f7fae, #1b3c55);
+  border: 1px solid rgba(180, 226, 255, 0.9);
+  box-shadow: 0 0 16px rgba(120, 200, 255, 0.45);
+  pointer-events: none;
+}
+.fn__me-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 14px;
+  margin: -14px 0 0 -1px;
+  transform-origin: 50% 100%;
+  background: linear-gradient(180deg, rgba(210, 240, 255, 0.95), rgba(210, 240, 255, 0));
+  border-radius: 1px;
+}
+
+/* 控制台与重启环 */
+.fn__console {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #24404f, #101c24);
+  border: 1px solid rgba(150, 215, 245, 0.45);
+  box-shadow: 0 0 30px rgba(80, 170, 220, 0.25);
+  pointer-events: none;
+}
+.fn__ring {
+  position: absolute;
+  left: -40px;
+  top: -40px;
+  width: 200px;
+  height: 200px;
+  transform: rotate(-90deg);
+}
+.fn__ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 6;
+}
+.fn__ring-fg {
+  fill: none;
+  stroke: #b99350;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke 0.2s linear;
+}
+.fn__ring-fg.is-paused { stroke: #d4574f; }
+.fn__ring-fg.is-done { stroke: #5fd38a; }
+
+/* 主管对话 */
+.fn__say {
+  position: absolute;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.fn__say p {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(8, 14, 20, 0.92);
+  border: 1px solid rgba(150, 190, 215, 0.2);
+  font-size: var(--fs-time);
+  line-height: 1.5;
+  color: rgba(226, 240, 250, 0.9);
+}
+
+/* HUD */
+.fn__top {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 14px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.fn__tag {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(8, 14, 20, 0.8);
+  border: 1px solid rgba(150, 190, 215, 0.16);
+  font-size: var(--fs-time);
+  color: rgba(190, 220, 240, 0.6);
+}
+.fn__obj {
+  font-size: var(--fs-time);
+  color: rgba(226, 240, 250, 0.85);
+}
+
+.fn__toast {
+  position: absolute;
+  left: 50%;
+  top: 96px;
+  z-index: 12;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(10, 18, 26, 0.92);
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  font-size: var(--fs-time);
+  color: #cfeaff;
+  animation: fnToast 0.24s ease-out;
+}
+
+@keyframes fnToast {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+}
+
+.fn__swipe {
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  z-index: 12;
+  transform: translateX(-50%);
+  padding: 20px 40px;
+  border-radius: 14px;
+  border: 1px solid rgba(120, 210, 255, 0.55);
+  background: rgba(20, 52, 70, 0.92);
+  font-size: var(--fs-body);
+  color: #d8f2ff;
+}
+
+.fn__guard {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 84px;
+  z-index: 11;
+  text-align: center;
+  pointer-events: none;
+}
+.fn__guard-title {
+  margin: 0;
+  font-size: var(--fs-body);
+  letter-spacing: 0.2em;
+  color: #e8c987;
+}
+.fn__guard-sub {
+  margin: 6px 0 0;
+  font-size: var(--fs-time);
+  color: rgba(200, 225, 240, 0.6);
+}
+
+.fn__rescue {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  bottom: 150px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+  pointer-events: none;
+}
+.fn__rescue-line {
+  margin: 0;
+  font-size: var(--fs-sub);
+  line-height: 1.6;
+  color: rgba(226, 240, 250, 0.9);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+}
+.fn__rescue-line.is-sylvia { color: #ffd9a8; }
+
+.fn__fade {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: #000;
+  animation: fnFade 0.9s ease-in forwards;
+}
+
+@keyframes fnFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.fn__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  z-index: 10;
+  text-align: center;
+  font-size: var(--fs-time);
+  color: rgba(170, 200, 220, 0.45);
+  pointer-events: none;
+}
