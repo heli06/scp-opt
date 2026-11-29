@@ -252,7 +252,7 @@
   color: #d8f2ff;
 }
 
-.fn__guard {
+.fn__guard-hud {
   position: absolute;
   left: 0;
   right: 0;
@@ -261,13 +261,13 @@
   text-align: center;
   pointer-events: none;
 }
-.fn__guard-title {
+.fn__guard-hud-title {
   margin: 0;
   font-size: var(--fs-body);
   letter-spacing: 0.2em;
   color: #e8c987;
 }
-.fn__guard-sub {
+.fn__guard-hud-sub {
   margin: 6px 0 0;
   font-size: var(--fs-time);
   color: rgba(200, 225, 240, 0.6);
@@ -437,3 +437,95 @@
   color: #cfefff;
 }
 .fn__zap-chip.is-cool { opacity: 0.55; }
+
+/* 救援段：破门白闪 / 盾 / 声波 / 探照灯 */
+.fn__breach {
+  position: absolute;
+  border-radius: 8px;
+  background: radial-gradient(circle at 50% 40%, rgba(235, 248, 255, 0.55), rgba(200, 230, 255, 0.05) 60%, transparent 75%);
+  animation: fnBreach 0.9s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes fnBreach {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.fn__shield {
+  position: absolute;
+  width: 40px;
+  height: 20px;
+  margin: -10px 0 0 -20px;
+  border-radius: 6px;
+  background: #223243;
+  border: 1px solid rgba(180, 225, 255, 0.75);
+  box-shadow: 0 0 18px rgba(130, 200, 255, 0.45);
+  pointer-events: none;
+}
+.fn__shield.is-a { border-color: rgba(160, 220, 255, 0.85); }
+.fn__shield.is-b { border-color: rgba(255, 214, 150, 0.85); }
+
+.fn__sil {
+  position: absolute;
+  width: 22px;
+  height: 40px;
+  margin: -34px 0 0 -11px;
+  border-radius: 6px;
+  background: #101a22;
+  border: 1px solid rgba(140, 180, 210, 0.3);
+  pointer-events: none;
+}
+
+.fn__wave {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  border: 2px solid rgba(160, 225, 255, 0.85);
+  opacity: 0;
+  animation: fnWave 1.1s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes fnWave {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(6); opacity: 0; }
+}
+
+.fn__spot {
+  position: absolute;
+  width: 260px;
+  height: 620px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 20%, rgba(220, 240, 255, 0.22), transparent 70%);
+  transform: rotate(14deg);
+  animation: fnSpot 2.2s ease-in-out forwards;
+  pointer-events: none;
+}
+
+@keyframes fnSpot {
+  from { transform: rotate(14deg) translateX(0); opacity: 0.9; }
+  to { transform: rotate(14deg) translateX(560px); opacity: 0.2; }
+}
+
+.fn__zap-hold {
+  position: absolute;
+  width: 120px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(190, 245, 255, 0.95), rgba(190, 245, 255, 0));
+  animation: fnZapHold 0.9s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes fnZapHold {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.fn__me.is-down {
+  transform: rotate(74deg) scale(0.92);
+  opacity: 0.85;
+}

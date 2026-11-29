@@ -204,7 +204,7 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
                 className={
                   'fn__ring-fg' +
                   (sim.paused ? ' is-paused' : '') +
-                  (sim.phase === 'rescue' || sim.phase === 'done' ? ' is-done' : '')
+                  ((sim.phase === 'rescue' && sim.rescueT > 4.6) || sim.phase === 'done' ? ' is-done' : '')
                 }
                 strokeDasharray={`${Math.max(0, Math.min(1, sim.progress)) * 540} 540`}
               />
@@ -214,7 +214,7 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
           {/* 被控员工：视锥 + 人 */}
           <svg className="fn__cones" viewBox={`0 0 ${MAP_W} ${MAP_H}`} aria-hidden="true">
             {sim.enemies.map((e) =>
-              e.down ? null : (
+              e.down || e.raid ? null : (
               <polygon
                 key={'c' + e.id}
                 className={'fn__cone' + (e.state === 'chase' ? ' is-alert' : '')}
@@ -244,8 +244,40 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
             </span>
           ))}
 
+          {/* 救援：破门、盾、声波、探照灯 */}
+          {sim.phase === 'rescue' || sim.phase === 'done' ? (
+            <>
+              {sim.rescueT < 0.9 ? <span className="fn__breach" style={{ left: 380, top: 1800, width: 740, height: 720 }} /> : null}
+              {sim.rescueT > 0.4 ? (
+                <>
+                  <span className="fn__shield is-a" style={{ left: 610, top: 2140 }} />
+                  <span className="fn__shield is-a" style={{ left: 650, top: 2240 }} />
+                  <span className="fn__shield is-b" style={{ left: 890, top: 2140 }} />
+                  <span className="fn__sil" style={{ left: 700, top: 1836 }} />
+                  <span className="fn__sil" style={{ left: 750, top: 2478 }} />
+                </>
+              ) : null}
+              {sim.rescueT > 1.2 && sim.rescueT < 3.4 ? (
+                <>
+                  <span className="fn__wave" style={{ left: 640, top: 2190, animationDelay: '0s' }} />
+                  <span className="fn__wave" style={{ left: 640, top: 2190, animationDelay: '0.25s' }} />
+                  <span className="fn__wave" style={{ left: 640, top: 2190, animationDelay: '0.5s' }} />
+                </>
+              ) : null}
+              {sim.rescueT > 2.6 && sim.rescueT < 5 ? (
+                <span className="fn__spot" style={{ left: 400, top: 2060 }} />
+              ) : null}
+              {sim.rescueT > 3.4 && sim.rescueT < 4.4 ? (
+                <span className="fn__zap-hold" style={{ left: 900, top: 2150 }} />
+              ) : null}
+            </>
+          ) : null}
+
           {/* 玩家 */}
-          <span className="fn__me" style={{ left: sim.player.x, top: sim.player.y }}>
+          <span
+            className={'fn__me' + (sim.phase === 'rescue' || sim.phase === 'done' ? ' is-down' : '')}
+            style={{ left: sim.player.x, top: sim.player.y }}
+          >
             <span className="fn__me-dot" style={{ transform: `rotate(${(sim.dir * 180) / Math.PI + 90}deg)` }} />
           </span>
 
@@ -294,18 +326,20 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
       ) : null}
 
       {sim.phase === 'defense' ? (
-        <div className="fn__guard">
-          <p className="fn__guard-title">重启中</p>
-          <p className="fn__guard-sub">
-            被控制的人正在从四个门涌进来 · {Math.max(0, Math.ceil(15 - sim.t))} 秒
+        <div className="fn__guard-hud">
+          <p className="fn__guard-hud-title">重启中</p>
+          <p className="fn__guard-hud-sub">
+            {sim.paused
+              ? '控制台被逼近，进度暂停'
+              : `被控制的人正在从四个门涌进来 · ${Math.max(0, Math.ceil(15 - sim.t))} 秒`}
           </p>
         </div>
       ) : null}
 
       {sim.phase === 'rescue' || sim.phase === 'done' ? (
         <div className="fn__rescue">
-          {sim.rescueT > 3.2 ? <p className="fn__rescue-line is-sylvia">{RESCUE_LINES.sylvia}</p> : null}
-          {sim.rescueT > 5.6 ? <p className="fn__rescue-line">{RESCUE_LINES.medic}</p> : null}
+          {sim.rescueT > 6 ? <p className="fn__rescue-line is-sylvia">{RESCUE_LINES.sylvia}</p> : null}
+          {sim.rescueT > 8.4 ? <p className="fn__rescue-line">{RESCUE_LINES.medic}</p> : null}
         </div>
       ) : null}
 

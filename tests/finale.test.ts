@@ -180,3 +180,43 @@ describe('终局关卡：电击枪', () => {
     expect(e.down).toBe(false)
   })
 })
+
+describe('终局关卡：防守', () => {
+  it('按表刷人，有人逼近控制台就暂停进度', () => {
+    const sim = createSim()
+    sim.ghost = true
+    sim.taser = true
+    sim.card = true
+    sim.phase = 'defense'
+    sim.t = 0
+    sim.progress = 0
+
+    for (let t = 0; t < 2.2; t += 0.05) updateSim(sim, 0.05)
+    const raids = sim.enemies.filter((e) => e.raid)
+    expect(raids.length).toBe(1)
+
+    // 把人挪到控制台边上：进度必须停住
+    raids[0].pos = { x: CONSOLE_AT.x, y: CONSOLE_AT.y + 60 }
+    updateSim(sim, 0.05)
+    expect(sim.paused).toBe(true)
+    const p = sim.progress
+    for (let t = 0; t < 1; t += 0.05) updateSim(sim, 0.05)
+    expect(sim.progress).toBe(p)
+
+    // 电倒之后恢复
+    sim.player = { x: CONSOLE_AT.x, y: CONSOLE_AT.y + 100 }
+    expect(zapAt(sim, raids[0].id)).toBe('hit')
+    updateSim(sim, 0.05)
+    expect(sim.paused).toBe(false)
+    expect(sim.progress).toBeGreaterThan(p)
+  })
+
+  it('15 秒一定被按倒，不管进度多少', () => {
+    const sim = createSim()
+    sim.ghost = true
+    sim.phase = 'defense'
+    sim.t = 0
+    for (let t = 0; t < 15.2; t += 0.1) updateSim(sim, 0.1)
+    expect(sim.phase).toBe('rescue')
+  })
+})

@@ -3,6 +3,7 @@ import {
   BOSS_LINES,
   CELL,
   CONSOLE_AT,
+  GATES,
   MAP_H,
   MAP_W,
   PATROLS,
@@ -31,6 +32,12 @@ export const ZAP_CD = 1.5
 export const CATCH_DIST = 22
 export const LOST_LIMIT = 3
 export const CAUGHT_TIME = 1.1
+export const RAID_SPEED = 112
+/** 冲到离控制台这么近就停下按台 */
+export const RAID_STOP = 74
+export const RAID_PAUSE = 82
+/** 9 个人：前 10 秒 4 个，后 10 秒 5 个 */
+export const RAID_WAVES = [1, 3.5, 6, 8.5, 10.2, 11.6, 12.8, 13.8, 14.6]
 
 export interface Enemy {
   id: number
@@ -42,6 +49,8 @@ export interface Enemy {
   lost: number
   /** 被电倒：灯灭、原地不动、不再有视锥 */
   down: boolean
+  /** 防守段冲控制台的人 */
+  raid?: boolean
 }
 
 export interface FinaleSim {
@@ -72,6 +81,8 @@ export interface FinaleSim {
   cool: number
   /** 电击弧的表现 */
   zap: { from: Pt; to: Pt; t: number } | null
+  /** 防守段已经刷出几个人 */
+  spawned: number
 }
 
 export const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -112,6 +123,7 @@ export function createSim(): FinaleSim {
     ghost: false,
     cool: 0,
     zap: null,
+    spawned: 0,
   }
 }
 
@@ -320,7 +332,7 @@ export function resetEnemies(sim: FinaleSim) {
 function updateEnemies(sim: FinaleSim, dt: number) {
   const hunting = sim.phase === 'taser' || sim.phase === 'card' || sim.phase === 'hall'
   for (const e of sim.enemies) {
-    if (e.down) continue
+    if (e.down || e.raid) continue
     if (hunting && sees(sim, e)) {
       e.state = 'chase'
       e.lost = 0
@@ -420,7 +432,24 @@ export function updateSim(sim: FinaleSim, dt: number) {
       break
     }
     case 'defense': {
-      sim.progress = Math.min(1, sim.t / DEFENSE_TOTAL)
+      while (sim.spawned < RAID_WAVES.length && sim.t >= RAID_WAVES[sim.spawned]) {
+        const gate = GATES[sim.spawned % GATES.length]
+        sim.enemies.push({
+          id: 100 + sim.spawned,
+          pos: { ...gate.at },
+          dir: Math.PI / 2,
+          route: [{ ...gate.at }],
+          leg: 0,
+          state: 'patrol',
+          lost: 0,
+          down: false,
+          raid: true,
+        })
+        sim.spawned += 1
+      }
+      const alive = sim.enemies.filter((e) => e.raid && !e.down)
+      sim.paused = alive.some((e) => dist(e.pos, CONSOLE_AT) < RAID_PAUSE)
+      if (!sim.paused) sim.progress = Math.min(0.75, sim.progress + dt / DEFENSE_TOTAL)
       if (sim.t >= TACKLE_AT) {
         sim.phase = 'rescue'
         sim.t = 0
@@ -430,6 +459,10 @@ export function updateSim(sim: FinaleSim, dt: number) {
     }
     case 'rescue': {
       sim.rescueT += dt
+      // 声波器一扫，冲进来的人全部熄灯
+      if (sim.rescueT > 1.2) {
+        for (const e of sim.enemies) if (e.raid) e.down = true
+      }
       if (sim.rescueT >= RESCUE_TOTAL) {
         sim.phase = 'done'
         sim.t = 0
@@ -440,7 +473,12 @@ export function updateSim(sim: FinaleSim, dt: number) {
       break
   }
 
-  if (!sim.ghost && sim.phase !== 'defense' && sim.phase !== 'rescue' && sim.phase !== 'done') {
+  if (sim.phase === 'defense') {
+    for (const e of sim.enemies) {
+      if (!e.raid || e.down) continue
+      if (dist(e.pos, CONSOLE_AT) > RAID_STOP) step(e, CONSOLE_AT, RAID_SPEED, dt)
+    }
+  } else if (!sim.ghost && sim.phase !== 'rescue' && sim.phase !== 'done') {
     updateEnemies(sim, dt)
   }
 }
