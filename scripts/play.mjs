@@ -741,7 +741,11 @@ const MILESTONES = [
   ['拒绝 MCD', (s) => s.flags['mail.refuse'] === true],
   ['装上 skill', (s) => s.flags['skill.installed'] === true],
   ['拿到稳定锚卡', (s) => s.flags['key.got'] === true],
-  ['走到结局', (s) => s.scene === 'end'],
+  ['日后谈开始', (s) => s.flags['after.start'] === true],
+  ['看完通报与文档', (s) => s.flags['read.after.notice'] === true && s.flags['read.after.doc'] === true],
+  ['莉娜告别', (s) => s.flags['after.lina'] === true],
+  ['兔兔的悄悄话', (s) => (s.texts.tutu ?? '').includes('A secret makes a woman woman')],
+  ['进入自由探索', (s) => s.flags['pet.said.after'] === true],
 ]
 
 function reached(s) {
@@ -772,6 +776,8 @@ async function main() {
     const at = MILESTONES.findIndex(([n]) => n === '数据中心潜入')
     if (at < 0) throw new Error('切片缺少「数据中心潜入」这个里程碑')
     seeded = MILESTONES.slice(0, at + 1).map(([n]) => n)
+    // 从第六幕后半段起跑时，夺权演出已经过去；它没有 flag，只能手动记为已过
+    if (SLICE.startsWith('cp.ch06.') || SLICE.startsWith('cp.ch07.')) seeded.push('汇报触发夺权')
     console.log(`切片：从检查点「${SLICE}」起跑，之前的 ${seeded.length} 个里程碑视为已过`)
   } else if (FROM) {
     const { readFileSync } = await import('node:fs')
@@ -829,17 +835,25 @@ async function main() {
       return
     }
 
-    if (d.end && !d.badEnd) {
-      await shot('play-end')
-      const miss = MILESTONES.filter(([n]) => !marked.has(n)).map(([n]) => n)
-      console.log(`\n通关，用时 ${((Date.now() - t0) / 1000).toFixed(1)}s，进度 ${s.cursor}`)
-      if (miss.length) {
-        console.log(`未经过的里程碑：${miss.join(' / ')}`)
-        process.exitCode = 1
-      } else {
-        console.log('所有里程碑都经过了')
+    // 日后谈没有 end 场景：大肥鱼说完「知道了」就进自由探索
+    if (s.flags['after.done'] === true) {
+      if (await evaluate(`!!document.querySelector('.pet-bubble')`)) {
+        await dismissPet()
+        await sleep(500)
+        continue
       }
-      return
+      if (s.flags['pet.said.after'] === true) {
+        await shot('play-end')
+        const miss = MILESTONES.filter(([n]) => !marked.has(n)).map(([n]) => n)
+        console.log(`\n通关（自由探索），用时 ${((Date.now() - t0) / 1000).toFixed(1)}s，进度 ${s.cursor}`)
+        if (miss.length) {
+          console.log(`未经过的里程碑：${miss.join(' / ')}`)
+          process.exitCode = 1
+        } else {
+          console.log('所有里程碑都经过了')
+        }
+        return
+      }
     }
     if (d.badEnd) {
       await shot('play-badend')
@@ -1126,7 +1140,7 @@ async function main() {
           // 提示里写了「点某应用」，就点那个
           const fromHint = s.hint ? (s.hint.match(/「(.+?)」/) ?? [])[1] : null
           const name =
-            s.app === 'wechat'
+            s.app === 'wechat' || s.app === 'chat'
               ? '微信'
               : s.app === 'store'
                 ? '应用商店'
@@ -1146,7 +1160,9 @@ async function main() {
         // 页签和会话一起处理，不能只切页签就进入下一轮（会一直停在页签上）
         let acted = false
         if (s.tab) acted = (await openTab(s.tab)) || acted
-        if (s.thread && s.app !== 'wechat') acted = (await openThread(s.thread === 'sylvia' ? 'Sylvia' : s.thread)) || acted
+        const wxApp = s.app === 'wechat' || s.app === 'chat'
+        if (s.thread && wxApp) acted = (await openWeChatThread(WX_ROW[s.thread] ?? s.thread)) || acted
+        else if (s.thread) acted = (await openThread(s.thread === 'sylvia' ? 'Sylvia' : s.thread)) || acted
         if (acted) {
           await sleep(600)
           continue
@@ -1156,6 +1172,18 @@ async function main() {
       }
 
       if (s.step === 'waitFlag') {
+        if (s.key === 'read.after.notice' || s.key === 'read.after.doc') {
+          await openLinkApp()
+          await openTab('notice')
+          await sleep(350)
+          const title = s.key === 'read.after.notice' ? '关于“司马系统”渗透事件的善后通报' : 'SCP-CN-9527'
+          if (await clickText('.link-notice.is-tap', title)) {
+            await sleep(500)
+            await clickSel('.doc-bar__x')
+            await sleep(400)
+          }
+          continue
+        }
         if (s.key === 'read.mail.all') {
         await readMails()
         continue

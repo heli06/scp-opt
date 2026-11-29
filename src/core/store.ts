@@ -346,6 +346,9 @@ interface GameStore extends View {
   /** 打开哪一份推理卷宗；null 表示关着 */
   reasonOpen: string | null
   setReasonOpen(v: string | null): void
+  /** 正在看日后谈的档案；看档案时先把大肥鱼收起来 */
+  docOpen: boolean
+  setDocOpen(v: boolean): void
   setReasonSlot(caseId: string, index: number, word: string | null): void
   /** 提交：返回还错几处；0 表示通过，并把完成标记写进去 */
   submitReason(caseId: string): number
@@ -628,6 +631,7 @@ export const useGame = create<GameStore>((set, get) => ({
   clipboard: null,
   openReq: null,
   reasonOpen: null,
+  docOpen: false,
   pushing: null,
   delivering: false,
   pending: [],
@@ -746,7 +750,12 @@ export const useGame = create<GameStore>((set, get) => ({
     // 对话和选项本身不决定界面：界面由最近一条 phone 指令定，
     // 这里保持不动，免得玩家正看着聊天页却被切回任务页
     if (!CHANGES_SCREEN[next.t]) {
+      const from = get()
+      // 从过场直接落到「phone → waitFlag」时，resolve 会跳过 phone，
+      // 画面还停在上一幕；先把手机亮出来，玩家才看得到通知页。
+      const phoneView = from.scene === 'phone' ? null : phoneBase(resolved.idx)
       set({
+        ...(phoneView ?? {}),
         cursor: resolved.idx,
         flags: resolved.flags,
         logs: collectLogs(resolved.idx, resolved.flags),
@@ -890,6 +899,10 @@ export const useGame = create<GameStore>((set, get) => ({
 
   setReasonOpen(v) {
     set({ reasonOpen: v })
+  },
+
+  setDocOpen(v) {
+    if (get().docOpen !== v) set({ docOpen: v })
   },
 
   setReasonSlot(caseId, index, word) {

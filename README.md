@@ -1,6 +1,6 @@
 # 降本增效
 
-SCP 基金会题材的互动小说。玩家通过手机界面、聊天记录、任务卷宗和两个实时关卡推进剧情，共六幕。
+SCP 基金会题材的互动小说。玩家通过手机界面、聊天记录、任务卷宗和两个实时关卡推进剧情，共七幕。
 
 ## 技术栈
 
@@ -12,13 +12,13 @@ React + Vite + TypeScript。存档在浏览器本地，开发模式下可以跳�
 npm run dev          # 开发服务器，默认 http://localhost:5173
 npm run build        # tsc --noEmit + vite build
 npm run validate     # 剧本结构校验（标签、等待标记、会话、区域）
-npm run test:play    # 真实浏览器从 reset 玩到结局，验收标准
+npm run test:play    # 真实浏览器从 reset 玩到自由探索，验收标准
 npm run test:probe   # 串行跑全部分片测试
 ```
 
 `test:play` 和 `test:probe` 需要先开着 `npm run dev`，并使用本机 Edge（`scripts/lib/harness.mjs` 里的路径可改）。
 
-## 六幕
+## 七幕
 
 1. 进入基金会、装 SCP-Link 和大肥鱼
 2. 茶水间烫伤：审讯、推理、OA
@@ -26,12 +26,13 @@ npm run test:probe   # 串行跑全部分片测试
 4. 夜探音浪：地图潜入、窃听器
 5. 数据中心：三人小组、无人机引诱、闪光弹
 6. 终局：邮件分析、夺权、劝降、稳定锚防守
+7. 日后谈：醒来、站点通报、SCP-9527、莉娜与兔兔的微信
 
 ## 目录
 
 ```
 src/
-  content/      六章剧本 JSON（ch01-ch06）
+  content/      七章剧本 JSON（ch01-ch07）
   core/         状态机（store/script）、存档、时间解析、音频
   data/         任务、推理、邮件、聊天记录等纯数据
   scenes/       手机、地图、过场、小游戏、夺权演出
@@ -47,7 +48,7 @@ docs/           文案审阅稿
 
 ## 调试
 
-- `?debug=1` 打开右上角检查点菜单，共 23 个。
+- `?debug=1` 打开右上角检查点菜单，共 28 个。
 - `?cp=22` 按序号跳转，`?cp=cp.ch06.anchor` 按标记跳转。
 - `?reset=1` 清空本地存档从第一幕开始。
 

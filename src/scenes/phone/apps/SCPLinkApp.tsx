@@ -6,6 +6,8 @@ import { seenKey, seenOf } from '../../../core/unread'
 import { inboxCount, inboxLines, pendingLine } from '../../../core/inbox'
 import { SYS_NOTICES } from '../../../data/sys'
 import { MANUAL, NOTICES, PROFILE } from '../../../data/link'
+import { AFTER_DOCS } from '../../../data/after'
+import { AfterDocSheet } from './AfterDocSheet'
 import { BRIEF } from '../../../data/ch02'
 import { taskState, visibleTasks } from '../../../data/tasks'
 import { caseOfTask } from '../../../data/reasoning'
@@ -109,8 +111,12 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     if (tab === 'notice' && flags['seen.notice'] !== true) useGame.getState().setFlag('seen.notice', true)
   }, [tab, flags])
 
-  const stepType = SCRIPT[cursor]?.t
-  const stepThread = SCRIPT[cursor]?.t === 'phone' ? SCRIPT[cursor].thread : undefined
+  const step = SCRIPT[cursor]
+  const stepType = step?.t
+  // 只有剧本明确要求打开 SCP-Link 时，才跟随它的 thread 并自动推进。
+  // 否则在「phone app:"chat"」时手动点开 SCP-Link，会被当成 SCP-Link 会话，
+  // 120ms 后 advance() 到最后的 END_VIEW（显示“演示结束”）。
+  const stepThread = step?.t === 'phone' && step.app === 'link' ? step.thread : undefined
 
   useEffect(() => {
     const target = devParams?.get('tap')
@@ -341,7 +347,21 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const bottomOpts = showSubCard ? null : subOpts ?? mainOpts
 
   const cats = Array.from(new Set(MANUAL.map((m) => m.cat)))
-  const entry = openEntry ? MANUAL.find((m) => m.id === openEntry) : undefined
+  const afterDoc = openEntry ? AFTER_DOCS.find((d) => d.id === openEntry) : undefined
+  const entry = openEntry && !afterDoc ? MANUAL.find((m) => m.id === openEntry) : undefined
+
+  // 日后谈的两份文件：读完关掉弹层才算「点开过」，微信消息不会压着文档弹出来
+  const closeEntry = () => {
+    const doc = openEntry ? AFTER_DOCS.find((d) => d.id === openEntry) : undefined
+    if (doc) useGame.getState().setFlag(doc.flag, true)
+    setOpenEntry(null)
+  }
+
+  // 看档案时把大肥鱼收起来，别挡住正文
+  useEffect(() => {
+    useGame.getState().setDocOpen(afterDoc !== undefined)
+    return () => useGame.getState().setDocOpen(false)
+  }, [afterDoc])
 
   const pick = (i: number) => {
     playSe('click')
@@ -732,6 +752,29 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
         {tab === 'notice' ? (
           <div className="link-pane">
+            {flags['after.start'] === true
+              ? AFTER_DOCS.map((d) => (
+                  <button
+                    key={d.id}
+                    className="link-notice is-tap"
+                    type="button"
+                    onClick={() => {
+                      playSe('open')
+                      setOpenEntry(d.id)
+                    }}
+                  >
+                    <div className="link-notice__row">
+                      <span className="link-notice__from">{d.from}</span>
+                      <span className="link-notice__time">{d.time}</span>
+                    </div>
+                    <h4 className="link-notice__title">{d.term}</h4>
+                    <p className="link-notice__body">{d.preview}</p>
+                    <span className="link-notice__more">
+                      {flags[d.flag] === true ? '已读 · 再次查看' : '查看全文 ›'}
+                    </span>
+                  </button>
+                ))
+              : null}
             {NOTICES.map((n) => (
               <div key={n.id} className={n.level === 'warn' ? 'link-notice is-warn' : 'link-notice'}>
                 <div className="link-notice__row">
@@ -943,14 +986,16 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
         </div>
       ) : null}
 
+      {afterDoc ? <AfterDocSheet doc={afterDoc} onClose={closeEntry} /> : null}
+
       {entry ? (
-        <div className="link-sheet" onClick={() => setOpenEntry(null)}>
+        <div className="link-sheet" onClick={closeEntry}>
           <div className="link-sheet__card" onClick={(e) => e.stopPropagation()}>
             <span className="link-sheet__cat">{entry.cat}</span>
             <h3 className="link-sheet__term">{entry.term}</h3>
             <p className="link-sheet__short">{entry.short}</p>
             <p className="link-sheet__body">{entry.body}</p>
-            <button className="link-sheet__close" type="button" onClick={() => setOpenEntry(null)}>
+            <button className="link-sheet__close" type="button" onClick={closeEntry}>
               关闭
             </button>
           </div>

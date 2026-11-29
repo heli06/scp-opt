@@ -200,6 +200,7 @@ export function PhoneScene() {
   const openReq = useGame((s) => s.openReq)
   const reasonOpen = useGame((s) => s.reasonOpen)
   const setReasonOpen = useGame((s) => s.setReasonOpen)
+  const docOpen = useGame((s) => s.docOpen)
   const logs = useGame((s) => s.logs)
   const cursorNow = useGame((s) => s.cursor)
 
@@ -225,10 +226,11 @@ export function PhoneScene() {
   // 进手机就是序章曲；离开时（回到地图）由那边的场景接手续上
   useSceneAudio({ bgm: 'prologue' })
 
-  // 剧本要求打开哪个应用，就跟着切换
+  // 剧本要求打开哪个应用，就跟着切换。只在 phoneApp 变化时切一次：
+  // 对话/选项推进时 activeThread 会变，不能因此把玩家从微信拽回 SCP-Link。
   useEffect(() => {
     if (phoneApp) setOpenId(phoneApp)
-  }, [phoneApp, activeThread])
+  }, [phoneApp])
 
   // 别人主动发来消息：先把手机（桌面或原应用）亮出来，再自动往下走，
   // 不让「等一条消息」变成需要玩家乱点的停顿
@@ -417,7 +419,7 @@ export function PhoneScene() {
 
       {hint && !petReady ? <div className="home__hint">{hint}</div> : null}
 
-      {petReady && !installing ? <Assistant ball={openId !== null} /> : null}
+      {petReady && !installing && !docOpen ? <Assistant ball={openId !== null} /> : null}
 
       <div className="home-bar" onClick={closeApp} />
 

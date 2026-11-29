@@ -66,6 +66,25 @@ const DONE_S1: Flags = {
   'sms.expired': false,
 }
 
+/** 第六幕结束：稳定锚重启完成，李原在病房醒来前的完整状态 */
+const DONE6: Flags = {
+  ...DONE4,
+  'wx.team': true,
+  'task.mail': true,
+  'read.mail.all': true,
+  'reason.mail.done': true,
+  'mail.pro.read': true,
+  'mail.report': true,
+  'link.locked': true,
+  'mail.mcd': true,
+  'mail.read.mcd': true,
+  'mail.refuse': true,
+  'wx.tutu': true,
+  'skill.installed': true,
+  'link.restored': true,
+  'key.got': true,
+}
+
 const CHECKPOINTS: { label: string; mark: string; flags?: Flags }[] = [
   { label: '第一幕 · 开场', mark: 'cp.ch01', flags: {} },
   { label: '第二幕 · 开场', mark: 'cp.ch02', flags: PLAYED },
@@ -222,22 +241,34 @@ const CHECKPOINTS: { label: string; mark: string; flags?: Flags }[] = [
   {
     label: '第六幕 · 稳定锚',
     mark: 'cp.ch06.anchor',
+    flags: DONE6,
+  },
+  {
+    label: '第七幕 · 醒来',
+    mark: 'cp.ch07.start',
+    flags: { ...DONE6, 'after.start': true },
+  },
+  {
+    label: '第七幕 · 莉娜',
+    mark: 'cp.ch07.lina',
     flags: {
-      ...DONE4,
-      'wx.team': true,
-      'task.mail': true,
-      'read.mail.all': true,
-      'reason.mail.done': true,
-      'mail.pro.read': true,
-      'mail.report': true,
-      'link.locked': true,
-      'mail.mcd': true,
-      'mail.read.mcd': true,
-      'mail.refuse': true,
-      'wx.tutu': true,
-      'skill.installed': true,
-      'link.restored': true,
-      'key.got': true,
+      ...DONE6,
+      'after.start': true,
+      'read.after.notice': true,
+      'read.after.doc': true,
+      'after.docs.read': true,
+    },
+  },
+  {
+    label: '第七幕 · 兔兔',
+    mark: 'cp.ch07.tutu',
+    flags: {
+      ...DONE6,
+      'after.start': true,
+      'read.after.notice': true,
+      'read.after.doc': true,
+      'after.docs.read': true,
+      'after.lina': true,
     },
   },
 ]

@@ -86,3 +86,56 @@ describe('发送失败', () => {
     expect((logs[step.thread ?? ''] ?? []).some((l) => l.fail === true)).toBe(false)
   })
 })
+
+describe('第七幕 · 日后谈', () => {
+  it('ch06 的 end 改成跳到 ch07.start', () => {
+    const jumpIdx = SCRIPT.findIndex((s) => s.t === 'jump' && s.to === 'ch07.start')
+    expect(jumpIdx).toBeGreaterThan(0)
+    expect(SCRIPT.some((s) => s.t === 'label' && s.id === 'ch07.start')).toBe(true)
+    const resolved = resolve(jumpIdx, {})
+    expect(SCRIPT[resolved.idx].t).toBe('cinematic')
+  })
+
+  it('三个 ch07 检查点都在', () => {
+    for (const key of ['cp.ch07.start', 'cp.ch07.lina', 'cp.ch07.tutu']) {
+      expect(SCRIPT.some((s) => s.t === 'mark' && s.key === key)).toBe(true)
+    }
+  })
+
+  it('先等通报和 SCP 文档，再推莉娜和兔兔', () => {
+    const noticeAt = SCRIPT.findIndex((s) => s.t === 'waitFlag' && s.key === 'read.after.notice')
+    const docAt = SCRIPT.findIndex((s) => s.t === 'waitFlag' && s.key === 'read.after.doc')
+    const linaAt = SCRIPT.findIndex((s) => s.t === 'chat' && s.text === '拜你所赐，我被裁员了')
+    expect(noticeAt).toBeGreaterThan(0)
+    expect(docAt).toBeGreaterThan(noticeAt)
+    expect(linaAt).toBeGreaterThan(docAt)
+  })
+
+  it('选项只有一句，不产生分支', () => {
+    const zhi = SCRIPT.findIndex(
+      (s) => s.t === 'choice' && s.options.length === 1 && s.options[0].label === '吱',
+    )
+    expect(zhi).toBeGreaterThan(0)
+    const ch07Choices = SCRIPT.filter(
+      (s, i) => s.t === 'choice' && i > SCRIPT.findIndex((x) => x.t === 'mark' && x.key === 'cp.ch07.start'),
+    )
+    expect(ch07Choices.every((s) => s.t !== 'choice' || s.options.length === 1)).toBe(true)
+  })
+
+  it('兔兔的最后一句进历史，后面只剩自由探索', () => {
+    const secretAt = SCRIPT.findIndex((s) => s.t === 'chat' && s.text === 'A secret makes a woman woman~')
+    expect(secretAt).toBeGreaterThan(0)
+    const logs = collectLogs(secretAt, {})
+    expect(logs.tutu?.some((l) => l.text === 'A secret makes a woman woman~')).toBe(true)
+    const last = SCRIPT[SCRIPT.length - 1]
+    expect(last.t).toBe('phone')
+    if (last.t === 'phone') {
+      expect(last.app).toBe('chat')
+      expect(last.thread).toBe('tutu')
+    }
+  })
+
+  it('坏结局还在', () => {
+    expect(SCRIPT.some((s) => s.t === 'badend' && s.id === 'mcd')).toBe(true)
+  })
+})

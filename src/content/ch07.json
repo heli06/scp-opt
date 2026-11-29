@@ -1,0 +1,103 @@
+{
+  "id": "ch07",
+  "steps": [
+    { "t": "label", "id": "ch07.start" },
+    { "t": "setFlag", "key": "after.start", "value": true },
+    { "t": "mark", "key": "cp.ch07.start" },
+
+    { "t": "cinematic", "style": "subtitle", "lines": [
+      "第六幕 · 完",
+      "11月28日 周六 20:12",
+      "杭州分站 · 医疗区病房",
+      "你在昏昏沉沉的梦境中睡了许久。",
+      "直到熟悉的手机提示声将你拉回现实。",
+      "你躺在病床上，旁边的手机还在响着提示声。"
+    ] },
+
+    { "t": "phone", "app": "link", "tab": "notice", "at": "11月28日 20:12" },
+    { "t": "waitFlag", "key": "read.after.notice" },
+    { "t": "waitFlag", "key": "read.after.doc" },
+    { "t": "setFlag", "key": "after.docs.read", "value": true },
+
+    { "t": "mark", "key": "cp.ch07.lina" },
+    { "t": "push", "thread": "lina", "delay": 1200, "at": "11月28日 20:31" },
+    { "t": "chat", "who": "lina", "text": "拜你所赐，我被裁员了" },
+    {
+      "t": "choice",
+      "thread": "lina",
+      "options": [{ "label": "啊，怎么会？", "reply": "啊，怎么会？" }]
+    },
+    { "t": "chat", "who": "lina", "text": "毕竟在系统里还是留下太多痕迹了。" },
+    { "t": "chat", "who": "lina", "text": "新任的Leader怎么可能容忍我这种内鬼呢" },
+    { "t": "chat", "who": "lina", "text": "不过也无所谓了，本来也不想干了，厌倦了被KPI追着跑的生活" },
+    { "t": "chat", "who": "lina", "text": "拿N+1走人，舒舒服服歇几个月，也挺好的" },
+    {
+      "t": "choice",
+      "thread": "lina",
+      "options": [{ "label": "考虑加入基金会吗？", "reply": "考虑加入基金会吗？" }]
+    },
+    { "t": "chat", "who": "lina", "text": "兔兔也问我这个问题了。我先歇几个月吧。" },
+    { "t": "chat", "who": "lina", "text": "难不成急着对我进行记忆清除了？" },
+    { "t": "chat", "who": "lina", "text": "行了不聊了，我预定了游轮旅游，现在要登船了" },
+    { "t": "setFlag", "key": "after.lina", "value": true },
+
+    { "t": "mark", "key": "cp.ch07.tutu" },
+    { "t": "push", "thread": "tutu", "delay": 1400, "at": "11月28日 21:02" },
+    { "t": "chat", "who": "sylvia", "text": "醒了就给我吱一声" },
+    {
+      "t": "choice",
+      "thread": "tutu",
+      "options": [{ "label": "吱", "reply": "吱" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "原，你真的成为英雄了" },
+    { "t": "chat", "who": "sylvia", "text": "不过我猜你还是有问题要问我的？" },
+    {
+      "t": "choice",
+      "thread": "tutu",
+      "options": [{ "label": "为什么那天站点别的人都被控制了，就我没事？", "reply": "为什么那天站点别的人都被控制了，就我没事？" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "两个可能的原因：要么你前几天打的模因疫苗还在起效" },
+    { "t": "chat", "who": "sylvia", "text": "要么你的微信群聊里有太多奶龙表情包" },
+    {
+      "t": "choice",
+      "thread": "tutu",
+      "options": [{ "label": "这和奶龙有什么关系？", "reply": "这和奶龙有什么关系？" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "模因和模因之间也有对抗关系" },
+    { "t": "chat", "who": "sylvia", "text": "可能奶龙这种荒诞的后现代模因，可以对冲这次KPI至上的异常吧" },
+    {
+      "t": "choice",
+      "thread": "tutu",
+      "options": [{ "label": "最后给大肥鱼的那个skill，为什么有MSS19的标识？", "reply": "最后给大肥鱼的那个skill，为什么有MSS19的标识？" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "你猜~" },
+    {
+      "t": "choice",
+      "thread": "tutu",
+      "options": [{ "label": "根据我的英文知识，M应该是Ministry，部门", "reply": "根据我的英文知识，M应该是Ministry，部门" }]
+    },
+    {
+      "t": "choice",
+      "thread": "tutu",
+      "options": [{ "label": "State是国家，Security则是安全", "reply": "State是国家，Security则是安全" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "英文不错啊，看来以后可以派你去海外出任务了" },
+    {
+      "t": "choice",
+      "thread": "tutu",
+      "options": [{ "label": "亲爱的组长，你也不想让基金会知道你是某某部门的卧底吧？", "reply": "亲爱的组长，你也不想让基金会知道你是某某部门的卧底吧？" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "你小心我扣你绩效哦" },
+    {
+      "t": "choice",
+      "thread": "tutu",
+      "options": [{ "label": "组长大人，根据最新的SCP文档，你老是提绩效是要被抓去审查的", "reply": "组长大人，根据最新的SCP文档，你老是提绩效是要被抓去审查的" }]
+    },
+    { "t": "chat", "who": "sylvia", "text": "……就让你得意一会儿" },
+    { "t": "chat", "who": "sylvia", "text": "那就烦请我亲爱的调查员，替我保守这个秘密哦~" },
+    { "t": "chat", "who": "sylvia", "text": "A secret makes a woman woman~" },
+    { "t": "setFlag", "key": "after.done", "value": true },
+    { "t": "waitFlag", "key": "pet.said.after" },
+    { "t": "phone", "app": "chat", "thread": "tutu", "at": "11月28日 21:20" }
+  ]
+}

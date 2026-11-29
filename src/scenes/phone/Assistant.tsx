@@ -57,6 +57,15 @@ export function Assistant({ ball }: { ball: boolean }) {
     reply?: string
     doneKey?: string
   }[] = []
+  // 日后谈结束：必须由玩家点「知道了」才进自由探索
+  if (flags['after.done'] === true && flags['pet.said.after'] !== true) {
+    tipQueue.push({
+      key: 'pet.said.after',
+      text: '游戏到此结束，感谢游玩~接下来是自由探索时间~',
+      reply: '知道了',
+      doneKey: 'pet.said.after',
+    })
+  }
   if (flags['sms.permit'] === true && flags['sms.thanks'] !== true) {
     tipQueue.push({
       key: 'pet.said.permit',

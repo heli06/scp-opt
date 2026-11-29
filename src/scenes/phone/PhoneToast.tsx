@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../core/audio'
 import { useGame } from '../../core/store'
+import { isWechatThread } from '../../data/wechat'
+import { WeChatIcon } from './icons'
+
+/** 和微信 App 里一致的首字头像 */
+function avatarOf(name: string) {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360
+  return { text: name.slice(-1), background: `hsl(${h} 38% 34%)` }
+}
 
 const NAMES: Record<string, string> = {
   sylvia: 'Sylvia',
@@ -20,6 +29,7 @@ interface ToastMsg {
   from: string
   text: string
   sms?: boolean
+  wx?: boolean
 }
 
 /**
@@ -55,7 +65,12 @@ export function PhoneToast() {
           lenRef.current[k] = n
           continue
         }
-        fresh = { thread: k, from: NAMES[k] ?? k, text: line.file ? `[文件] ${line.file.name}` : line.text }
+        fresh = {
+          thread: k,
+          from: NAMES[k] ?? k,
+          text: line.file ? `[文件] ${line.file.name}` : line.text,
+          wx: isWechatThread(k),
+        }
       }
       lenRef.current[k] = n
     }
@@ -95,9 +110,11 @@ export function PhoneToast() {
 
   if (!msg) return null
 
+  const avatar = msg.wx ? avatarOf(msg.from) : null
+
   return (
     <button
-      className="toast"
+      className={msg.wx ? 'toast toast--wx' : 'toast'}
       type="button"
       onClick={() => {
         playSe('open')
@@ -109,7 +126,14 @@ export function PhoneToast() {
         setMsg(null)
       }}
     >
-      <span className="toast__avatar">{msg.from.slice(0, 1)}</span>
+      <span className="toast__avatar" style={avatar ? { background: avatar.background } : undefined}>
+        {avatar ? avatar.text : msg.from.slice(0, 1)}
+        {msg.wx ? (
+          <span className="toast__badge">
+            <WeChatIcon />
+          </span>
+        ) : null}
+      </span>
       <span className="toast__main">
         <span className="toast__from">{msg.from}</span>
         <span className="toast__text">{msg.text}</span>

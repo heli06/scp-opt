@@ -61,10 +61,25 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
   const wantChoice = SCRIPT[cursor]?.t === 'choice' ? choice : null
   const [tab, setTab] = useState<Tab>('chat')
   const [view, setView] = useState<'list' | 'lina' | 'zhou' | 'group' | 'team' | 'tutu' | 'moments'>(() => {
-    // 点横幅进来直接进会话；从桌面点微信进来则停在通讯列表
-    const req = useGame.getState().openReq
-    return isWechatThread(req) ? req : 'list'
+    // 点横幅进来直接进会话；剧本指了会话也直接进去；否则停在通讯列表
+    const st = useGame.getState()
+    if (isWechatThread(st.openReq)) return st.openReq
+    const step = SCRIPT[st.cursor]
+    if (step?.t === 'phone' && isWechatThread(step.thread)) return step.thread
+    return 'list'
   })
+
+  // 剧本落到某个微信会话（日后谈最后的自由探索）：只在切到那一步时领一次，
+  // 之后玩家自己点别的会话不会被强行拉回来
+  const storyStep = SCRIPT[cursor]
+  const phoneThread = storyStep?.t === 'phone' && isWechatThread(storyStep.thread) ? storyStep.thread : null
+  const forcedPhoneThread = useRef<string | null>(null)
+  useEffect(() => {
+    if (!phoneThread || forcedPhoneThread.current === phoneThread) return
+    forcedPhoneThread.current = phoneThread
+    setTab('chat')
+    setView(phoneThread)
+  }, [phoneThread])
 
   const linaAll = [...LINA_CHAT, ...scriptLines(logs.lina)]
   const teamAll = [...TEAM_SEED, ...scriptLines(logs.team)]

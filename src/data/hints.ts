@@ -8,6 +8,7 @@ function markAt(key: string): number {
 }
 const CH05 = markAt('cp.ch05.start')
 const CH06 = markAt('cp.ch06.mail')
+const CH07 = markAt('cp.ch07.start')
 
 /**
  * 大肥鱼的指引：看「玩家已经做完了什么」，不看剧情走到第几条。
@@ -65,6 +66,23 @@ export function hintsAt(cursor: number, flags: Flags): string[] {
       return ['莉娜还在等你解释。看手机，回她的话。']
     }
     return ['今晚要进数据中心，跟着兔兔的安排走。', '该动手的时候，界面里会告诉我。']
+  }
+
+  // 第七幕：先看通知里的两份文件，再回微信；点完「知道了」就是自由探索
+  if (cursor >= CH07) {
+    if (flags['pet.said.after'] === true) {
+      return ['游戏结束了，随便逛逛吧。', 'SCP-Link 的通知里还能翻到通报和 SCP 文档。']
+    }
+    if (flags['after.done'] === true) {
+      return ['点一下大肥鱼的「知道了」，然后就自由了。']
+    }
+    if (flags['read.after.notice'] !== true || flags['read.after.doc'] !== true) {
+      return ['SCP-Link 的通知里有新通报和一份 SCP 文档。', '两份都点开看看。']
+    }
+    if (flags['after.lina'] !== true) {
+      return ['莉娜在微信里找你。']
+    }
+    return ['兔兔还有话要说。']
   }
 
   // 第六幕：看邮件 → 推理 → 汇报（发不出去）→ MCD 邮件 → 密钥 → 稳定锚

@@ -348,6 +348,27 @@
   background: rgba(224, 163, 82, 0.06);
 }
 
+.link-notice.is-tap {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  appearance: none;
+}
+
+.link-notice.is-tap:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.link-notice__more {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: var(--fs-note);
+  color: rgba(127, 208, 232, 0.86);
+}
+
 .link-notice__row {
   display: flex;
   justify-content: space-between;
@@ -1095,6 +1116,53 @@
   font-size: var(--fs-sub);
   color: rgba(233, 239, 246, 0.35);
 }
+
+/* 微信消息：浅色实底卡片，绿色只留在头像角标上 */
+.toast--wx {
+  left: 16px;
+  right: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: #f7f7f8;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+  backdrop-filter: none;
+}
+
+.toast--wx .toast__avatar {
+  position: relative;
+}
+
+.toast--wx .toast__from {
+  color: #111;
+  font-weight: 500;
+}
+
+.toast--wx .toast__text {
+  color: #666;
+}
+
+.toast--wx .toast__time {
+  color: #999;
+}
+
+.toast__badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #f7f7f8;
+  border-radius: 50%;
+  background: #07c160;
+  color: #fff;
+}
+
+.toast__badge svg {
+  width: 13px;
+  height: 13px;
+}
+
 @keyframes toastIn {
   from {
     opacity: 0;
@@ -1658,3 +1726,280 @@
 .link-fail { font-size: var(--fs-time); color: #ff8a8e; }
 
 .link__tabs.is-hidden { display: none; }
+
+/* ---------- 日后谈：深色档案终端 ---------- */
+.doc-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 18px;
+  background: rgba(0, 0, 0, 0.72);
+  animation: fadeIn 0.18s ease;
+}
+
+.doc-card {
+  width: 100%;
+  max-height: 88%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(63, 169, 201, 0.28);
+  border-radius: 18px;
+  background: #0b0f14;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+
+.doc-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0a0e13;
+}
+
+.doc-bar__brand {
+  font-size: var(--fs-note);
+  letter-spacing: 0.16em;
+  color: #7fd0e8;
+}
+
+.doc-bar__tag {
+  padding: 2px 8px;
+  border: 1px solid rgba(127, 208, 232, 0.3);
+  border-radius: 4px;
+  font-size: var(--fs-note);
+  color: rgba(233, 239, 246, 0.58);
+}
+
+.doc-bar__lv {
+  margin-left: auto;
+  font-size: var(--fs-note);
+  letter-spacing: 0.12em;
+  color: rgba(233, 239, 246, 0.3);
+}
+
+.doc-bar__x {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(233, 239, 246, 0.8);
+  font-size: var(--fs-title);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.doc-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 26px 26px 30px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
+    #0b0f14;
+}
+
+.doc-head {
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 22px;
+}
+
+.doc-head--notice {
+  padding-left: 16px;
+  border-left: 3px solid #e0a352;
+}
+
+.doc-head__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.doc-head__label {
+  font-size: var(--fs-note);
+  letter-spacing: 0.12em;
+  color: rgba(127, 208, 232, 0.65);
+}
+
+.doc-head__class {
+  padding: 2px 10px;
+  border: 1px solid rgba(224, 163, 82, 0.55);
+  border-radius: 4px;
+  color: #e0a352;
+  font-size: var(--fs-note);
+  letter-spacing: 0.08em;
+}
+
+.doc-head__item {
+  margin: 8px 0 4px;
+  font-size: var(--fs-display);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #e9eff6;
+}
+
+.doc-head__item--notice {
+  font-size: var(--fs-title);
+  line-height: 1.35;
+}
+
+.doc-head__meta {
+  margin: 0;
+  font-size: var(--fs-note);
+  color: rgba(233, 239, 246, 0.42);
+}
+
+.doc-meta {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 8px 14px;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+}
+
+.doc-meta__row {
+  display: contents;
+}
+
+.doc-meta__k {
+  font-size: var(--fs-note);
+  color: rgba(233, 239, 246, 0.38);
+}
+
+.doc-meta__v {
+  font-size: var(--fs-sub);
+  color: rgba(233, 239, 246, 0.78);
+}
+
+.doc-sec {
+  margin-top: 26px;
+}
+
+.doc-sec.is-app {
+  margin-top: 30px;
+  padding: 20px 18px 8px;
+  border-top: 1px solid rgba(63, 169, 201, 0.3);
+  border-radius: 10px;
+  background: rgba(63, 169, 201, 0.035);
+}
+
+.doc-sec__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.doc-sec__tag {
+  padding: 2px 8px;
+  border: 1px solid rgba(127, 208, 232, 0.35);
+  border-radius: 4px;
+  font-size: var(--fs-note);
+  letter-spacing: 0.04em;
+  color: #7fd0e8;
+}
+
+.doc-sec__title {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 500;
+  color: #e9eff6;
+}
+
+.doc-sec__title::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 18px;
+  margin-right: 10px;
+  border-radius: 2px;
+  background: #3fa9c9;
+  vertical-align: -2px;
+}
+
+.doc-sec.is-app .doc-sec__title::before {
+  background: #e0a352;
+}
+
+.doc-sec__en {
+  margin: 6px 0 14px;
+  font-size: var(--fs-note);
+  letter-spacing: 0.16em;
+  color: rgba(127, 208, 232, 0.5);
+}
+
+.doc-p {
+  margin: 0 0 14px;
+  font-size: var(--fs-sub);
+  line-height: 1.9;
+  color: rgba(233, 239, 246, 0.78);
+}
+
+.doc-quote {
+  margin: 18px 0 0;
+  padding: 16px 18px;
+  border-left: 3px solid rgba(224, 163, 82, 0.65);
+  border-radius: 0 10px 10px 0;
+  background: rgba(224, 163, 82, 0.05);
+  color: rgba(233, 239, 246, 0.72);
+  font-size: var(--fs-sub);
+  line-height: 1.9;
+}
+
+.doc-quote p {
+  margin: 0 0 12px;
+}
+
+.doc-quote cite {
+  display: block;
+  margin-top: 12px;
+  text-align: right;
+  font-style: normal;
+  font-size: var(--fs-note);
+  color: rgba(233, 239, 246, 0.45);
+}
+
+.doc-rule {
+  height: 1px;
+  margin: 26px 0;
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.doc-sign {
+  margin-top: 28px;
+  text-align: right;
+  color: rgba(233, 239, 246, 0.52);
+  font-size: var(--fs-sub);
+  line-height: 1.8;
+}
+
+.doc-sign p {
+  margin: 2px 0;
+}
+
+.doc-foot {
+  margin: 34px 0 6px;
+  text-align: center;
+  font-size: var(--fs-note);
+  letter-spacing: 0.2em;
+  color: rgba(233, 239, 246, 0.28);
+}
+
+.doc-redact {
+  padding: 0 2px;
+  border: 1px solid rgba(224, 163, 82, 0.3);
+  border-radius: 2px;
+  background: #1a1f26;
+  color: transparent;
+}
