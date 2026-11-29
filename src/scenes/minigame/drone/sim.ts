@@ -779,7 +779,8 @@ export function guidePoint(sim: DroneSim): Pt | null {
     }
     const route = sim.lureBranch === 1 && beat.lureAlt ? beat.lureAlt : beat.lure
     const last = route.length - 1
-    if (sim.lureIdx < last && dist(g.pos, route[sim.lureIdx]) < 130) sim.lureIdx++
+    // 保安离当前路点还有 220px 就往下退，别等他贴到脸上
+    if (sim.lureIdx < last && dist(g.pos, route[sim.lureIdx]) < 220) sim.lureIdx++
     return { ...route[Math.min(sim.lureIdx, last)] }
   }
   // 还没被发现：去引诱路线的起点等手电扫过来

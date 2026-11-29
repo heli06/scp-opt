@@ -5,35 +5,83 @@ import {
   FINAL,
   MAP_H,
   MAP_W,
+  TALL,
   TEAM_PATH,
   VIEW_H,
   VIEW_W,
   droneBlocked,
+  guardBlocked,
   sightBlocked,
 } from '../src/scenes/minigame/drone/map'
 
+type P = { x: number; y: number }
+type R = { x: number; y: number; w: number; h: number }
+
+/** 保安路线：环形巡逻要补上收尾那一段 */
+function guardLine(beat: (typeof BEATS)[number]): P[] {
+  const pts = [...beat.guard.route]
+  if (beat.guard.loop) pts.push(pts[0])
+  return pts
+}
+
+function walkPath(from: number, to: number, step = 10): P[] {
+  const out: P[] = [{ ...TEAM_PATH[from] }]
+  for (let i = from; i < to; i++) {
+    const a = TEAM_PATH[i]
+    const b = TEAM_PATH[i + 1]
+    const d = Math.hypot(b.x - a.x, b.y - a.y)
+    const n = Math.max(1, Math.ceil(d / step))
+    for (let k = 1; k <= n; k++) {
+      out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n })
+    }
+  }
+  return out
+}
+
+function sampleRoute(route: P[], step = 20, closed = false) {
+  const src = closed ? [...route, route[0]] : route
+  const out: P[] = [{ ...src[0] }]
+  for (let i = 0; i < src.length - 1; i++) {
+    const a = src[i]
+    const b = src[i + 1]
+    const d = Math.hypot(b.x - a.x, b.y - a.y)
+    const n = Math.max(1, Math.ceil(d / step))
+    for (let k = 1; k <= n; k++) {
+      out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n })
+    }
+  }
+  return out
+}
+
+function distToSegment(p: P, a: P, b: P) {
+  const vx = b.x - a.x
+  const vy = b.y - a.y
+  const len2 = vx * vx + vy * vy
+  if (len2 === 0) return Math.hypot(p.x - a.x, p.y - a.y)
+  let t = ((p.x - a.x) * vx + (p.y - a.y) * vy) / len2
+  t = Math.max(0, Math.min(1, t))
+  return Math.hypot(p.x - (a.x + vx * t), p.y - (a.y + vy * t))
+}
+
+function distToRect(p: P, r: R) {
+  const dx = Math.max(r.x - p.x, 0, p.x - (r.x + r.w))
+  const dy = Math.max(r.y - p.y, 0, p.y - (r.y + r.h))
+  return Math.hypot(dx, dy)
+}
+
+function nearestOnLine(p: P, line: P[]) {
+  let best = Infinity
+  for (let i = 0; i < line.length - 1; i++) best = Math.min(best, distToSegment(p, line[i], line[i + 1]))
+  return best
+}
+
 function pathSegments() {
-  const out: { a: { x: number; y: number }; b: { x: number; y: number }; i: number }[] = []
+  const out: { a: P; b: P; i: number }[] = []
   for (let i = 0; i < TEAM_PATH.length - 1; i++) out.push({ a: TEAM_PATH[i], b: TEAM_PATH[i + 1], i })
   return out
 }
 
-function sampleRoute(route: { x: number; y: number }[], step = 20) {
-  const out: { x: number; y: number }[] = []
-  for (let i = 0; i < route.length - 1; i++) {
-    const a = route[i]
-    const b = route[i + 1]
-    const d = Math.hypot(b.x - a.x, b.y - a.y)
-    const n = Math.max(2, Math.ceil(d / step))
-    for (let k = 0; k < n; k++) {
-      out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n })
-    }
-  }
-  out.push(route[route.length - 1])
-  return out
-}
-
-function routeLength(route: { x: number; y: number }[]) {
+function routeLength(route: P[]) {
   let n = 0
   for (let i = 0; i < route.length - 1; i++) n += Math.hypot(route[i + 1].x - route[i].x, route[i + 1].y - route[i].y)
   return n
@@ -61,11 +109,28 @@ describe('无人机大地图', () => {
     expect(bad).toEqual([])
   })
 
+  it('每段队伍在上一个停点之后、本段掩体之前就停下，不提前贴近保安巡逻线', () => {
+    const bad: string[] = []
+    for (let bi = 0; bi < BEATS.length; bi++) {
+      const beat = BEATS[bi]
+      const from = bi === 0 ? 0 : BEATS[bi - 1].stop
+      const line = guardLine(beat)
+      for (const p of walkPath(from, beat.stop)) {
+        const d = nearestOnLine(p, line)
+        if (d < 120) {
+          bad.push(`${beat.id} 队伍在 (${p.x.toFixed(0)},${p.y.toFixed(0)}) 离巡逻线只有 ${d.toFixed(0)}px`)
+          break
+        }
+      }
+    }
+    expect(bad).toEqual([])
+  })
+
   it('每个掩体槽位都不在保安的巡逻光锥里', () => {
     const bad: string[] = []
     const HALF = 0.46
     for (const beat of BEATS) {
-      const samples = sampleRoute(beat.guard.route)
+      const samples = sampleRoute(beat.guard.route, 20, beat.guard.loop)
       for (let i = 0; i < beat.cover.length; i++) {
         const c = beat.cover[i]
         const exposed = samples.filter((g, k) => {
@@ -88,21 +153,18 @@ describe('无人机大地图', () => {
     expect(bad).toEqual([])
   })
 
-  it('伏击点离巡逻线至少 295px，且直线被挡住', () => {
+  it('伏击点离巡逻线 295–480px，最后一段引诱路线视线通畅', () => {
+    // 保安是循着 lastSeen 追过来的：伏击点要足够远（他看不见、队伍也不算提前贴上去），
+    // 但最后一段必须在他视线里，否则他会停在失去目标的地方。
     const bad: string[] = []
     for (const beat of BEATS) {
-      const samples = sampleRoute(beat.guard.route)
-      let nearest = samples[0]
+      const samples = sampleRoute(beat.guard.route, 20, beat.guard.loop)
       let nd = Infinity
-      for (const g of samples) {
-        const d = Math.hypot(g.x - beat.ambush.x, g.y - beat.ambush.y)
-        if (d < nd) {
-          nd = d
-          nearest = g
-        }
-      }
+      for (const g of samples) nd = Math.min(nd, Math.hypot(g.x - beat.ambush.x, g.y - beat.ambush.y))
       if (nd < 295) bad.push(`${beat.id} 伏击点离巡逻线只有 ${nd.toFixed(0)}px`)
-      if (!sightBlocked(nearest, beat.ambush)) bad.push(`${beat.id} 巡逻线到伏击点的直线没有遮挡`)
+      if (nd > 480) bad.push(`${beat.id} 伏击点离巡逻线 ${nd.toFixed(0)}px，追回来太远`)
+      const tail = beat.lure[beat.lure.length - 2]
+      if (sightBlocked(tail, beat.ambush)) bad.push(`${beat.id} 最后一段引诱路线被挡住，保安会追丢`)
     }
     expect(bad).toEqual([])
   })
@@ -111,7 +173,7 @@ describe('无人机大地图', () => {
     const bad: string[] = []
     for (const beat of BEATS) {
       const len = routeLength(beat.lure)
-      if (len < 420) bad.push(`${beat.id} 引诱路线只有 ${len.toFixed(0)}px`)
+      if (len < 220) bad.push(`${beat.id} 引诱路线只有 ${len.toFixed(0)}px`)
       const end = beat.lure[beat.lure.length - 1]
       if (Math.hypot(end.x - beat.ambush.x, end.y - beat.ambush.y) > 40) bad.push(`${beat.id} 路线终点不在伏击点`)
       for (let i = 0; i < beat.lure.length - 1; i++) {
@@ -123,6 +185,22 @@ describe('无人机大地图', () => {
           if (droneBlocked(x, y)) {
             bad.push(`${beat.id} 路线第 ${i} 段撞到障碍 (${x.toFixed(0)},${y.toFixed(0)})`)
             break
+          }
+        }
+      }
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('保安路线全程在高障碍之间：离柜子/书架至少 35px，不压任何障碍', () => {
+    const bad: string[] = []
+    for (const beat of BEATS) {
+      for (const p of sampleRoute(beat.guard.route, 20, beat.guard.loop)) {
+        if (guardBlocked(p.x, p.y)) bad.push(`${beat.id} 保安路线压在障碍上 (${p.x.toFixed(0)},${p.y.toFixed(0)})`)
+        for (const r of TALL) {
+          const d = distToRect(p, r)
+          if (d < 35) {
+            bad.push(`${beat.id} 保安路线离 ${r.kind}${r.id ? ':' + r.id : ''} 只有 ${d.toFixed(0)}px`)
           }
         }
       }

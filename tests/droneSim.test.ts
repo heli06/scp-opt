@@ -33,18 +33,19 @@ function makeLure(): DroneSim {
 
 describe('无人机模拟：视野', () => {
   it('正前方在光锥里会被发现，背后不会', () => {
+    // 位置放在走廊东段，避开本段伏击圈，免得追进来直接触发制服
     const front = makeLure()
     const g = front.guards[0]
-    g.pos = { x: 300, y: 2260 }
-    front.drone = { x: 450, y: 2260 }
+    g.pos = { x: 900, y: 2050 }
+    front.drone = { x: 1030, y: 2050 }
     front.target = { ...front.drone }
     for (let i = 0; i < 20; i++) updateDroneSim(front, 0.05)
     expect(['alert', 'chase']).toContain(front.guards[0].state)
 
     const back = makeLure()
     const b = back.guards[0]
-    b.pos = { x: 300, y: 2260 }
-    back.drone = { x: 150, y: 2260 }
+    b.pos = { x: 900, y: 2050 }
+    back.drone = { x: 780, y: 2050 }
     back.target = { ...back.drone }
     for (let i = 0; i < 20; i++) updateDroneSim(back, 0.05)
     expect(back.guards[0].state).toBe('patrol')
