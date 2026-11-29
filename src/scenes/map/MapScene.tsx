@@ -767,26 +767,26 @@ function drawDecor(ctx: CanvasRenderingContext2D, d: DecorItem, warm: boolean) {
       break
     }
     case 'staff': {
-      // 站着的员工：会小幅左右走动，看着像在忙
-      const sway = Math.sin(performance.now() / 900 + d.x * 3) * CELL * 0.3
+      // 站着的员工：会小幅左右走动，看着像在忙（弹气泡时停住）
+      const sway = Math.sin(sceneClock / 900 + d.x * 3) * CELL * 0.28
       const cx = x + w / 2 + sway
       const body = warm ? 'rgba(255,232,170,0.20)' : 'rgba(150,195,225,0.20)'
       const line = warm ? 'rgba(255,236,180,0.5)' : 'rgba(170,205,235,0.5)'
       // 影子
       ctx.beginPath()
-      ctx.ellipse(cx, y + h * 0.98, w * 0.42, h * 0.08, 0, 0, Math.PI * 2)
-      ctx.fillStyle = 'rgba(0,0,0,0.25)'
+      ctx.ellipse(cx, y + h * 0.97, w * 0.38, h * 0.075, 0, 0, Math.PI * 2)
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'
       ctx.fill()
       // 身子
       ctx.beginPath()
-      ctx.roundRect(cx - w * 0.26, y + h * 0.38, w * 0.52, h * 0.5, w * 0.18)
+      ctx.roundRect(cx - w * 0.24, y + h * 0.4, w * 0.48, h * 0.47, w * 0.17)
       ctx.fillStyle = body
       ctx.fill()
       ctx.strokeStyle = line
       ctx.stroke()
       // 头
       ctx.beginPath()
-      ctx.arc(cx, y + h * 0.24, w * 0.22, 0, Math.PI * 2)
+      ctx.arc(cx, y + h * 0.25, w * 0.185, 0, Math.PI * 2)
       ctx.fillStyle = body
       ctx.fill()
       ctx.stroke()
@@ -1041,6 +1041,271 @@ function drawDoorOpen(ctx: CanvasRenderingContext2D, r: Rect, warm: boolean) {
   ctx.fillRect(x + 4, y + h - 2, w - 8, 4)
 }
 
+/* ---------------- 手电遮挡 / 角色棋子 ---------------- */
+
+/** 每张图（含开门状态）预烘一张实心格表，光锥裁剪读它 */
+const solidCache = new Map<string, Uint8Array>()
+
+function solidGrid(def: MapDef, open: Set<string>): Uint8Array {
+  const key = `${def.id}|${[...open].sort().join(',')}`
+  const hit = solidCache.get(key)
+  if (hit) return hit
+  const g = new Uint8Array(def.cols * def.rows)
+  for (let y = 0; y < def.rows; y++) {
+    for (let x = 0; x < def.cols; x++) {
+      if (isSolid(def, x, y, open)) g[y * def.cols + x] = 1
+    }
+  }
+  if (solidCache.size > 6) solidCache.clear()
+  solidCache.set(key, g)
+  return g
+}
+
+/** 手电扇形：按格子裁剪，碰到墙或关着的门就断 */
+function beamPolygon(
+  grid: Uint8Array,
+  cols: number,
+  rows: number,
+  x: number,
+  y: number,
+  ang: number,
+  half: number,
+  max: number,
+): number[] {
+  const pts = [x, y]
+  const rays = 20
+  for (let i = 0; i <= rays; i++) {
+    const a = ang - half + (half * 2 * i) / rays
+    const dx = Math.cos(a)
+    const dy = Math.sin(a)
+    let d = max
+    for (let t = 8; t <= max; t += 4) {
+      const cx = Math.floor((x + dx * t) / CELL)
+      const cy = Math.floor((y + dy * t) / CELL)
+      if (cx < 0 || cy < 0 || cx >= cols || cy >= rows || grid[cy * cols + cx]) {
+        d = t
+        break
+      }
+    }
+    pts.push(x + dx * d, y + dy * d)
+  }
+  return pts
+}
+
+/** 场景时钟：弹气泡时停走，员工的左右晃不会在对话里抖 */
+let sceneClock = 0
+let sceneClockAt = performance.now()
+function tickSceneClock() {
+  const now = performance.now()
+  if (!useGame.getState().bubble) sceneClock += now - sceneClockAt
+  sceneClockAt = now
+  return sceneClock
+}
+
+/**
+ * 玩家棋子：实心剪影 + 冷白描边，和员工（空心）保安（琥珀）拉开。
+ * 李原＝连帽衫 + 斜挎帆布袋 + 垮肩；莉娜＝长发，换身那一晚用。
+ */
+function drawPlayer(
+  ctx: CanvasRenderingContext2D,
+  px: number,
+  py: number,
+  dir: number,
+  lina: boolean,
+) {
+  const rim = 'rgba(216,236,250,0.88)'
+  const body = 'rgba(9,11,15,0.97)'
+
+  ctx.save()
+  ctx.translate(px, py)
+  ctx.scale(1.5, 1.5)
+
+  ctx.beginPath()
+  ctx.ellipse(0.4, 16.4, 11.6, 4.3, 0, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(0,0,0,0.42)'
+  ctx.fill()
+
+  // 脚下朝向：压在人下面，像地面上的小箭头
+  ctx.save()
+  ctx.translate(0, 16.2)
+  ctx.rotate((dir * Math.PI) / 180)
+  ctx.beginPath()
+  ctx.moveTo(4.8, 0)
+  ctx.lineTo(-1.2, -2.6)
+  ctx.lineTo(-1.2, 2.6)
+  ctx.closePath()
+  ctx.fillStyle = 'rgba(226,240,250,0.36)'
+  ctx.fill()
+  ctx.restore()
+
+  ctx.fillStyle = body
+  ctx.strokeStyle = rim
+  ctx.lineWidth = 0.9
+  ctx.lineJoin = 'round'
+
+  if (lina) {
+    // 腿
+    ctx.beginPath()
+    ctx.moveTo(-3.2, 5.6)
+    ctx.lineTo(-1.1, 5.6)
+    ctx.lineTo(-1.5, 15.2)
+    ctx.lineTo(-3, 15.2)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(1.1, 5.6)
+    ctx.lineTo(3.2, 5.6)
+    ctx.lineTo(3, 15.2)
+    ctx.lineTo(1.5, 15.2)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    // 身子：收腰，站得直
+    ctx.beginPath()
+    ctx.moveTo(-6.2, -4.6)
+    ctx.quadraticCurveTo(-7, 1, -7.6, 7)
+    ctx.lineTo(7.6, 7)
+    ctx.quadraticCurveTo(6.9, 0.6, 6.2, -4.8)
+    ctx.quadraticCurveTo(0, -8, -6.2, -4.6)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    // 头
+    ctx.beginPath()
+    ctx.arc(0, -10.6, 4.6, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    // 长发：从头两侧垂到肩
+    ctx.beginPath()
+    ctx.moveTo(-4.4, -12.6)
+    ctx.quadraticCurveTo(-7.8, -8.4, -6.4, -1.8)
+    ctx.quadraticCurveTo(-4.4, -4.4, -4.2, -9.6)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(4.4, -12.4)
+    ctx.quadraticCurveTo(7.6, -8, 6.4, -1.6)
+    ctx.quadraticCurveTo(4.6, -4.6, 4.2, -9.4)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+  } else {
+    // 腿
+    ctx.beginPath()
+    ctx.moveTo(-3.2, 6.6)
+    ctx.lineTo(-1, 6.6)
+    ctx.lineTo(-1.4, 15.4)
+    ctx.lineTo(-3, 15.4)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(1, 6.6)
+    ctx.lineTo(3.2, 6.6)
+    ctx.lineTo(3, 15.4)
+    ctx.lineTo(1.4, 15.4)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    // 卫衣：直筒略宽松，肩线一高一低（垮肩）
+    ctx.beginPath()
+    ctx.moveTo(-6.6, -4.4)
+    ctx.quadraticCurveTo(-7.4, 0.4, -7, 7)
+    ctx.lineTo(7, 7.2)
+    ctx.quadraticCurveTo(7.4, 0.2, 6.6, -4.6)
+    ctx.quadraticCurveTo(0, -8.4, -6.6, -4.4)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    // 放下的帽领
+    ctx.beginPath()
+    ctx.moveTo(-4.4, -4.6)
+    ctx.quadraticCurveTo(0, -1.6, 4.4, -5)
+    ctx.lineWidth = 0.8
+    ctx.stroke()
+    // 头（略低略偏右，低头看东西）
+    ctx.beginPath()
+    ctx.arc(0.6, -10.8, 4.9, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    // 头发：头顶一小撮，别做成标准圆头
+    ctx.beginPath()
+    ctx.moveTo(-3.6, -12.8)
+    ctx.quadraticCurveTo(-1.2, -16.4, 2.6, -14.8)
+    ctx.quadraticCurveTo(-0.4, -15.4, -1.8, -13.4)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    // 斜挎带
+    ctx.beginPath()
+    ctx.moveTo(-5.8, -3.8)
+    ctx.lineTo(5.8, 5.6)
+    ctx.lineWidth = 1.1
+    ctx.strokeStyle = 'rgba(226,238,248,0.5)'
+    ctx.stroke()
+    // 帆布袋
+    ctx.save()
+    ctx.translate(6.2, 8)
+    ctx.rotate(0.08)
+    ctx.beginPath()
+    ctx.roundRect(-1.6, -3.4, 6, 7, 1.4)
+    ctx.fillStyle = 'rgba(198,214,226,0.18)'
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(226,240,250,0.6)'
+    ctx.lineWidth = 0.9
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  ctx.restore()
+}
+
+/** 保安棋子：实心 + 琥珀描边 + 帽檐，和员工区分开 */
+function drawGuard(ctx: CanvasRenderingContext2D, gx: number, gy: number) {
+  const w = CELL * 0.94
+  const h = CELL * 1.5
+  const top = gy - h * 0.74
+  const cx = gx
+  const body = 'rgba(13,17,23,0.97)'
+  const line = 'rgba(240,194,122,0.8)'
+
+  ctx.beginPath()
+  ctx.ellipse(cx, gy + h * 0.24, w * 0.34, h * 0.05, 0, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'
+  ctx.fill()
+
+  ctx.fillStyle = body
+  ctx.strokeStyle = line
+  ctx.lineWidth = 1.1
+  ctx.lineJoin = 'round'
+
+  // 躯干：比员工方，比员工宽
+  ctx.beginPath()
+  ctx.roundRect(cx - w * 0.26, top + h * 0.34, w * 0.52, h * 0.46, w * 0.1)
+  ctx.fill()
+  ctx.stroke()
+  // 硬肩线
+  ctx.beginPath()
+  ctx.moveTo(cx - w * 0.26, top + h * 0.385)
+  ctx.lineTo(cx + w * 0.26, top + h * 0.385)
+  ctx.lineWidth = 0.8
+  ctx.stroke()
+  // 头
+  ctx.beginPath()
+  ctx.arc(cx, top + h * 0.22, w * 0.185, 0, Math.PI * 2)
+  ctx.lineWidth = 1.1
+  ctx.fill()
+  ctx.stroke()
+  // 帽檐
+  ctx.beginPath()
+  ctx.moveTo(cx - w * 0.23, top + h * 0.17)
+  ctx.lineTo(cx + w * 0.23, top + h * 0.17)
+  ctx.lineWidth = 1.6
+  ctx.stroke()
+}
+
 function render(
   ctx: CanvasRenderingContext2D,
   def: MapDef,
@@ -1049,6 +1314,7 @@ function render(
   swipeNow: SwipeState | null,
 ) {
   const warm = def.theme === 'yellow'
+  tickSceneClock()
   const mapW = def.cols * CELL
   const mapH = def.rows * CELL
   const shake = s.shake > 0.02 ? s.shake : 0
@@ -1116,11 +1382,22 @@ function render(
   for (const [k, v] of Object.entries(flags)) {
     if (k.startsWith('wall.') && v === true) open.add(k.slice(5))
   }
-  ctx.strokeStyle = warm ? 'rgba(255,236,180,0.32)' : 'rgba(255,255,255,0.26)'
   ctx.lineWidth = 1.5
   for (const p of def.props) {
+    const px = p.x * CELL
+    const py = p.y * CELL
+    const pw = p.w * CELL
+    const ph = p.h * CELL
+    // 投影 + 一层很淡的填充，让家具不只是线框
     ctx.beginPath()
-    ctx.roundRect(p.x * CELL, p.y * CELL, p.w * CELL, p.h * CELL, 5)
+    ctx.roundRect(px + 2, py + 3.5, pw, ph, 5)
+    ctx.fillStyle = 'rgba(0,0,0,0.32)'
+    ctx.fill()
+    ctx.beginPath()
+    ctx.roundRect(px, py, pw, ph, 5)
+    ctx.fillStyle = warm ? 'rgba(30,25,12,0.55)' : 'rgba(9,13,18,0.6)'
+    ctx.fill()
+    ctx.strokeStyle = warm ? 'rgba(255,236,180,0.32)' : 'rgba(255,255,255,0.26)'
     ctx.stroke()
   }
 
@@ -1144,9 +1421,10 @@ function render(
     ctx.fillRect(rx + 1.5, ry + 2, 2, 2)
   }
 
-  // 夜里的巡逻保安：手电扇形 + 人
+  // 夜里的巡逻保安：手电扇形（被墙切断） + 人
   if (def.guards) {
     const t = performance.now() / 1000
+    const grid = solidGrid(def, open)
     for (const g of def.guards) {
       const p = guardAt(g, t)
       const gx = p.x * CELL
@@ -1156,9 +1434,10 @@ function render(
       beam.addColorStop(0, 'rgba(255,244,206,0.30)')
       beam.addColorStop(0.45, 'rgba(255,238,190,0.12)')
       beam.addColorStop(1, 'rgba(255,225,170,0)')
+      const bp = beamPolygon(grid, def.cols, def.rows, gx, gy, p.dir, p.half, r)
       ctx.beginPath()
-      ctx.moveTo(gx, gy)
-      ctx.arc(gx, gy, r, p.dir - p.half, p.dir + p.half)
+      ctx.moveTo(bp[0], bp[1])
+      for (let i = 2; i < bp.length; i += 2) ctx.lineTo(bp[i], bp[i + 1])
       ctx.closePath()
       ctx.fillStyle = beam
       ctx.fill()
@@ -1170,17 +1449,24 @@ function render(
       ctx.arc(gx, gy, 3.2, 0, Math.PI * 2)
       ctx.fillStyle = 'rgba(255,250,220,0.9)'
       ctx.fill()
-      drawDecor(ctx, { kind: 'staff', x: gx / CELL - 0.45, y: gy / CELL - 1.1, w: 0.9, h: 1.5 }, false)
+      drawGuard(ctx, gx, gy)
     }
   }
 
-  ctx.fillStyle = warm ? 'rgba(255,238,190,0.28)' : 'rgba(255,255,255,0.26)'
+  // 房间标签：垫一层薄底板，别和杂物线稿叠在一起
+  const labelSize = parseFloat(fontOf('time')) || 12
   ctx.font = `${fontOf('time')} -apple-system, "PingFang SC", sans-serif`
   ctx.textAlign = 'left'
   ctx.textBaseline = 'top'
   for (const l of def.labels) {
     if (!l.text) continue
-    ctx.fillText(l.text, l.x * CELL, l.y * CELL)
+    const lx = l.x * CELL
+    const ly = l.y * CELL
+    const tw = ctx.measureText(l.text).width
+    ctx.fillStyle = warm ? 'rgba(24,20,10,0.55)' : 'rgba(7,10,14,0.55)'
+    ctx.fillRect(lx - 6, ly - 4, tw + 12, labelSize + 8)
+    ctx.fillStyle = warm ? 'rgba(255,238,190,0.44)' : 'rgba(255,255,255,0.42)'
+    ctx.fillText(l.text, lx, ly)
   }
 
   const lm = def.landmark
@@ -1253,62 +1539,8 @@ function render(
     ctx.stroke()
   }
 
-  // 角色：和员工/保安同一比例；走进墙里时被后画的墙盖住
-  ctx.save()
-  ctx.translate(s.px, s.py)
-  ctx.scale(1.5, 1.5)
-  // 影子
-  ctx.beginPath()
-  ctx.ellipse(0, 17, 12, 4.2, 0, 0, Math.PI * 2)
-  ctx.fillStyle = 'rgba(0,0,0,0.38)'
-  ctx.fill()
-
-  // 人形剪影：头 + 肩 + 躯干 + 腿，细白描边
-  ctx.fillStyle = 'rgba(10,12,16,0.97)'
-  ctx.strokeStyle = 'rgba(235,245,255,0.88)'
-  ctx.lineWidth = 0.9
-  // 头
-  ctx.beginPath()
-  ctx.arc(0, -12, 5.2, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.stroke()
-  // 肩、躯干、腿
-  ctx.beginPath()
-  ctx.moveTo(-8, -5)
-  ctx.quadraticCurveTo(0, -9, 8, -5)
-  ctx.lineTo(6, 7)
-  ctx.lineTo(3, 7)
-  ctx.lineTo(3, 14)
-  ctx.lineTo(0.8, 14)
-  ctx.lineTo(0.8, 9)
-  ctx.lineTo(-0.8, 9)
-  ctx.lineTo(-0.8, 14)
-  ctx.lineTo(-3, 14)
-  ctx.lineTo(-3, 7)
-  ctx.lineTo(-6, 7)
-  ctx.closePath()
-  ctx.fill()
-  ctx.stroke()
-
-  const a = (s.dir * Math.PI) / 180
-
-  // 脚下小箭头：只表示朝向，不浮空
-  ctx.save()
-  ctx.translate(0, 17)
-  ctx.rotate(a)
-  ctx.beginPath()
-  ctx.moveTo(5.5, 0)
-  ctx.lineTo(-1.5, -3)
-  ctx.lineTo(-1.5, 3)
-  ctx.closePath()
-  ctx.fillStyle = 'rgba(235,245,255,0.9)'
-  ctx.fill()
-  ctx.restore()
-  ctx.restore()
-
-  ctx.font = `${fontOf('time')} -apple-system, "PingFang SC", sans-serif`
-  ctx.fillStyle = 'rgba(255,255,255,0.8)'
-  ctx.fillText(def.avatar === 'lina' ? '莉娜' : '李原', s.px + 28, s.py - 28)
+  // 玩家：实心棋子 + 冷白描边，和员工/保安区分；走进墙里时被后画的墙盖住
+  drawPlayer(ctx, s.px, s.py, s.dir, def.avatar === 'lina')
 
   // 幻墙最后画：角色走进去会被它遮住，看起来像被墙吞掉
   const permanent = def.phantom ? open.has(def.phantom.id) : false
