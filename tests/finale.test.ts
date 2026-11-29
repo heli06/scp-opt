@@ -307,3 +307,25 @@ describe('终局关卡：仇恨与站位', () => {
     }
   })
 })
+
+describe('终局关卡：防守失败', () => {
+  it('15 秒前被普通敌人碰到：失败并回到大厅门口', () => {
+    const sim = createSim()
+    sim.phase = 'defense'
+    sim.t = 1.05
+    updateSim(sim, 0.05)
+    const raider = sim.enemies.find((e) => e.raid && !e.grab)
+    if (!raider) throw new Error('没刷出人')
+
+    sim.player = { x: 700, y: 2300 }
+    raider.pos = { x: 700, y: 2320 }
+    updateSim(sim, 0.05)
+    expect(sim.phase).toBe('fail')
+
+    for (let t = 0; t < 1.6; t += 0.05) updateSim(sim, 0.05)
+    expect(sim.phase).toBe('hall')
+    expect(Math.round(sim.player.x)).toBe(700)
+    expect(Math.round(sim.player.y)).toBe(1852)
+    expect(sim.card).toBe(false)
+  })
+})

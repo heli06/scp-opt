@@ -7,6 +7,7 @@ import {
   BOSS_AT,
   BOSS_LINES,
   CONSOLE_AT,
+  PROPS,
   LABELS,
   MAP_H,
   MAP_W,
@@ -153,24 +154,38 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
   const rt = sim.rescueT
   const showRescue = sim.phase === 'rescue' || sim.phase === 'done'
   const RESCUE_SHIELDS = [
-    { id: 'a1', from: { x: 368, y: 2296 }, to: { x: 600, y: 2176 } },
+    { id: 'a1', from: { x: 368, y: 2300 }, to: { x: 470, y: 2332 } },
     { id: 'a2', from: { x: 368, y: 2384 }, to: { x: 632, y: 2302 } },
     { id: 'b', from: { x: 1132, y: 2320 }, to: { x: 902, y: 2200 } },
   ]
-  const enterK = Math.min(1, rt / 0.55)
+  const enterK = Math.max(0, Math.min(1, (rt - 1.6) / 0.8))
+  const walkK = Math.max(0, Math.min(1, (rt - 7.2) / 1.2))
   const shieldPos = (sh: (typeof RESCUE_SHIELDS)[number]) => ({
     x: sh.from.x + (sh.to.x - sh.from.x) * enterK,
     y: sh.from.y + (sh.to.y - sh.from.y) * enterK,
   })
   const crouch = { x: 686, y: 2226 }
+  const a1At =
+    walkK <= 0
+      ? shieldPos(RESCUE_SHIELDS[0])
+      : {
+          x: shieldPos(RESCUE_SHIELDS[0]).x + (crouch.x - shieldPos(RESCUE_SHIELDS[0]).x) * walkK,
+          y: shieldPos(RESCUE_SHIELDS[0]).y + (crouch.y - shieldPos(RESCUE_SHIELDS[0]).y) * walkK,
+        }
   const sylviaFrom = { x: 862, y: 2214 }
-  const sylviaK = Math.max(0, Math.min(1, (rt - 5.6) / 1.4))
+  const sylviaK = Math.max(0, Math.min(1, (rt - 10.2) / 1.4))
   const sylviaAt = {
     x: sylviaFrom.x + (sim.player.x + 36 - sylviaFrom.x) * sylviaK,
     y: sylviaFrom.y + (sim.player.y + 6 - sylviaFrom.y) * sylviaK,
   }
   const radio =
-    rt < 0.7 ? '电台：A 组破门。' : rt < 2.4 ? '电台：B 组右门，三、二、一——' : rt > 8 ? '电台：医疗组，血压稳定，抬走。' : ''
+    rt < 1.8
+      ? 'A 组破门，进入现场。'
+      : rt > 5.0 && rt < 8.2
+        ? 'B 组右门，三、二、一——'
+        : rt > 14.4
+          ? '医疗组：血压稳定，抬走。'
+          : ''
 
   const objective =
     sim.phase === 'taser'
@@ -224,6 +239,14 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
             </>
           ) : null}
 
+          {PROPS.map((p, i) => (
+            <span
+              key={'p' + i}
+              className={'fn__prop is-' + p.kind}
+              style={{ left: p.x, top: p.y, width: p.w, height: p.h }}
+            />
+          ))}
+
           {LABELS.map((l, i) => (
             <span key={'l' + i} className="fn__label" style={{ left: l.x, top: l.y }}>
               {l.text}
@@ -253,7 +276,7 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
                 className={
                   'fn__ring-fg' +
                   (sim.paused ? ' is-paused' : '') +
-                  ((sim.phase === 'rescue' && sim.rescueT > 4.6) || sim.phase === 'done' ? ' is-done' : '')
+                  ((sim.phase === 'rescue' && sim.rescueT > 8.8) || sim.phase === 'done' ? ' is-done' : '')
                 }
                 strokeDasharray={`${Math.max(0, Math.min(1, sim.progress)) * 540} 540`}
               />
@@ -334,7 +357,7 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
 
               <svg className="fn__cones" viewBox={`0 0 ${MAP_W} ${MAP_H}`} aria-hidden="true">
                 {RESCUE_SHIELDS.map((sh) => {
-                  const p = sh.id === 'a1' && rt > 4.2 ? crouch : shieldPos(sh)
+                  const p = sh.id === 'a1' ? a1At : shieldPos(sh)
                   const face = Math.atan2(CONSOLE_AT.y - p.y, CONSOLE_AT.x - p.x)
                   return (
                     <polygon
@@ -344,30 +367,30 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
                     />
                   )
                 })}
-                {[0, 0.09, 0.18].map((delay, i) => {
+                {[0, 0.1, 0.2].map((delay, i) => {
                   const r = waveRadius(rt - delay)
-                  if (r <= 0 || r >= 690) return null
+                  if (r <= 6) return null
                   const face = Math.atan2(CONSOLE_AT.y - RESCUE_ORIGIN.y, CONSOLE_AT.x - RESCUE_ORIGIN.x)
+                  const a0 = face - Math.PI / 2
+                  const a1 = face + Math.PI / 2
+                  const p0 = { x: RESCUE_ORIGIN.x + Math.cos(a0) * r, y: RESCUE_ORIGIN.y + Math.sin(a0) * r }
+                  const p1 = { x: RESCUE_ORIGIN.x + Math.cos(a1) * r, y: RESCUE_ORIGIN.y + Math.sin(a1) * r }
                   return (
-                    <circle
+                    <path
                       key={'wv' + i}
-                      className="fn__wave2"
-                      cx={RESCUE_ORIGIN.x}
-                      cy={RESCUE_ORIGIN.y}
-                      r={r}
-                      strokeDasharray={`${Math.PI * r} ${Math.PI * r}`}
-                      transform={`rotate(${(face * 180) / Math.PI - 90} ${RESCUE_ORIGIN.x} ${RESCUE_ORIGIN.y})`}
-                      opacity={Math.max(0, 0.9 - r / 900)}
+                      className="fn__wave3"
+                      d={`M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`}
+                      opacity={Math.max(0.1, 1 - r / 640)}
                     />
                   )
                 })}
-                {rt > 4.4 ? (
-                  <line className="fn__cable" x1={crouch.x} y1={crouch.y} x2={CONSOLE_AT.x} y2={CONSOLE_AT.y} />
+                {rt > 8.4 ? (
+                  <line className="fn__cable" x1={a1At.x} y1={a1At.y} x2={CONSOLE_AT.x} y2={CONSOLE_AT.y} />
                 ) : null}
               </svg>
 
               {RESCUE_SHIELDS.map((sh) => {
-                const p = sh.id === 'a1' && rt > 4.4 ? crouch : shieldPos(sh)
+                const p = sh.id === 'a1' ? a1At : shieldPos(sh)
                 const face = Math.atan2(CONSOLE_AT.y - p.y, CONSOLE_AT.x - p.x)
                 return (
                   <span
@@ -377,11 +400,11 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
                       left: p.x,
                       top: p.y,
                       transform: `rotate(${(face * 180) / Math.PI + 90}deg) scale(${
-                        sh.id === 'a1' && rt > 4.4 ? 0.85 : 1
+                        sh.id === 'a1' && walkK >= 1 ? 0.85 : 1
                       })`,
                     }}
                   >
-                    <ShieldArt lit={sh.id === 'a1' && rt > 1.0 && rt < 3.6} />
+                    <ShieldArt lit={sh.id === 'a1' && rt > 2.6 && rt < 4.2} />
                   </span>
                 )
               })}
@@ -409,6 +432,11 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
               >
                 <OperatorArt tone="pink" />
               </span>
+              {rt > 11.6 ? (
+                <div className="fn__bubble" style={{ left: sylviaAt.x + 26, top: sylviaAt.y - 34 }}>
+                  {RESCUE_LINES.sylvia}
+                </div>
+              ) : null}
             </>
           ) : null}
 
@@ -471,12 +499,13 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
 
       {sim.phase === 'rescue' || sim.phase === 'done' ? (
         <div className="fn__rescue">
-          {sim.rescueT > 5.9 ? <p className="fn__rescue-line is-sylvia">{RESCUE_LINES.sylvia}</p> : null}
+
         </div>
       ) : null}
 
       {sim.caught > 0 ? <div className="fn__caught">被发现了</div> : null}
       {sim.phase === 'tackle' ? <div className="fn__tackle" /> : null}
+      {sim.phase === 'fail' ? <div className="fn__fail" /> : null}
       {showRescue && radio ? <div className="fn__radio">{radio}</div> : null}
 
       {sim.phase === 'done' ? <div className="fn__fade" /> : null}

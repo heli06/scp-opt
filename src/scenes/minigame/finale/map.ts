@@ -87,6 +87,59 @@ export const SEGMENT_POINTS: Pt[] = [
   { x: 180, y: 160 }, // S0 办公区入口
   { x: 1240, y: 1090 }, // S1 拿到枪
   { x: 660, y: 1620 }, // S2 拿到卡
+  { x: 700, y: 1852 }, // S3 大厅门口（防守失败回这里）
+]
+
+/** 装饰道具：只画不挡路，纯观感 */
+export type PropKind = 'desk' | 'chair' | 'rack' | 'screen' | 'cooler' | 'board'
+export interface Prop extends Rect {
+  kind: PropKind
+}
+
+export const PROPS: Prop[] = [
+  // 办公区：六组工位 + 椅子
+  { kind: 'desk', x: 160, y: 200, w: 180, h: 80 },
+  { kind: 'screen', x: 200, y: 214, w: 56, h: 34 },
+  { kind: 'screen', x: 268, y: 214, w: 56, h: 34 },
+  { kind: 'chair', x: 232, y: 292, w: 34, h: 30 },
+  { kind: 'desk', x: 420, y: 200, w: 180, h: 80 },
+  { kind: 'screen', x: 460, y: 214, w: 56, h: 34 },
+  { kind: 'chair', x: 492, y: 292, w: 34, h: 30 },
+  { kind: 'desk', x: 680, y: 200, w: 180, h: 80 },
+  { kind: 'screen', x: 720, y: 214, w: 56, h: 34 },
+  { kind: 'chair', x: 752, y: 292, w: 34, h: 30 },
+  { kind: 'desk', x: 160, y: 470, w: 180, h: 80 },
+  { kind: 'screen', x: 200, y: 484, w: 56, h: 34 },
+  { kind: 'chair', x: 232, y: 562, w: 34, h: 30 },
+  { kind: 'desk', x: 420, y: 470, w: 180, h: 80 },
+  { kind: 'screen', x: 460, y: 484, w: 56, h: 34 },
+  { kind: 'chair', x: 492, y: 562, w: 34, h: 30 },
+  { kind: 'desk', x: 680, y: 470, w: 180, h: 80 },
+  { kind: 'screen', x: 720, y: 484, w: 56, h: 34 },
+  { kind: 'chair', x: 752, y: 562, w: 34, h: 30 },
+  { kind: 'cooler', x: 1120, y: 150, w: 46, h: 62 },
+  // 走廊机柜
+  { kind: 'rack', x: 200, y: 712, w: 70, h: 40 },
+  { kind: 'rack', x: 300, y: 748, w: 70, h: 40 },
+  { kind: 'rack', x: 900, y: 712, w: 70, h: 40 },
+  { kind: 'rack', x: 1180, y: 748, w: 70, h: 40 },
+  // 兔兔工位
+  { kind: 'desk', x: 1120, y: 960, w: 240, h: 100 },
+  { kind: 'screen', x: 1150, y: 976, w: 62, h: 38 },
+  { kind: 'screen', x: 1230, y: 976, w: 62, h: 38 },
+  { kind: 'chair', x: 1210, y: 1072, w: 40, h: 34 },
+  // 会议室
+  { kind: 'desk', x: 200, y: 1480, w: 340, h: 200 },
+  { kind: 'chair', x: 230, y: 1444, w: 34, h: 30 },
+  { kind: 'chair', x: 350, y: 1444, w: 34, h: 30 },
+  { kind: 'chair', x: 470, y: 1444, w: 34, h: 30 },
+  { kind: 'chair', x: 230, y: 1688, w: 34, h: 30 },
+  { kind: 'chair', x: 350, y: 1688, w: 34, h: 30 },
+  { kind: 'chair', x: 470, y: 1688, w: 34, h: 30 },
+  { kind: 'board', x: 130, y: 1430, w: 40, h: 120 },
+  // 大厅：警示条与缆线槽
+  { kind: 'board', x: 400, y: 1830, w: 26, h: 200 },
+  { kind: 'board', x: 1074, y: 1830, w: 26, h: 200 },
 ]
 
 /** 防守段四个门的刷人点 */

@@ -14,7 +14,7 @@ import {
   type Pt,
 } from './map'
 
-export type Phase = 'taser' | 'card' | 'boss' | 'hall' | 'defense' | 'tackle' | 'rescue' | 'done'
+export type Phase = 'taser' | 'card' | 'boss' | 'hall' | 'defense' | 'fail' | 'tackle' | 'rescue' | 'done'
 
 export const SPEED = 240
 export const TASER_RANGE = 80
@@ -22,7 +22,8 @@ export const BOSS_RANGE = 90
 export const CONSOLE_RANGE = 118
 export const DEFENSE_TOTAL = 20
 export const TACKLE_AT = 15
-export const RESCUE_TOTAL = 9.6
+export const RESCUE_TOTAL = 16
+export const FAIL_TIME = 1.2
 export const ENEMY_SPEED = 102
 export const CHASE_SPEED = 165
 export const SIGHT_R = 280
@@ -49,7 +50,7 @@ export const RAID_STOP = 95
 export const RAID_AGGRO = 250
 export const RAID_AGGRO_TIME = 3
 /** 追到离玩家这么近就停下开打（近身但不按倒） */
-export const RAID_HOLD = 54
+export const RAID_HOLD = 24
 export const RAID_PAUSE = 108
 /** 9 个人：前 10 秒 4 个，后 10 秒 5 个 */
 export const RAID_WAVES = [1, 3.5, 6, 8.5, 10.2, 11.6, 12.8, 13.8, 14.6]
@@ -120,6 +121,8 @@ export interface FinaleSim {
   tackle: number
   /** 从对白回到行动后的缓冲，期间不会被发现 */
   grace: number
+  /** 防守失败的停顿 */
+  failT: number
 }
 
 export const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -172,6 +175,7 @@ export function createSim(): FinaleSim {
     progressRate: 1,
     tackle: 0,
     grace: 0,
+    failT: 0,
   }
 }
 
@@ -576,6 +580,26 @@ export function updateSim(sim: FinaleSim, dt: number) {
       }
       break
     }
+    case 'fail': {
+      sim.failT -= dt
+      if (sim.failT <= 0) {
+        // 回到大厅门口重来：清场、进度归零，卡保留
+        sim.phase = 'hall'
+        sim.t = 0
+        sim.player = { ...SEGMENT_POINTS[3] }
+        sim.path = []
+        sim.target = null
+        sim.enemies = sim.enemies.filter((e) => !e.raid)
+        sim.spawned = 0
+        sim.overrun = false
+        sim.overrunWaves = 0
+        sim.progress = 0
+        sim.progressRate = 1
+        sim.paused = false
+        sim.grace = 0.8
+      }
+      break
+    }
     case 'tackle': {
       sim.tackle -= dt
       if (sim.tackle <= 0) {
@@ -588,7 +612,7 @@ export function updateSim(sim: FinaleSim, dt: number) {
     case 'rescue': {
       sim.rescueT += dt
       // 声波扫到哪里，那里的人才倒
-      if (sim.rescueT > 1.2) {
+      if (sim.rescueT > WAVE_AT) {
         const r = waveRadius(sim.rescueT)
         for (const e of sim.enemies) {
           if (e.raid && !e.down && dist(e.pos, RESCUE_ORIGIN) < r) e.down = true
@@ -609,7 +633,7 @@ export function updateSim(sim: FinaleSim, dt: number) {
       if (!e.raid || e.down || e.frozen) continue
       if (e.grab) {
         follow(e, sim.player, OVERRUN_SPEED, dt, sim.time, 0.45)
-        if (dist(e.pos, sim.player) < CATCH_DIST) {
+        if (!sim.ghost && dist(e.pos, sim.player) < CATCH_DIST) {
           startTackle(sim)
           return
         }
@@ -626,8 +650,8 @@ export function updateSim(sim: FinaleSim, dt: number) {
       }
 
       if (e.target === 'player') {
-        if (dist(e.pos, sim.player) < CATCH_DIST) {
-          startTackle(sim)
+        if (!sim.ghost && dist(e.pos, sim.player) < CATCH_DIST) {
+          startFail(sim)
           return
         }
         if (dist(e.pos, sim.player) > RAID_HOLD) follow(e, sim.player, RAID_SPEED, dt, sim.time, 0.45)
@@ -733,6 +757,14 @@ function separate(sim: FinaleSim) {
   }
 }
 
+function startFail(sim: FinaleSim) {
+  if (sim.phase !== 'defense') return
+  sim.phase = 'fail'
+  sim.t = 0
+  sim.failT = FAIL_TIME
+  sim.paused = false
+}
+
 function startTackle(sim: FinaleSim) {
   if (sim.phase === 'tackle' || sim.phase === 'rescue' || sim.phase === 'done') return
   sim.phase = 'tackle'
@@ -742,12 +774,13 @@ function startTackle(sim: FinaleSim) {
 }
 
 /** 声波的发源地（A 的盾前）与波半径 */
-export const RESCUE_ORIGIN = { x: 600, y: 2176 }
+export const RESCUE_ORIGIN = { x: 470, y: 2332 }
 
-export const WAVE_MAX = 700
+export const WAVE_MAX = 620
+export const WAVE_AT = 3.0
 
 export function waveRadius(t: number): number {
-  return Math.max(0, Math.min(WAVE_MAX, (t - 1.2) * 480))
+  return Math.max(0, Math.min(WAVE_MAX, (t - WAVE_AT) * 520))
 }
 
 export function nearConsole(sim: FinaleSim): boolean {
