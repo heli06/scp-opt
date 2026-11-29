@@ -499,17 +499,15 @@ async function readMails() {
   return evaluate(`window.__game.getState().flags['read.mail.all'] === true`)
 }
 
-async function readProAndReport() {
-  if (await evaluate(`window.__game.getState().flags['mail.report'] === true`)) return true
+async function readProMail() {
+  if (await evaluate(`window.__game.getState().flags['mail.pro.read'] === true`)) return true
   const opened = await openMailTask()
   if (!opened) return false
   await clickSel('[data-test="mail-pro"]')
   await sleep(500)
   await clickSel('.mailcrawl__back')
   await sleep(240)
-  const ok = await clickSel('[data-test="mail-report"]')
-  await sleep(600)
-  return ok
+  return evaluate(`window.__game.getState().flags['mail.pro.read'] === true`)
 }
 
 async function openMcdMail() {
@@ -1003,11 +1001,32 @@ async function main() {
       continue
     }
 
-    // 2.5) 聊天里的文件卡片（安装包）——只有此刻剧本在等它被点才点
-    if (d.file && s.step === 'file') {
-      await clickSel('.filecard')
-      await sleep(600)
+    // 2.2) 大肥鱼气泡里的按钮（带我去 / 赶紧汇报）：点了直接跳会话
+    if (await evaluate(`!!document.querySelector('[data-test="pet-go"]')`)) {
+      await clickSel('[data-test="pet-go"]')
+      await sleep(700)
       continue
+    }
+
+    // 2.3) 技能包：install 步骤要玩家自己点卡片上的「安装」
+    if (s.step === 'install' && (await evaluate(`!!document.querySelector('[data-test="skill-install"]')`))) {
+      await clickSel('[data-test="skill-install"]')
+      await sleep(900)
+      continue
+    }
+
+    // 2.5) 聊天里的文件卡片（安装包）——只有此刻剧本在等它被点才点
+    if (s.step === 'file') {
+      if (d.file) {
+        await clickSel('.filecard')
+        await sleep(600)
+        continue
+      }
+      if (await evaluate(`!!document.querySelector('[data-test="wx-file"]')`)) {
+        await clickSel('[data-test="wx-file"]')
+        await sleep(600)
+        continue
+      }
     }
 
     // 3) 审讯开场卡
@@ -1126,8 +1145,8 @@ async function main() {
         await solveReason('mail')
         continue
       }
-      if (s.key === 'mail.report') {
-        await readProAndReport()
+      if (s.key === 'mail.pro.read') {
+        await readProMail()
         continue
       }
       if (s.key === 'mail.read.mcd') {

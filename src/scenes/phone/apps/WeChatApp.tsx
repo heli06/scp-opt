@@ -367,6 +367,8 @@ function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
   // 技能包：走到 install 步骤才在卡片上给出「安装」，由玩家自己点
   const canInstall =
     step?.t === 'install' && (step.kind ?? 'pet') === 'skill' && flags['skill.installed'] !== true
+  // 文件消息本身也要点一下才继续（和 SCP-Link 的文件卡片一致）
+  const isFileStep = step?.t === 'file'
   return (
     <>
       {lines.map((l, i) => (
@@ -395,7 +397,18 @@ function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
               ) : null}
               <div className="wx__msg-col">
                 {l.name ? <span className="wx__line-name">{l.name}</span> : null}
-                <div className="wx__file">
+                <div
+                  className={isFileStep ? 'wx__file is-tap' : 'wx__file'}
+                  data-test="wx-file"
+                  onClick={
+                    isFileStep
+                      ? () => {
+                          playSe('click')
+                          useGame.getState().advance()
+                        }
+                      : undefined
+                  }
+                >
                   <span className="wx__file-ico">PKG</span>
                   <span className="wx__file-main">
                     <b>{l.file.name}</b>
@@ -409,13 +422,16 @@ function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
                       type="button"
                       className="wx__file-btn"
                       data-test="skill-install"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation()
                         playSe('open')
                         useGame.getState().startInstall()
                       }}
                     >
                       安装
                     </button>
+                  ) : isFileStep ? (
+                    <span className="wx__file-go">查看</span>
                   ) : null}
                 </div>
               </div>
