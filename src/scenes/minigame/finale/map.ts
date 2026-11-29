@@ -163,7 +163,7 @@ export const LABELS: { text: string; x: number; y: number }[] = [
   { text: '办公区', x: 110, y: 104 },
   { text: '主走廊', x: 110, y: 722 },
   { text: '兔兔的工位', x: 1030, y: 848 },
-  { text: '会议室', x: 120, y: 1424 },
+  { text: '会议室', x: 466, y: 1424 },
   { text: '4 号稳定锚 · 控制台', x: 420, y: 1836 },
 ]
 

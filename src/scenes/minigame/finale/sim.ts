@@ -687,12 +687,13 @@ export function pickEnemy(sim: FinaleSim, at: Pt): number | null {
 }
 
 /** 点一名敌人开枪。返回结果给界面做反馈 */
-export function zapAt(sim: FinaleSim, id: number): 'hit' | 'far' | 'cool' | 'none' {
+export function zapAt(sim: FinaleSim, id: number): 'hit' | 'far' | 'blocked' | 'cool' | 'none' {
   if (!sim.taser) return 'none'
   const e = sim.enemies.find((x) => x.id === id)
   if (!e || e.down) return 'none'
   if (sim.cool > 0) return 'cool'
-  if (dist(sim.player, e.pos) > ZAP_RANGE || losBlocked(sim.player, e.pos)) return 'far'
+  if (dist(sim.player, e.pos) > ZAP_RANGE) return 'far'
+  if (losBlocked(sim.player, e.pos)) return 'blocked'
   e.down = true
   e.state = 'patrol'
   e.lost = 0

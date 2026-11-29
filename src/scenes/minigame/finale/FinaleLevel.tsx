@@ -143,7 +143,8 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
           playSe('open')
         } else {
           playSe('deny')
-          s.toast = r2 === 'cool' ? '电击枪冷却中' : '太远了，靠近再打'
+          s.toast =
+            r2 === 'cool' ? '电击枪冷却中' : r2 === 'blocked' ? '被挡住了，换个位置' : '太远了，靠近再打'
           s.toastT = 1.4
         }
         return
@@ -373,6 +374,12 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
                 : null}
 
               <svg className="fn__cones" viewBox={`0 0 ${MAP_W} ${MAP_H}`} aria-hidden="true">
+                <defs>
+                  <clipPath id="fnHallClip">
+                    <rect x="380" y="1800" width="740" height="720" />
+                  </clipPath>
+                </defs>
+                <g clipPath="url(#fnHallClip)">
                 {RESCUE_SHIELDS.map((sh) => {
                   const p = sh.id === 'a1' ? a1At : shieldPos(sh)
                   const face = Math.atan2(CONSOLE_AT.y - p.y, CONSOLE_AT.x - p.x)
@@ -404,6 +411,7 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
                 {rt > 8.4 ? (
                   <line className="fn__cable" x1={a1At.x} y1={a1At.y} x2={CONSOLE_AT.x} y2={CONSOLE_AT.y} />
                 ) : null}
+                </g>
               </svg>
 
               {RESCUE_SHIELDS.map((sh) => {
