@@ -75,7 +75,8 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
   const t = elapsed
 
   const banner1 = t > T(3500) && t < T(6300)
-  const banner2 = t > T(6300)
+  const banner2 = t > T(6300) && t < T(10900)
+  const redactDone = t > T(10600)
   const alarmGarble = Math.max(0, Math.min(1, (t - T(7200)) / T(2000)))
   const breaking = t > T(9200)
   const logOn = t > T(12000)
@@ -133,7 +134,7 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
           </div>
         ) : null}
         {banner2 ? (
-          <div className="notice is-alarm">
+          <div className={redactDone ? 'notice is-alarm is-out' : 'notice is-alarm'}>
             <span className="notice__icon is-station">
               <i className="tk__seal" />
             </span>
@@ -142,6 +143,18 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
               <span className="notice__subject">
                 {garble('检测到不明数字模因异常正在入侵', alarmGarble)}
               </span>
+            </span>
+            <span className="tk__redact">
+              {[0, 1, 2].map((i) => (
+                <i
+                  key={i}
+                  style={{
+                    width: `${
+                      Math.max(0, Math.min(1, (t - T(10000 + i * 120)) / T(240))) * 33.4
+                    }%`,
+                  }}
+                />
+              ))}
             </span>
           </div>
         ) : null}

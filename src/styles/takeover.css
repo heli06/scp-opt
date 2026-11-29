@@ -559,3 +559,21 @@
   border-color: rgba(228, 110, 80, 0.55);
 }
 .notice.is-alarm .notice__subject { color: #ffd2c6; }
+
+/* 警报横幅：涂黑后向上抽走 */
+.tk .notice {
+  position: relative;
+  overflow: hidden;
+}
+.tk__redact {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+.tk__redact i { display: block; height: 100%; background: #000; }
+.notice.is-out {
+  transition: transform 0.3s ease-in, opacity 0.3s ease-in;
+  transform: translateY(-130%);
+  opacity: 0;
+}
