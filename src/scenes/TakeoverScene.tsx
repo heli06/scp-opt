@@ -3,15 +3,8 @@ import { scale } from '../core/speed'
 import { playSe } from '../core/audio'
 
 const GLYPHS = '▓▒░█▌▐╳〓◇◆※＃'
-const TASK = {
-  code: 'T-20261127-01',
-  title: '屠明远邮件分析',
-  from: 'Sylvia',
-  priority: '高',
-  status: '进行中',
-  summary: '爬虫实时抓取屠明远邮件往来，梳理 MCD 与司马系统的关系。',
-}
 
+/** 逐字变成乱码 */
 function garble(text: string, p: number): string {
   if (p <= 0) return text
   if (p >= 1) return text.replace(/[^\s]/g, (_, i) => GLYPHS[i % GLYPHS.length])
@@ -22,20 +15,29 @@ function garble(text: string, p: number): string {
     .join('')
 }
 
-const TABS = ['通讯', '任务', 'OA', '通知', '我的']
+const CHAT = [
+  { me: false, text: '邮件我让爬虫实时抓取，塞任务面板里了。你在任务那边看就行' },
+  { me: true, text: '紧急情况，基金会似乎也采购了司马系统。', fail: true },
+]
 
+const LOG = ['你很聪明', '但是太迟了', '我们给你发了邮件邀请函', '注意查收']
+
+const TABS = ['通讯', '任务', '通知', 'OA', '我的']
+
+/**
+ * 夺权：从「消息发不出去」开始，到站点权限被收回。
+ * 全程只在 SCP-Link 应用内部，不碰手机系统。
+ */
 export function TakeoverScene({ onDone }: { onDone: () => void }) {
   const [elapsed, setElapsed] = useState(0)
-  const [view, setView] = useState<'task' | 'me'>('task')
-  const [dead, setDead] = useState(0)
-  const [modal, setModal] = useState(false)
   const start = useRef(performance.now())
+  const doneRef = useRef(onDone)
+  doneRef.current = onDone
 
   useEffect(() => {
     let raf = 0
     const loop = (now: number) => {
-      const t = now - start.current
-      setElapsed(t)
+      setElapsed(now - start.current)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
@@ -44,119 +46,122 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     const marks: [number, () => void][] = [
-      [scale(1500), () => playSe('click')],
-      [scale(3000), () => playSe('click')],
-      [scale(7000), () => playSe('open')],
-      [scale(9000), () => setView('me')],
-      [scale(11500), () => setModal(true)],
+      [800, () => playSe('deny')],
+      [3500, () => playSe('notice')],
+      [6300, () => playSe('deny')],
+      [12000, () => playSe('glitch')],
+      [16400, () => playSe('open')],
     ]
-    const timers = marks.map(([at, fn]) => window.setTimeout(fn, at))
+    const timers = marks.map(([at, fn]) => window.setTimeout(fn, scale(at)))
     return () => timers.forEach((t) => window.clearTimeout(t))
   }, [])
 
-  // 页签逐个失效
-  useEffect(() => {
-    const timers: number[] = []
-    for (let i = 1; i <= 4; i++) {
-      timers.push(window.setTimeout(() => setDead(i), scale(8500 + i * 260)))
-    }
-    return () => timers.forEach((t) => window.clearTimeout(t))
-  }, [])
-
+  const T = (ms: number) => scale(ms)
   const t = elapsed
-  const g = Math.max(0, Math.min(1, (t - scale(3000)) / scale(4000)))
-  const gone = t > scale(7300)
-  const alarm = t >= scale(7000)
-  const know = t >= scale(7800)
+
+  const banner1 = t > T(3500) && t < T(6300)
+  const banner2 = t > T(6300)
+  const alarmGarble = Math.max(0, Math.min(1, (t - T(7200)) / T(2000)))
+  const breaking = t > T(9200)
+  const logOn = t > T(12000)
+  const mePage = t > T(16400)
+  const ending = t > T(21000)
+  const black = t > T(24600)
+
+  const msgGarble = (idx: number, total: number) =>
+    Math.max(0, Math.min(1, (t - T(9500 + (total - 1 - idx) * 350)) / T(500)))
+
+  const deadTabs = breaking
+    ? Math.max(0, Math.min(TABS.length, Math.floor((t - T(9400)) / T(260)) + 1))
+    : 0
+
+  useEffect(() => {
+    if (!black) return undefined
+    const id = window.setTimeout(() => doneRef.current(), scale(600))
+    return () => window.clearTimeout(id)
+  }, [black])
 
   return (
-    <div className="tk">
+    <div className={ending ? 'tk tk--ending' : 'tk'}>
       <div className="tk__phone">
         <div className="tk__bar">
           <span className="tk__back">‹</span>
-          <span className="tk__barname">任务</span>
+          <span className="tk__barname">{mePage ? '我的' : breaking ? '—' : '兔兔'}</span>
           <span className="tk__close">关闭</span>
         </div>
 
-        {t > scale(400) ? (
-          <div className="tk__banner">4 号稳定锚检修中 · 现实稳定度下调至最低保障水平</div>
+        {banner1 ? (
+          <div className="tk__banner">
+            <b>站点通知</b> · 4 号斯克兰顿现实稳定锚开始检修
+          </div>
+        ) : null}
+        {banner2 ? (
+          <div className="tk__banner is-alarm">
+            <b>全站警报</b> · {garble('检测到不明数字模因异常正在入侵', alarmGarble)}
+          </div>
         ) : null}
 
         <div className="tk__body">
-          {view === 'task' ? (
-            <div className={gone ? 'tk__card is-gone' : 'tk__card'}>
-              <div className="tk__row">
-                <span className="tk__code">{garble(TASK.code, g)}</span>
-                <span className="tk__status">{garble(TASK.status, g)}</span>
-              </div>
-              <h2 className="tk__title">{garble(TASK.title, g)}</h2>
-              <dl className="tk__meta">
-                <dt>发件人</dt>
-                <dd>{garble(TASK.from, g)}</dd>
-                <dt>优先级</dt>
-                <dd>{garble(TASK.priority, g)}</dd>
-                <dt>状态</dt>
-                <dd>{garble(TASK.status, g)}</dd>
-              </dl>
-              <p className="tk__summary">{garble(TASK.summary, g)}</p>
-              <div className="tk__lines">
-                {[0, 1, 2, 3].map((i) => (
-                  <span key={i} className={t > scale(5000 + i * 260) ? 'tk__line is-off' : 'tk__line'} />
-                ))}
-              </div>
+          {mePage ? (
+            <div className="tk__me">
+              <div className="tk__avatar"> </div>
+              <p className="tk__name">EMPLOYEE-0417</p>
+              <p className="tk__id">HZ-0417</p>
+              <p className="tk__perm is-dead">安全许可等级：已冻结</p>
+            </div>
+          ) : logOn ? (
+            <div className="tk__log">
+              {LOG.map((line, i) =>
+                t < T(12000 + i * 900) ? null : (
+                  <p key={i} className="tk__logline">
+                    {line}
+                  </p>
+                ),
+              )}
             </div>
           ) : (
-            <div className="tk__me">
-              <div className="tk__avatar">{t > scale(10200) ? '' : '原'}</div>
-              <p className="tk__name">{t > scale(10300) ? 'EMPLOYEE-0417' : '李原'}</p>
-              <p className="tk__id">HZ-0417</p>
-              <p className={t > scale(10700) ? 'tk__perm is-dead' : 'tk__perm'}>
-                安全许可等级：{t > scale(10700) ? '已冻结' : '2 级'}
-              </p>
+            <div className="tk__chat">
+              {CHAT.map((m, i) => (
+                <div key={i} className={m.me ? 'tk__msg is-me' : 'tk__msg'}>
+                  <div className={m.me ? 'tk__bubble is-me' : 'tk__bubble'}>
+                    {garble(m.text, msgGarble(i, CHAT.length))}
+                  </div>
+                  {m.fail ? (
+                    <span className="tk__fail">
+                      <i>!</i>
+                      {breaking ? ' ' : '发送失败'}
+                    </span>
+                  ) : null}
+                </div>
+              ))}
             </div>
           )}
         </div>
 
-        {t > scale(1500) && t < scale(3400) ? (
-          <div className="tk__notices">
-            <p>你在看什么？</p>
-            <p>你在看什么？</p>
-            <p>你在看什么？</p>
-          </div>
-        ) : null}
-
-        {alarm ? (
-          <div className="tk__alarm">
-            <p className="tk__alarm-title">{know ? '你知道得太多了' : '检测到未知模因异常入侵'}</p>
-            <p className="tk__alarm-sub">SCP-LINK · 安全模块</p>
+        {!mePage && !logOn ? (
+          <div className={breaking ? 'tk__input is-off' : 'tk__input'}>
+            <span>{breaking ? '链路不可用' : '发送消息…'}</span>
           </div>
         ) : null}
 
         <div className="tk__tabs">
-          {TABS.map((name, i) => (
-            <span key={name} className={dead > 4 - i || (i === 4 && view === 'me') ? 'tk__tab is-dead' : 'tk__tab'}>
-              {name}
-              {i === 3 && t > scale(1500) && t < scale(3400) ? <em className="tk__badge">99+</em> : null}
+          {TABS.map((label, i) => (
+            <span key={label} className={i < deadTabs ? 'tk__tab is-dead' : 'tk__tab'}>
+              {label}
             </span>
           ))}
         </div>
       </div>
 
-      {modal ? (
-        <div className="tk__modal">
-          <p>您已被取消所有权限</p>
-          <button
-            type="button"
-            data-test="takeover-ok"
-            onClick={() => {
-              playSe('click')
-              onDone()
-            }}
-          >
-            确定
-          </button>
-        </div>
-      ) : null}
+      {black ? <div className="tk__black" /> : null}
+      <button
+        type="button"
+        className="tk__skip"
+        data-test="tk-skip"
+        onClick={() => onDone()}
+      >
+        跳过 ▸
+      </button>
     </div>
   )
 }

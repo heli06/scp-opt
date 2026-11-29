@@ -309,3 +309,115 @@
     transform: translate(-50%, -50%) scale(1.15);
   }
 }
+
+/* ---------- 夺权 v2：会话 → 通知 → 崩坏 → 日志 ---------- */
+.tk__chat {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 22px;
+}
+.tk__msg { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.tk__msg.is-me { align-items: flex-end; }
+.tk__bubble {
+  max-width: 78%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: var(--fs-sub);
+  line-height: 1.6;
+  color: rgba(228, 238, 246, 0.92);
+}
+.tk__bubble.is-me {
+  background: rgba(47, 143, 176, 0.55);
+  color: #eaf6ff;
+}
+.tk__fail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-time);
+  color: #ff8a8e;
+}
+.tk__fail i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e5484d;
+  color: #fff;
+  font-style: normal;
+  font-size: var(--fs-time);
+  line-height: 18px;
+  text-align: center;
+}
+
+.tk__banner.is-alarm {
+  border-color: rgba(228, 110, 80, 0.55);
+  background: rgba(60, 20, 16, 0.92);
+  color: #ffcfc4;
+}
+.tk__banner b { font-weight: 500; }
+
+.tk__banner.is-alarm { animation: tkAlarm 0.9s ease-in-out infinite; }
+@keyframes tkAlarm {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+
+.tk__input {
+  margin: 0 18px 12px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: var(--fs-sub);
+  color: rgba(200, 215, 225, 0.45);
+}
+.tk__input.is-off { color: rgba(228, 110, 90, 0.7); }
+
+.tk__tabs {
+  display: flex;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.tk__tab {
+  flex: 1;
+  padding: 16px 0 18px;
+  text-align: center;
+  font-size: var(--fs-time);
+  color: rgba(200, 215, 225, 0.5);
+}
+.tk__tab.is-dead { color: rgba(120, 132, 140, 0.28); text-decoration: line-through; }
+
+.tk__log {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 60px 34px;
+}
+.tk__logline {
+  margin: 0;
+  font-size: var(--fs-body);
+  letter-spacing: 0.08em;
+  color: #e6f1f8;
+  animation: tkLogIn 0.45s ease-out;
+}
+@keyframes tkLogIn {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.tk--ending { transition: filter 2.4s ease, opacity 2.4s ease; filter: blur(2px) brightness(0.55); }
+
+.tk__black {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  animation: tkBlack 1s ease-in forwards;
+}
+@keyframes tkBlack { from { opacity: 0; } to { opacity: 1; } }
+
+.tk__skip {
+  position: absolute;
+  right: 24px;
+  bottom: 22px;
+  font-size: var(--fs-time);
+  color: rgba(200, 215, 225, 0.3);
+}
