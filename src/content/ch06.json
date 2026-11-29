@@ -44,7 +44,7 @@
     { "t": "mark", "key": "cp.ch06.takeover" },
     { "t": "takeover" },
     { "t": "setFlag", "key": "link.locked", "value": true },
-    { "t": "cinematic", "style": "subtitle", "lines": ["桌面上的 SCP-Link 图标变成了灰色。", "邮箱里多了一封没有主题的信。"] },
+    { "t": "cinematic", "style": "subtitle", "lines": ["桌面上的 SCP-Link 图标变成了灰色。", "邮箱里多了一封信。"] },
 
     { "t": "setFlag", "key": "mail.mcd", "value": true },
     { "t": "phone", "app": "mail" },
