@@ -921,9 +921,16 @@ async function main() {
           await sleep(420)
           continue
         }
-        if (mg.phase === 'finale' && mg.canFlash) {
-          await clickSel('[data-test="drone-flash"]')
-          await sleep(500)
+        if (mg.phase === 'finale') {
+          if (mg.canFlash) {
+            await clickSel('[data-test="drone-flash"]')
+            await sleep(500)
+            continue
+          }
+          // 终局要自己把无人机飞进投放圈
+          const p = await evaluate(`window.__mg.guide()`)
+          if (p) await clickArena(p.x, p.y)
+          await sleep(380)
           continue
         }
         if (mg.phase === 'fight') {

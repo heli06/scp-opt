@@ -32,6 +32,16 @@ export interface Block extends Rect {
   id?: string
 }
 
+/** 装饰遮挡：只影响观感，不参与寻路、视线和碰撞 */
+export type PropKind = 'pipes' | 'crate' | 'cart' | 'debris'
+
+export interface Prop extends Rect {
+  kind: PropKind
+  id: string
+  /** 属于哪一段（lint 用来检查它压在保安来向上） */
+  beat: number
+}
+
 export interface RoomDef {
   id: string
   name: string
@@ -169,6 +179,23 @@ export const LOW: Block[] = [
 ]
 
 export const BLOCKS: Block[] = [...WALLS, ...TALL, ...LOW]
+
+/**
+ * 三段掩体旁的装饰遮挡。纯观感：挡在队伍和保安来向之间，让"这里能藏"读得出来，
+ * 但不进 BLOCKS，不影响寻路、视线和无人机。
+ */
+export const PROPS: Prop[] = [
+  // 服务走廊：管道托盘压在队伍头顶，东口一摞木箱留出 22px 的缝
+  { kind: 'pipes', x: 398, y: 2156, w: 80, h: 46, id: 'corridor-n', beat: 0 },
+  { kind: 'crate', x: 500, y: 2162, w: 56, h: 44, id: 'corridor-e', beat: 0 },
+
+  // 服务器机房：通道西侧一台手推车，保安从北边下来时先看到它
+  { kind: 'cart', x: 1182, y: 1712, w: 54, h: 70, id: 'server-n', beat: 1 },
+
+  // 档案室：西侧推车挡住来路，北侧一堆翻倒的书架
+  { kind: 'cart', x: 445, y: 1572, w: 62, h: 54, id: 'archive-w', beat: 2 },
+  { kind: 'debris', x: 508, y: 1494, w: 86, h: 44, id: 'archive-n', beat: 2 },
+]
 
 /**
  * 特遣队推进折线。
@@ -360,7 +387,20 @@ export const FINAL = {
   stop: TEAM_PATH.length - 1,
   table: { x: 700, y: 300, w: 310, h: 120 },
   light: { x: 855, y: 220 },
+  /** 投放点：无人机飞进这个圈，下方出现投弹按钮 */
+  drop: { x: 855, y: 320, r: 80 },
   cam: { xMin: 500, xMax: 500, yMin: 0, yMax: 0 },
+  /** 终局开始时队长说的话 */
+  brief: [
+    '队长：数据中心，一桌人在开会。',
+    '队长：把无人机飞到桌上的光圈里，我数到三就扔。',
+  ],
+  /** 无人机闯进去时开会的人说的话，按顺序冒出来 */
+  chatter: [
+    { text: '什么东西在响？', x: 726, y: 248 },
+    { text: '哪来的无人机？', x: 956, y: 238 },
+    { text: '是警察吗……', x: 846, y: 434 },
+  ],
 }
 
 /** 数据中心里的人形剪影 */

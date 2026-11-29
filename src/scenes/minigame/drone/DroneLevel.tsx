@@ -7,6 +7,7 @@ import {
   MAP_H,
   MAP_W,
   MEETING,
+  PROPS,
   ROOMS,
   TALL,
   TEAM_PATH,
@@ -181,6 +182,8 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
           guard: { state: g.state, x: g.pos.x, y: g.pos.y, lost: g.lost },
           guards: s.guards.map((x) => ({ x: x.pos.x, y: x.pos.y, state: x.state })),
           ambush: BEATS[s.beat].ambush,
+          drop: { ...FINAL.drop },
+          chatter: s.chatter,
           team: s.team.map((p) => ({ ...p })),
         }
       },
@@ -218,8 +221,8 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
         ? '特遣队推进中'
         : s.phase === 'finale'
           ? s.canFlash
-            ? '无人机已到吊灯上方'
-            : '无人机正在接近吊灯'
+            ? '无人机已到投放点'
+            : '点地图移动无人机，飞进桌上的光圈'
           : s.phase === 'fail'
             ? '无人机被扑倒'
             : s.phase === 'takedown' || s.phase === 'clear'
@@ -242,7 +245,7 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
     : []
 
   const tap = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (s.phase !== 'lure') return
+    if (s.phase !== 'lure' && s.phase !== 'finale') return
     const r = e.currentTarget.getBoundingClientRect()
     const x = s.camX + ((e.clientX - r.left) / r.width) * VIEW_W
     const y = s.camY + ((e.clientY - r.top) / r.height) * VIEW_H
@@ -442,7 +445,36 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
               ))}
               <span className="drone__screen" style={{ left: 740, top: 74 }} />
               <span className="drone__light-fixture" style={{ left: FINAL.light.x, top: FINAL.light.y }} />
+              {FINAL.chatter.map((c, i) => {
+                const t = s.chatter - (0.45 + i * 0.75)
+                if (s.chatter < 0 || t < 0 || t > 2.6) return null
+                return (
+                  <span key={'say-' + i} className="drone__say" style={{ left: c.x, top: c.y }}>
+                    {c.text}
+                  </span>
+                )
+              })}
             </>
+          ) : null}
+
+          {/* 投放圈画在桌面与人形之上、角色之下：玩家自己飞进去才能投弹 */}
+          {stage === 3 ? (
+            <svg className="drone__fx drone__drop-layer" viewBox={`0 0 ${MAP_W} ${MAP_H}`} aria-hidden="true">
+              <circle
+                className={'drone__drop' + (s.canFlash ? ' is-in' : '')}
+                cx={FINAL.drop.x}
+                cy={FINAL.drop.y}
+                r={FINAL.drop.r}
+              />
+              <text
+                className="drone__drop-text"
+                x={FINAL.drop.x}
+                y={FINAL.drop.y + FINAL.drop.r - 14}
+                textAnchor="middle"
+              >
+                投放点
+              </text>
+            </svg>
           ) : null}
 
           {s.team.map((p, i) =>
@@ -518,6 +550,14 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
             ) : null,
           )}
 
+          {PROPS.map((p, i) => (
+            <span
+              key={'prop-' + i}
+              className={'drone__prop is-' + p.kind}
+              style={{ left: p.x, top: p.y, width: p.w, height: p.h }}
+            />
+          ))}
+
           <span className="drone__drone-shadow" style={{ left: s.drone.x, top: s.drone.y + 18 }} />
           <span className="drone__drone" style={{ left: s.drone.x, top: s.drone.y }}>
             <DroneArt />
@@ -583,16 +623,21 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
           </div>
         ) : null}
 
-        {s.phase === 'finale' ? (
+        {s.phase === 'finale' && !s.canFlash ? (
+          <div className="drone__caption is-final">
+            {FINAL.brief.map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+          </div>
+        ) : null}
+
+        {s.phase === 'finale' && s.canFlash ? (
           <div className="drone__final" onPointerDown={(e) => e.stopPropagation()}>
-            <p className="drone__final-line">
-              {s.canFlash ? '无人机已到吊灯上方' : '无人机正在接近吊灯……'}
-            </p>
+            <p className="drone__final-line">已进入投放点</p>
             <button
               type="button"
-              className={s.canFlash ? 'drone__flash-btn' : 'drone__flash-btn is-off'}
+              className="drone__flash-btn"
               data-test="drone-flash"
-              disabled={!s.canFlash}
               onClick={() => {
                 playSe('open')
                 startFinalFlash(sim.current)

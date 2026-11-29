@@ -115,12 +115,28 @@ async function main() {
         seen.add('finale')
         await shot('drone-07-finale')
       }
+      if (!seen.has('banter') && st.chatter > 2.2) {
+        seen.add('banter')
+        await shot('drone-07b-banter')
+      }
       if (st.canFlash) {
+        if (!seen.has('ready')) {
+          seen.add('ready')
+          await shot('drone-07c-ready')
+          // 等开会的人把话说完再投，顺带确认按钮一直亮着
+          await sleep(1600)
+          continue
+        }
         await click('[data-test="drone-flash"]')
         flashed = true
         await sleep(500)
         continue
       }
+      // 玩家自己把无人机飞进投放圈
+      const p = await ev(`window.__mg.guide()`)
+      if (p) await clickArena(p.x, p.y)
+      await sleep(340)
+      continue
     }
 
     if (st.phase === 'flash' && !seen.has('flash')) {

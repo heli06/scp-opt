@@ -135,7 +135,7 @@ describe('无人机模拟：整关自动推进', () => {
     let steps = 0
     for (; steps < 8000; steps++) {
       if (sim.phase === 'setup' && sim.canStart) startLure(sim)
-      if (sim.phase === 'lure') {
+      if (sim.phase === 'lure' || sim.phase === 'finale') {
         const p = guidePoint(sim)
         if (p) setDroneTarget(sim, p)
       }
@@ -169,6 +169,44 @@ describe('无人机模拟：保安重置', () => {
     expect(sim.guards[0].state).toBe('down')
     expect(sim.guards[1].state).toBe('patrol')
     expect(sim.phase).toBe('setup')
+  })
+})
+
+describe('无人机模拟：终局投放', () => {
+  it('不进投放圈不能投弹，进圈后按钮才可用', () => {
+    const sim = createDroneSim()
+    sim.phase = 'finale'
+    sim.time = 60
+    sim.drone = { x: 600, y: 640 }
+    sim.target = { ...sim.drone }
+    updateDroneSim(sim, 0.05)
+    expect(sim.canFlash).toBe(false)
+    startFinalFlash(sim)
+    expect(sim.phase).toBe('finale')
+
+    sim.drone = { ...FINAL.drop }
+    sim.target = { ...sim.drone }
+    updateDroneSim(sim, 0.05)
+    expect(sim.canFlash).toBe(true)
+    expect(sim.chatter).toBeGreaterThanOrEqual(0)
+    startFinalFlash(sim)
+    expect(sim.phase).toBe('flash')
+  })
+
+  it('引导点会把无人机带进投放圈', () => {
+    const sim = createDroneSim()
+    sim.phase = 'finale'
+    sim.drone = { x: 600, y: 640 }
+    sim.target = { ...sim.drone }
+    let steps = 0
+    for (; steps < 2000; steps++) {
+      const p = guidePoint(sim)
+      if (!p) break
+      setDroneTarget(sim, p)
+      updateDroneSim(sim, 0.05)
+    }
+    expect(sim.canFlash).toBe(true)
+    expect(steps).toBeLessThan(2000)
   })
 })
 

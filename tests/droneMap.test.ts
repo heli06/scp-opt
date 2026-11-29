@@ -5,12 +5,15 @@ import {
   FINAL,
   MAP_H,
   MAP_W,
+  PROPS,
   TALL,
   TEAM_PATH,
   VIEW_H,
   VIEW_W,
+  WALLS,
   droneBlocked,
   guardBlocked,
+  inRect,
   sightBlocked,
 } from '../src/scenes/minigame/drone/map'
 
@@ -184,6 +187,58 @@ describe('无人机大地图', () => {
           const y = a.y + ((b.y - a.y) * k) / 10
           if (droneBlocked(x, y)) {
             bad.push(`${beat.id} 路线第 ${i} 段撞到障碍 (${x.toFixed(0)},${y.toFixed(0)})`)
+            break
+          }
+        }
+      }
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('掩体旁有装饰遮挡，压在保安来向上，且不占掩体槽位', () => {
+    const bad: string[] = []
+    for (let bi = 0; bi < BEATS.length; bi++) {
+      const beat = BEATS[bi]
+      const props = PROPS.filter((p) => p.beat === bi)
+      if (!props.length) {
+        bad.push(`${beat.id} 掩体旁没有装饰遮挡`)
+        continue
+      }
+      // 至少一件要骑在「伏击点 → 巡逻线最近点」的连线上
+      const samples = sampleRoute(beat.guard.route, 20, beat.guard.loop)
+      let nearest = samples[0]
+      let nd = Infinity
+      for (const g of samples) {
+        const d = Math.hypot(g.x - beat.ambush.x, g.y - beat.ambush.y)
+        if (d < nd) {
+          nd = d
+          nearest = g
+        }
+      }
+      if (!props.some((p) => Math.hypot(p.x + p.w / 2 - beat.ambush.x, p.y + p.h / 2 - beat.ambush.y) < 190)) {
+        bad.push(`${beat.id} 没有一件装饰贴着掩体`)
+      }
+      const onGuardSide = props.some((p) => {
+        const cx = p.x + p.w / 2
+        const cy = p.y + p.h / 2
+        return Math.hypot(cx - nearest.x, cy - nearest.y) < nd
+      })
+      if (!onGuardSide) bad.push(`${beat.id} 装饰没挡在保安这一侧`)
+      const from = bi === 0 ? 0 : BEATS[bi - 1].stop
+      const approach = walkPath(from, beat.stop)
+      for (const p of props) {
+        for (const c of beat.cover) {
+          if (inRect(c.x, c.y, p)) bad.push(`${beat.id} 装饰 ${p.id} 压住了掩体槽位`)
+        }
+        if (inRect(beat.ambush.x, beat.ambush.y, p)) bad.push(`${beat.id} 装饰 ${p.id} 压住了伏击点`)
+        for (const r of [...TALL, ...WALLS]) {
+          if (p.x < r.x + r.w && r.x < p.x + p.w && p.y < r.y + r.h && r.y < p.y + p.h) {
+            bad.push(`${beat.id} 装饰 ${p.id} 穿进了 ${r.kind}${r.id ? ':' + r.id : ''}`)
+          }
+        }
+        for (const q of approach) {
+          if (inRect(q.x, q.y, p)) {
+            bad.push(`${beat.id} 装饰 ${p.id} 压在队伍推进路线上`)
             break
           }
         }

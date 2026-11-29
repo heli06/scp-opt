@@ -78,6 +78,8 @@ export interface DroneSim {
   lureBranch: 0 | 1
   lureBranchSet: boolean
   ambushFlash: number
+  /** 终局里开会的人开始议论的计时，-1 表示还没触发 */
+  chatter: number
 }
 
 export const DRONE_SPEED = 205
@@ -93,6 +95,8 @@ export const CLEAR_T = 0.7
 export const SETUP_T = 1.8
 export const FAIL_T = 1.1
 export const FLASH_T = 1.1
+/** 无人机进到离投放点多近时，开会的人开始议论 */
+export const CHATTER_R = 360
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -492,7 +496,6 @@ function updateDrone(sim: DroneSim, dt: number) {
     sim.droneGoal = null
     return
   }
-  if (sim.phase === 'finale') sim.target = { ...FINAL.light }
 
   // 目标变了就重新规划一条绕墙的航线；矮障碍不挡无人机
   if (!sim.dronePath || !sim.droneGoal || dist(sim.droneGoal, sim.target) > 12) {
@@ -609,6 +612,7 @@ export function createDroneSim(): DroneSim {
     lureBranch: 0,
     lureBranchSet: false,
     ambushFlash: 0,
+    chatter: -1,
   }
 }
 
@@ -624,7 +628,7 @@ export function startLure(sim: DroneSim) {
 }
 
 export function setDroneTarget(sim: DroneSim, p: Pt) {
-  if (sim.phase !== 'lure') return
+  if (sim.phase !== 'lure' && sim.phase !== 'finale') return
   sim.target = clampTarget(p)
 }
 
@@ -742,7 +746,10 @@ export function updateDroneSim(sim: DroneSim, rawDt: number) {
     case 'finale': {
       updateTeam(sim, dt)
       updateDrone(sim, dt)
-      if (dist(sim.drone, FINAL.light) < 26) sim.canFlash = true
+      // 玩家自己把无人机飞进投放圈；进圈才能投弹
+      sim.canFlash = dist(sim.drone, FINAL.drop) < FINAL.drop.r
+      if (sim.chatter < 0 && dist(sim.drone, FINAL.drop) < CHATTER_R) sim.chatter = 0
+      if (sim.chatter >= 0) sim.chatter += dt
       break
     }
     case 'flash': {
@@ -769,6 +776,8 @@ export function activeGuard(sim: DroneSim): GuardSim {
 }
 
 export function guidePoint(sim: DroneSim): Pt | null {
+  // 终局：给玩家指投放圈，进圈后不再给指引（按钮已经亮了）
+  if (sim.phase === 'finale') return sim.canFlash ? null : { ...FINAL.drop }
   if (sim.phase !== 'lure') return null
   const g = activeGuard(sim)
   const beat = BEATS[sim.beat]
