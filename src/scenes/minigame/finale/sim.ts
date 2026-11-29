@@ -118,6 +118,8 @@ export interface FinaleSim {
   progressRate: number
   /** 按倒的剩余时间 */
   tackle: number
+  /** 从对白回到行动后的缓冲，期间不会被发现 */
+  grace: number
 }
 
 export const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -169,6 +171,7 @@ export function createSim(): FinaleSim {
     overrunWaves: 0,
     progressRate: 1,
     tackle: 0,
+    grace: 0,
   }
 }
 
@@ -423,7 +426,10 @@ export function resetEnemies(sim: FinaleSim) {
 }
 
 function updateEnemies(sim: FinaleSim, dt: number) {
-  const hunting = sim.phase === 'taser' || sim.phase === 'card' || sim.phase === 'hall'
+  // 主管对白期间：所有人原地不动，别趁玩家不能动时贴上来
+  if (sim.phase === 'boss') return
+  const hunting =
+    (sim.phase === 'taser' || sim.phase === 'card' || sim.phase === 'hall') && sim.grace <= 0
   for (const e of sim.enemies) {
     if (e.down || e.raid) continue
     if (hunting && sees(sim, e)) {
@@ -478,6 +484,7 @@ export function updateSim(sim: FinaleSim, dt: number) {
     sim.toastT -= dt
     if (sim.toastT <= 0) sim.toast = ''
   }
+  if (sim.grace > 0) sim.grace = Math.max(0, sim.grace - dt)
   if (sim.cool > 0) sim.cool = Math.max(0, sim.cool - dt)
   if (sim.zap) {
     sim.zap.t -= dt
@@ -526,6 +533,7 @@ export function updateSim(sim: FinaleSim, dt: number) {
         sim.seg = 2
         sim.phase = 'hall'
         sim.t = 0
+        sim.grace = 0.6
         say(sim, '拿到临时密钥卡 · 去大厅刷卡', 3)
       }
       break
@@ -579,9 +587,12 @@ export function updateSim(sim: FinaleSim, dt: number) {
     }
     case 'rescue': {
       sim.rescueT += dt
-      // 声波器一扫，冲进来的人全部熄灯
+      // 声波扫到哪里，那里的人才倒
       if (sim.rescueT > 1.2) {
-        for (const e of sim.enemies) if (e.raid) e.down = true
+        const r = waveRadius(sim.rescueT)
+        for (const e of sim.enemies) {
+          if (e.raid && !e.down && dist(e.pos, RESCUE_ORIGIN) < r) e.down = true
+        }
       }
       if (sim.rescueT >= RESCUE_TOTAL) {
         sim.phase = 'done'
@@ -615,6 +626,10 @@ export function updateSim(sim: FinaleSim, dt: number) {
       }
 
       if (e.target === 'player') {
+        if (dist(e.pos, sim.player) < CATCH_DIST) {
+          startTackle(sim)
+          return
+        }
         if (dist(e.pos, sim.player) > RAID_HOLD) follow(e, sim.player, RAID_SPEED, dt, sim.time, 0.45)
       } else {
         const slot = consoleSlot(e.id)
@@ -625,6 +640,7 @@ export function updateSim(sim: FinaleSim, dt: number) {
   } else if (!sim.ghost && sim.phase !== 'rescue' && sim.phase !== 'done') {
     updateEnemies(sim, dt)
   }
+  if (sim.phase !== 'defense' && sim.phase !== 'rescue' && sim.phase !== 'done') separate(sim)
 }
 
 /** 点一名敌人开枪。返回结果给界面做反馈 */
@@ -723,6 +739,15 @@ function startTackle(sim: FinaleSim) {
   sim.t = 0
   sim.tackle = TACKLE_TIME
   sim.paused = false
+}
+
+/** 声波的发源地（A 的盾前）与波半径 */
+export const RESCUE_ORIGIN = { x: 600, y: 2176 }
+
+export const WAVE_MAX = 700
+
+export function waveRadius(t: number): number {
+  return Math.max(0, Math.min(WAVE_MAX, (t - 1.2) * 480))
 }
 
 export function nearConsole(sim: FinaleSim): boolean {

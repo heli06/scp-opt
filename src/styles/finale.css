@@ -517,11 +517,12 @@
 
 .fn__sylvia {
   position: absolute;
-  width: 58px;
-  height: 58px;
-  margin: -29px 0 0 -29px;
+  width: 34px;
+  height: 36px;
+  margin: -18px 0 0 -17px;
+  transform-origin: 50% 50%;
   pointer-events: none;
-  filter: drop-shadow(0 0 10px rgba(255, 205, 140, 0.45));
+  filter: drop-shadow(0 0 10px rgba(255, 170, 205, 0.55));
 }
 
 .fn__cone.is-shield {

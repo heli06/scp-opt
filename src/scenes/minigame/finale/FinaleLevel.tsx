@@ -19,7 +19,9 @@ import {
 import {
   ZAP_CD,
   ZAP_RANGE,
+  RESCUE_ORIGIN,
   conePolygon,
+  waveRadius,
   conePoints,
   createSim,
   nearConsole,
@@ -342,22 +344,20 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
                     />
                   )
                 })}
-                {[0, 0.25, 0.5].map((delay, i) => {
-                  const t = (rt - 1.2 - delay) / 0.9
-                  if (t < 0 || t > 1) return null
-                  const p = shieldPos(RESCUE_SHIELDS[0])
-                  const r = 30 + t * 280
-                  const face = Math.atan2(CONSOLE_AT.y - p.y, CONSOLE_AT.x - p.x)
+                {[0, 0.09, 0.18].map((delay, i) => {
+                  const r = waveRadius(rt - delay)
+                  if (r <= 0 || r >= 690) return null
+                  const face = Math.atan2(CONSOLE_AT.y - RESCUE_ORIGIN.y, CONSOLE_AT.x - RESCUE_ORIGIN.x)
                   return (
                     <circle
                       key={'wv' + i}
                       className="fn__wave2"
-                      cx={p.x}
-                      cy={p.y}
+                      cx={RESCUE_ORIGIN.x}
+                      cy={RESCUE_ORIGIN.y}
                       r={r}
                       strokeDasharray={`${Math.PI * r} ${Math.PI * r}`}
-                      transform={`rotate(${(face * 180) / Math.PI - 90} ${p.x} ${p.y})`}
-                      opacity={0.85 * (1 - t)}
+                      transform={`rotate(${(face * 180) / Math.PI - 90} ${RESCUE_ORIGIN.x} ${RESCUE_ORIGIN.y})`}
+                      opacity={Math.max(0, 0.9 - r / 900)}
                     />
                   )
                 })}
@@ -399,8 +399,15 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
               </span>
 
               {/* 兔兔：从右盾后面走到李原身边 */}
-              <span className="fn__sylvia" style={{ left: sylviaAt.x, top: sylviaAt.y }}>
-                <GuardArt />
+              <span
+                className="fn__sylvia"
+                style={{
+                  left: sylviaAt.x,
+                  top: sylviaAt.y,
+                  transform: `rotate(${(Math.atan2(sim.player.y - sylviaAt.y, sim.player.x - sylviaAt.x) * 180) / Math.PI + 90}deg)`,
+                }}
+              >
+                <OperatorArt tone="pink" />
               </span>
             </>
           ) : null}
