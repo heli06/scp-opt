@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
-import { GuardArt, OperatorArt } from '../art'
+import { GuardArt, OperatorArt, ShieldArt } from '../art'
 import { useGame } from '../../../core/store'
 import {
   BLOCKS,
@@ -19,6 +19,7 @@ import {
 import {
   ZAP_CD,
   ZAP_RANGE,
+  conePolygon,
   conePoints,
   createSim,
   nearConsole,
@@ -36,7 +37,7 @@ import {
 export function FinaleLevel({ onDone }: { onDone: () => void }) {
   const simRef = useRef<FinaleSim>(createSim())
   const [, setFrame] = useState(0)
-  const camRef = useRef({ x: 0, y: 0 })
+  const camRef = useRef({ x: 750, y: 1352 / 2, z: 1 })
   const viewRef = useRef<HTMLDivElement | null>(null)
   const doneRef = useRef(false)
 
@@ -51,12 +52,23 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
       const s = simRef.current
       updateSim(s, dt)
 
-      // 镜头：防守/救援锁大厅，其余跟随
-      const locked = s.phase === 'defense' || s.phase === 'rescue' || s.phase === 'done'
-      const tx = locked ? (MAP_W - VIEW_W) / 2 : s.player.x - VIEW_W / 2
-      const ty = locked ? MAP_H - VIEW_H : s.player.y - VIEW_H / 2
-      camRef.current.x += (Math.max(0, Math.min(MAP_W - VIEW_W, tx)) - camRef.current.x) * Math.min(1, dt * 6)
-      camRef.current.y += (Math.max(0, Math.min(MAP_H - VIEW_H, ty)) - camRef.current.y) * Math.min(1, dt * 6)
+      // 镜头：跟随玩家；防守/救援锁大厅；按倒时推近
+      const zTarget =
+        s.phase === 'tackle' ? 1.15 : s.phase === 'rescue' || s.phase === 'done' ? 0.92 : 1
+      const follow =
+        s.phase === 'taser' || s.phase === 'card' || s.phase === 'boss' || s.phase === 'hall' || s.phase === 'tackle'
+      const center = follow ? s.player : { x: 750, y: 2160 }
+      const z = camRef.current.z + (zTarget - camRef.current.z) * Math.min(1, dt * 5)
+      const halfW = VIEW_W / (2 * z)
+      const halfH = VIEW_H / (2 * z)
+      const cx = follow ? Math.max(halfW, Math.min(MAP_W - halfW, center.x)) : center.x
+      const cy = follow ? Math.max(halfH, Math.min(MAP_H - halfH, center.y)) : center.y
+      const ease = Math.min(1, dt * 6)
+      camRef.current = {
+        x: camRef.current.x + (cx - camRef.current.x) * ease,
+        y: camRef.current.y + (cy - camRef.current.y) * ease,
+        z,
+      }
 
       if (s.phase === 'done' && !doneRef.current) {
         doneRef.current = true
@@ -114,8 +126,9 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
     if (!el) return
     const r = el.getBoundingClientRect()
     const k = r.width / VIEW_W
-    const x = (e.clientX - r.left) / k + camRef.current.x
-    const y = (e.clientY - r.top) / k + camRef.current.y
+    const c = camRef.current
+    const x = ((e.clientX - r.left) / k - (VIEW_W / 2 - c.x * c.z)) / c.z
+    const y = ((e.clientY - r.top) / k - (VIEW_H / 2 - c.y * c.z)) / c.z
     const s = simRef.current
     if (s.taser) {
       const hit = s.enemies.find((en) => !en.down && Math.hypot(en.pos.x - x, en.pos.y - y) < 26)
@@ -134,6 +147,28 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
     setTarget(s, { x, y })
     playSe('click')
   }
+
+  const rt = sim.rescueT
+  const showRescue = sim.phase === 'rescue' || sim.phase === 'done'
+  const RESCUE_SHIELDS = [
+    { id: 'a1', from: { x: 368, y: 2296 }, to: { x: 600, y: 2176 } },
+    { id: 'a2', from: { x: 368, y: 2384 }, to: { x: 632, y: 2302 } },
+    { id: 'b', from: { x: 1132, y: 2320 }, to: { x: 902, y: 2200 } },
+  ]
+  const enterK = Math.min(1, rt / 0.55)
+  const shieldPos = (sh: (typeof RESCUE_SHIELDS)[number]) => ({
+    x: sh.from.x + (sh.to.x - sh.from.x) * enterK,
+    y: sh.from.y + (sh.to.y - sh.from.y) * enterK,
+  })
+  const crouch = { x: 686, y: 2226 }
+  const sylviaFrom = { x: 862, y: 2214 }
+  const sylviaK = Math.max(0, Math.min(1, (rt - 5.6) / 1.4))
+  const sylviaAt = {
+    x: sylviaFrom.x + (sim.player.x + 36 - sylviaFrom.x) * sylviaK,
+    y: sylviaFrom.y + (sim.player.y + 6 - sylviaFrom.y) * sylviaK,
+  }
+  const radio =
+    rt < 0.7 ? '电台：A 组破门。' : rt < 2.4 ? '电台：B 组右门，三、二、一——' : rt > 8 ? '电台：医疗组，血压稳定，抬走。' : ''
 
   const objective =
     sim.phase === 'taser'
@@ -156,7 +191,9 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
       <div className="fn__view" ref={viewRef}>
         <div
           className="fn__world"
-          style={{ transform: `translate(${-camRef.current.x}px, ${-camRef.current.y}px)` }}
+          style={{
+            transform: `translate(${VIEW_W / 2 - camRef.current.x * camRef.current.z}px, ${VIEW_H / 2 - camRef.current.y * camRef.current.z}px) scale(${camRef.current.z})`,
+          }}
         >
           {ROOMS.map((r) => (
             <div
@@ -175,6 +212,15 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
               style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
             />
           ))}
+
+          {sim.phase === 'defense' || sim.phase === 'tackle' || sim.phase === 'rescue' || sim.phase === 'done' ? (
+            <>
+              <span className="fn__mask" style={{ left: 0, top: 0, width: MAP_W, height: 1800 }} />
+              <span className="fn__mask" style={{ left: 0, top: 2520, width: MAP_W, height: 80 }} />
+              <span className="fn__mask" style={{ left: 0, top: 1800, width: 380, height: 720 }} />
+              <span className="fn__mask" style={{ left: 1120, top: 1800, width: 380, height: 720 }} />
+            </>
+          ) : null}
 
           {LABELS.map((l, i) => (
             <span key={'l' + i} className="fn__label" style={{ left: l.x, top: l.y }}>
@@ -245,7 +291,15 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
           {sim.enemies.map((e) => (
             <span
               key={'e' + e.id}
-              className={'fn__guard is-' + e.state + (e.down ? ' is-down' : '')}
+              className={
+                'fn__guard is-' +
+                e.state +
+                (e.down ? ' is-down' : '') +
+                (e.raid && !e.down && e.target === 'player' ? ' is-aggro' : '') +
+                (e.raid && !e.down && e.target !== 'player' && Math.hypot(e.pos.x - CONSOLE_AT.x, e.pos.y - CONSOLE_AT.y) < 112
+                  ? ' is-press'
+                  : '')
+              }
               style={{ left: e.pos.x, top: e.pos.y, transform: `rotate(${(e.dir * 180) / Math.PI}deg)` }}
             >
               <GuardArt state={e.state} tone="cold" />
@@ -253,46 +307,103 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
             </span>
           ))}
 
-          {/* 救援：破门、盾、声波、探照灯 */}
-          {sim.phase === 'rescue' || sim.phase === 'done' ? (
-            <>
-              {sim.rescueT < 0.9 ? <span className="fn__breach" style={{ left: 380, top: 1800, width: 740, height: 720 }} /> : null}
-              {sim.rescueT > 0.4 ? (
-                <>
-                  <span className="fn__shield is-a" style={{ left: 610, top: 2140 }} />
-                  <span className="fn__shield is-a" style={{ left: 650, top: 2240 }} />
-                  <span className="fn__shield is-b" style={{ left: 890, top: 2140 }} />
-                  <span className="fn__sil" style={{ left: 700, top: 1836 }} />
-                  <span className="fn__sil" style={{ left: 750, top: 2478 }} />
-                </>
-              ) : null}
-              {sim.rescueT > 1.2 && sim.rescueT < 3.4 ? (
-                <>
-                  <span className="fn__wave" style={{ left: 640, top: 2190, animationDelay: '0s' }} />
-                  <span className="fn__wave" style={{ left: 640, top: 2190, animationDelay: '0.25s' }} />
-                  <span className="fn__wave" style={{ left: 640, top: 2190, animationDelay: '0.5s' }} />
-                </>
-              ) : null}
-              {sim.rescueT > 2.6 && sim.rescueT < 5 ? (
-                <span className="fn__spot" style={{ left: 400, top: 2060 }} />
-              ) : null}
-              {sim.rescueT > 3.4 && sim.rescueT < 4.4 ? (
-                <span className="fn__zap-hold" style={{ left: 900, top: 2150 }} />
-              ) : null}
-            </>
-          ) : null}
-
           {/* 玩家 */}
           <span
             className={'fn__me' + (sim.phase === 'rescue' || sim.phase === 'done' ? ' is-down' : '')}
             style={{
               left: sim.player.x,
               top: sim.player.y,
-              transform: `rotate(${(sim.dir * 180) / Math.PI + 90 + (sim.phase === 'rescue' || sim.phase === 'done' ? 74 : 0)}deg) scale(${sim.phase === 'rescue' || sim.phase === 'done' ? 0.92 : 1})`,
+              transform: `rotate(${(sim.dir * 180) / Math.PI + 90 + (sim.phase === 'tackle' || sim.phase === 'rescue' || sim.phase === 'done' ? 74 : 0)}deg) scale(${sim.phase === 'tackle' || sim.phase === 'rescue' || sim.phase === 'done' ? 0.92 : 1})`,
             }}
           >
             <OperatorArt />
           </span>
+
+          {/* 救援：三个门破门，人从门外走进来 */}
+          {showRescue ? (
+            <>
+              {rt < 0.9
+                ? [
+                    { left: 620, top: 1800, width: 160, height: 210 },
+                    { left: 340, top: 2270, width: 210, height: 150 },
+                    { left: 1060, top: 2270, width: 210, height: 150 },
+                  ].map((box, i) => <span key={'br' + i} className="fn__breach" style={box} />)
+                : null}
+
+              <svg className="fn__cones" viewBox={`0 0 ${MAP_W} ${MAP_H}`} aria-hidden="true">
+                {RESCUE_SHIELDS.map((sh) => {
+                  const p = sh.id === 'a1' && rt > 4.2 ? crouch : shieldPos(sh)
+                  const face = Math.atan2(CONSOLE_AT.y - p.y, CONSOLE_AT.x - p.x)
+                  return (
+                    <polygon
+                      key={'sc-' + sh.id}
+                      className="fn__cone is-shield"
+                      points={conePolygon(p, face, 320, 0.46)}
+                    />
+                  )
+                })}
+                {[0, 0.25, 0.5].map((delay, i) => {
+                  const t = (rt - 1.2 - delay) / 0.9
+                  if (t < 0 || t > 1) return null
+                  const p = shieldPos(RESCUE_SHIELDS[0])
+                  const r = 30 + t * 280
+                  const face = Math.atan2(CONSOLE_AT.y - p.y, CONSOLE_AT.x - p.x)
+                  return (
+                    <circle
+                      key={'wv' + i}
+                      className="fn__wave2"
+                      cx={p.x}
+                      cy={p.y}
+                      r={r}
+                      strokeDasharray={`${Math.PI * r} ${Math.PI * r}`}
+                      transform={`rotate(${(face * 180) / Math.PI - 90} ${p.x} ${p.y})`}
+                      opacity={0.85 * (1 - t)}
+                    />
+                  )
+                })}
+                {rt > 4.4 ? (
+                  <line className="fn__cable" x1={crouch.x} y1={crouch.y} x2={CONSOLE_AT.x} y2={CONSOLE_AT.y} />
+                ) : null}
+              </svg>
+
+              {RESCUE_SHIELDS.map((sh) => {
+                const p = sh.id === 'a1' && rt > 4.4 ? crouch : shieldPos(sh)
+                const face = Math.atan2(CONSOLE_AT.y - p.y, CONSOLE_AT.x - p.x)
+                return (
+                  <span
+                    key={sh.id}
+                    className="fn__crew"
+                    style={{
+                      left: p.x,
+                      top: p.y,
+                      transform: `rotate(${(face * 180) / Math.PI + 90}deg) scale(${
+                        sh.id === 'a1' && rt > 4.4 ? 0.85 : 1
+                      })`,
+                    }}
+                  >
+                    <ShieldArt lit={sh.id === 'a1' && rt > 1.0 && rt < 3.6} />
+                  </span>
+                )
+              })}
+
+              {/* 门口两个警戒位，面向门外 */}
+              <span className="fn__crew" style={{ left: 700, top: 1832 }}>
+                <span className="fn__crew-body" style={{ transform: 'rotate(-90deg)' }}>
+                  <OperatorArt />
+                </span>
+              </span>
+              <span className="fn__crew" style={{ left: 750, top: 2488 }}>
+                <span className="fn__crew-body" style={{ transform: 'rotate(90deg)' }}>
+                  <OperatorArt />
+                </span>
+              </span>
+
+              {/* 兔兔：从右盾后面走到李原身边 */}
+              <span className="fn__sylvia" style={{ left: sylviaAt.x, top: sylviaAt.y }}>
+                <GuardArt />
+              </span>
+            </>
+          ) : null}
 
           {/* 主管对话 */}
           {sim.phase === 'boss' && sim.bossLine >= 0 ? (
@@ -344,19 +455,22 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
           <p className="fn__guard-hud-sub">
             {sim.paused
               ? '控制台被逼近，进度暂停'
-              : `被控制的人正在从四个门涌进来 · ${Math.max(0, Math.ceil(15 - sim.t))} 秒`}
+              : sim.overrun
+                ? '有人朝你冲过来了'
+                : '被控制的人正在从四个门涌进来'}
           </p>
         </div>
       ) : null}
 
       {sim.phase === 'rescue' || sim.phase === 'done' ? (
         <div className="fn__rescue">
-          {sim.rescueT > 6 ? <p className="fn__rescue-line is-sylvia">{RESCUE_LINES.sylvia}</p> : null}
-          {sim.rescueT > 8.4 ? <p className="fn__rescue-line">{RESCUE_LINES.medic}</p> : null}
+          {sim.rescueT > 5.9 ? <p className="fn__rescue-line is-sylvia">{RESCUE_LINES.sylvia}</p> : null}
         </div>
       ) : null}
 
       {sim.caught > 0 ? <div className="fn__caught">被发现了</div> : null}
+      {sim.phase === 'tackle' ? <div className="fn__tackle" /> : null}
+      {showRescue && radio ? <div className="fn__radio">{radio}</div> : null}
 
       {sim.phase === 'done' ? <div className="fn__fade" /> : null}
 

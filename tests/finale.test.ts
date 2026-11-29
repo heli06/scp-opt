@@ -59,7 +59,7 @@ describe('终局关卡：流程', () => {
     swipe(sim)
     expect(sim.phase).toBe('defense')
 
-    for (let t = 0; t < TACKLE_AT + 0.3; t += 0.1) updateSim(sim, 0.1)
+    for (let t = 0; t < 24; t += 0.1) updateSim(sim, 0.1)
     expect(sim.phase).toBe('rescue')
 
     for (let t = 0; t < RESCUE_TOTAL + 0.5; t += 0.1) updateSim(sim, 0.1)
@@ -197,6 +197,7 @@ describe('终局关卡：防守', () => {
 
     // 把人挪到控制台边上：进度必须停住
     raids[0].pos = { x: CONSOLE_AT.x, y: CONSOLE_AT.y + 60 }
+    raids[0].frozen = true
     updateSim(sim, 0.05)
     expect(sim.paused).toBe(true)
     const p = sim.progress
@@ -211,12 +212,98 @@ describe('终局关卡：防守', () => {
     expect(sim.progress).toBeGreaterThan(p)
   })
 
-  it('15 秒一定被按倒，不管进度多少', () => {
+  it('15 秒后进入围捕，最终被按倒', () => {
     const sim = createSim()
     sim.ghost = true
     sim.phase = 'defense'
     sim.t = 0
-    for (let t = 0; t < 15.2; t += 0.1) updateSim(sim, 0.1)
-    expect(sim.phase).toBe('rescue')
+    for (let t = 0; t < 14.9; t += 0.1) updateSim(sim, 0.1)
+    expect(sim.overrun).toBe(false)
+
+    for (let t = 0; t < 6; t += 0.1) updateSim(sim, 0.1)
+    expect(sim.overrun).toBe(true)
+    expect(sim.enemies.some((e) => e.grab)).toBe(true)
+
+    for (let t = 0; t < 12; t += 0.1) updateSim(sim, 0.1)
+    expect(['rescue', 'done']).toContain(sim.phase)
+  })
+
+  it('进度只涨不退，且永远不满', () => {
+    const sim = createSim()
+    sim.ghost = true
+    sim.phase = 'defense'
+    sim.t = 0
+    let prev = sim.progress
+    for (let t = 0; t < 14; t += 0.05) {
+      updateSim(sim, 0.05)
+      expect(sim.progress).toBeGreaterThanOrEqual(prev)
+      prev = sim.progress
+    }
+    const raider = sim.enemies.find((e) => e.raid)
+    if (raider) raider.pos = { x: CONSOLE_AT.x, y: CONSOLE_AT.y + 60 }
+    updateSim(sim, 0.05)
+    expect(sim.paused).toBe(true)
+    const held = sim.progress
+    for (let t = 0; t < 2; t += 0.05) updateSim(sim, 0.05)
+    expect(sim.progress).toBe(held)
+    expect(sim.progress).toBeLessThan(0.75)
+  })
+
+  it('扑人的碰到玩家就进入按倒', () => {
+    const sim = createSim()
+    sim.phase = 'defense'
+    sim.t = 15.05
+    updateSim(sim, 0.05)
+    const grab = sim.enemies.find((e) => e.grab)
+    expect(grab).toBeTruthy()
+    if (!grab) return
+    grab.pos = { x: sim.player.x + 20, y: sim.player.y }
+    updateSim(sim, 0.05)
+    expect(sim.phase).toBe('tackle')
+  })
+
+  it('推挤不会让敌人抓不到人', () => {
+    const sim = createSim()
+    sim.ghost = true
+    sim.phase = 'defense'
+    sim.t = 15.05
+    updateSim(sim, 0.05)
+    const grab = sim.enemies.find((e) => e.grab)
+    if (!grab) throw new Error('没有扑人的')
+    grab.pos = { x: sim.player.x + 30, y: sim.player.y }
+    for (let i = 0; i < 120 && sim.phase === 'defense'; i++) updateSim(sim, 0.05)
+    expect(['tackle', 'rescue']).toContain(sim.phase)
+  })
+})
+
+describe('终局关卡：仇恨与站位', () => {
+  it('玩家靠近到 250 内，被控员工先打人', () => {
+    const sim = createSim()
+    sim.ghost = true
+    sim.phase = 'defense'
+    sim.t = 1.05
+    updateSim(sim, 0.05)
+    const raider = sim.enemies.find((e) => e.raid && !e.grab)
+    if (!raider) throw new Error('没有刷出人')
+    raider.pos = { x: CONSOLE_AT.x + 200, y: CONSOLE_AT.y }
+    sim.player = { x: CONSOLE_AT.x + 300, y: CONSOLE_AT.y }
+    updateSim(sim, 0.05)
+    expect(raider.target).toBe('player')
+  })
+
+  it('没人靠近时各自占一个站位，不叠在一起', () => {
+    const sim = createSim()
+    sim.ghost = true
+    sim.phase = 'defense'
+    sim.t = 0
+    for (let t = 0; t < 9; t += 0.05) updateSim(sim, 0.05)
+    const raids = sim.enemies.filter((e) => e.raid && !e.down && !e.grab)
+    expect(raids.length).toBeGreaterThan(2)
+    for (let i = 0; i < raids.length; i++) {
+      for (let j = i + 1; j < raids.length; j++) {
+        const d = Math.hypot(raids[i].pos.x - raids[j].pos.x, raids[i].pos.y - raids[j].pos.y)
+        expect(d).toBeGreaterThan(12)
+      }
+    }
   })
 })

@@ -14,7 +14,7 @@ import {
   type Pt,
 } from './map'
 
-export type Phase = 'taser' | 'card' | 'boss' | 'hall' | 'defense' | 'rescue' | 'done'
+export type Phase = 'taser' | 'card' | 'boss' | 'hall' | 'defense' | 'tackle' | 'rescue' | 'done'
 
 export const SPEED = 240
 export const TASER_RANGE = 80
@@ -29,15 +29,28 @@ export const SIGHT_R = 280
 export const SIGHT_HALF = (32 * Math.PI) / 180
 export const ZAP_RANGE = 240
 export const ZAP_CD = 1.5
-export const CATCH_DIST = 22
+export const CATCH_DIST = 26
+export const PUSH_DIST = 18
+export const OVERRUN_AT = 15
+export const OVERRUN_INTERVAL = 2.5
+export const OVERRUN_BATCH = 3
+export const OVERRUN_SPEED = 180
+export const TACKLE_TIME = 1.2
+export const FORCE_TACKLE = 19
+export const PROGRESS_CAP = 0.75
 export const TURN_RATE = (220 * Math.PI) / 180
 export const PATROL_PAUSE = 0.5
 export const LOST_LIMIT = 3
 export const CAUGHT_TIME = 1.1
 export const RAID_SPEED = 112
 /** 冲到离控制台这么近就停下按台 */
-export const RAID_STOP = 74
-export const RAID_PAUSE = 82
+export const RAID_STOP = 95
+/** 玩家靠近到这么近，就先打人 */
+export const RAID_AGGRO = 250
+export const RAID_AGGRO_TIME = 3
+/** 追到离玩家这么近就停下开打（近身但不按倒） */
+export const RAID_HOLD = 54
+export const RAID_PAUSE = 108
 /** 9 个人：前 10 秒 4 个，后 10 秒 5 个 */
 export const RAID_WAVES = [1, 3.5, 6, 8.5, 10.2, 11.6, 12.8, 13.8, 14.6]
 
@@ -53,6 +66,13 @@ export interface Enemy {
   down: boolean
   /** 防守段冲控制台的人 */
   raid?: boolean
+  /** 围捕时扑玩家的人 */
+  grab?: boolean
+  /** 被光锥照到、僵在原地 */
+  frozen?: boolean
+  /** 目标：设备还是玩家 */
+  target?: 'console' | 'player'
+  aggro?: number
   path: Pt[]
   pathIdx: number
   pathAt: number
@@ -90,6 +110,14 @@ export interface FinaleSim {
   zap: { from: Pt; to: Pt; t: number } | null
   /** 防守段已经刷出几个人 */
   spawned: number
+  /** 15 秒后转入围捕 */
+  overrun: boolean
+  overrunAt: number
+  overrunWaves: number
+  /** 进度涨速倍率：每来一批围捕降一次 */
+  progressRate: number
+  /** 按倒的剩余时间 */
+  tackle: number
 }
 
 export const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -136,6 +164,11 @@ export function createSim(): FinaleSim {
     cool: 0,
     zap: null,
     spawned: 0,
+    overrun: false,
+    overrunAt: 0,
+    overrunWaves: 0,
+    progressRate: 1,
+    tackle: 0,
   }
 }
 
@@ -329,7 +362,13 @@ function follow(e: Enemy, target: Pt, speed: number, dt: number, now: number, re
     e.pathIdx = 0
     e.pathAt = now
   }
-  const next = e.path[e.pathIdx] ?? target
+  const next = e.path[e.pathIdx]
+  if (!next) {
+    // 没算出路径（被围住/目标不可达）：原地等下一次重算，别直线撞过去
+    e.pathAt = 0
+    step(e, target, speed * 0.5, dt)
+    return
+  }
   turnTo(e, Math.atan2(next.y - e.pos.y, next.x - e.pos.x), dt)
   const d = dist(e.pos, next)
   const len = speed * dt
@@ -345,30 +384,38 @@ function follow(e: Enemy, target: Pt, speed: number, dt: number, now: number, re
   }
 }
 
+/** 兜底用的直线步：撞到墙/家具就不动，绝不穿过去 */
 function step(e: Enemy, to: Pt, speed: number, dt: number) {
   const d = dist(e.pos, to)
   if (d < 0.001) return
   const k = Math.min(1, (speed * dt) / d)
   e.dir = Math.atan2(to.y - e.pos.y, to.x - e.pos.x)
-  e.pos = { x: e.pos.x + (to.x - e.pos.x) * k, y: e.pos.y + (to.y - e.pos.y) * k }
+  const nx = e.pos.x + (to.x - e.pos.x) * k
+  const ny = e.pos.y + (to.y - e.pos.y) * k
+  if (!blockedAt(nx, ny)) e.pos = { x: nx, y: ny }
 }
 
-/** 视锥多边形（渲染用，射线被墙切断） */
-export function conePoints(e: Enemy): string {
-  const out: string[] = [`${e.pos.x.toFixed(1)},${e.pos.y.toFixed(1)}`]
+/** 任意位置/朝向的视锥多边形（渲染用，射线被墙切断） */
+export function conePolygon(pos: Pt, dir: number, range: number, half: number): string {
+  const out: string[] = [`${pos.x.toFixed(1)},${pos.y.toFixed(1)}`]
   const rays = 12
   for (let i = 0; i <= rays; i++) {
-    const a = e.dir - SIGHT_HALF + (SIGHT_HALF * 2 * i) / rays
-    let d = SIGHT_R
-    for (let t = 12; t <= SIGHT_R; t += 14) {
-      if (blockedAt(e.pos.x + Math.cos(a) * t, e.pos.y + Math.sin(a) * t)) {
+    const a = dir - half + (half * 2 * i) / rays
+    let d = range
+    for (let t = 12; t <= range; t += 14) {
+      if (blockedAt(pos.x + Math.cos(a) * t, pos.y + Math.sin(a) * t)) {
         d = t
         break
       }
     }
-    out.push(`${(e.pos.x + Math.cos(a) * d).toFixed(1)},${(e.pos.y + Math.sin(a) * d).toFixed(1)}`)
+    out.push(`${(pos.x + Math.cos(a) * d).toFixed(1)},${(pos.y + Math.sin(a) * d).toFixed(1)}`)
   }
   return out.join(' ')
+}
+
+/** 视锥多边形（敌人用） */
+export function conePoints(e: Enemy): string {
+  return conePolygon(e.pos, e.dir, SIGHT_R, SIGHT_HALF)
 }
 
 export function resetEnemies(sim: FinaleSim) {
@@ -487,30 +534,43 @@ export function updateSim(sim: FinaleSim, dt: number) {
       break
     }
     case 'defense': {
-      while (sim.spawned < RAID_WAVES.length && sim.t >= RAID_WAVES[sim.spawned]) {
-        const gate = GATES[sim.spawned % GATES.length]
-        sim.enemies.push({
-          id: 100 + sim.spawned,
-          pos: { ...gate.at },
-          dir: Math.PI / 2,
-          route: [{ ...gate.at }],
-          leg: 0,
-          state: 'patrol',
-          lost: 0,
-          down: false,
-          raid: true,
-          path: [],
-          pathIdx: 0,
-          pathAt: 0,
-          goal: null,
-          pause: 0,
-        })
-        sim.spawned += 1
+      // 15 秒前：按表放普通波，直奔控制台
+      if (!sim.overrun) {
+        while (sim.spawned < RAID_WAVES.length && sim.t >= RAID_WAVES[sim.spawned]) {
+          spawnRaider(sim, 100 + sim.spawned, GATES[sim.spawned % GATES.length].at)
+          sim.spawned += 1
+        }
+        if (sim.t >= OVERRUN_AT) {
+          sim.overrun = true
+          sim.overrunAt = sim.t
+        }
       }
+      // 15 秒后：每 2.5 秒放 3 个扑人的，从离玩家最远的三个门
+      if (sim.overrun) {
+        while (sim.t >= sim.overrunAt) {
+          spawnGrabbers(sim)
+          sim.overrunWaves += 1
+          sim.progressRate = Math.max(0.4, 1 - sim.overrunWaves * 0.15)
+          sim.overrunAt += OVERRUN_INTERVAL
+        }
+      }
+
       const alive = sim.enemies.filter((e) => e.raid && !e.down)
       sim.paused = alive.some((e) => dist(e.pos, CONSOLE_AT) < RAID_PAUSE)
-      if (!sim.paused) sim.progress = Math.min(0.75, sim.progress + dt / DEFENSE_TOTAL)
-      if (sim.t >= TACKLE_AT) {
+      // 只涨不退，永远不满
+      if (!sim.paused) {
+        sim.progress = Math.min(PROGRESS_CAP, sim.progress + (dt / DEFENSE_TOTAL) * sim.progressRate)
+      }
+      // 兜底：再神勇也撑不过 19 秒
+      if (sim.t >= FORCE_TACKLE) {
+        startTackle(sim)
+        break
+      }
+      break
+    }
+    case 'tackle': {
+      sim.tackle -= dt
+      if (sim.tackle <= 0) {
         sim.phase = 'rescue'
         sim.t = 0
         sim.rescueT = 0
@@ -535,9 +595,33 @@ export function updateSim(sim: FinaleSim, dt: number) {
 
   if (sim.phase === 'defense') {
     for (const e of sim.enemies) {
-      if (!e.raid || e.down) continue
-      if (dist(e.pos, CONSOLE_AT) > RAID_STOP) step(e, CONSOLE_AT, RAID_SPEED, dt)
+      if (!e.raid || e.down || e.frozen) continue
+      if (e.grab) {
+        follow(e, sim.player, OVERRUN_SPEED, dt, sim.time, 0.45)
+        if (dist(e.pos, sim.player) < CATCH_DIST) {
+          startTackle(sim)
+          return
+        }
+        continue
+      }
+
+      // 玩家靠得太近就先打人，走开 3 秒后再回去搞设备
+      if (dist(e.pos, sim.player) < RAID_AGGRO) {
+        e.target = 'player'
+        e.aggro = RAID_AGGRO_TIME
+      } else if (e.aggro && e.aggro > 0) {
+        e.aggro -= dt
+        if (e.aggro <= 0) e.target = 'console'
+      }
+
+      if (e.target === 'player') {
+        if (dist(e.pos, sim.player) > RAID_HOLD) follow(e, sim.player, RAID_SPEED, dt, sim.time, 0.45)
+      } else {
+        const slot = consoleSlot(e.id)
+        if (dist(e.pos, slot) > 6) follow(e, slot, RAID_SPEED, dt, sim.time, 0.8)
+      }
     }
+    separate(sim)
   } else if (!sim.ghost && sim.phase !== 'rescue' && sim.phase !== 'done') {
     updateEnemies(sim, dt)
   }
@@ -556,6 +640,89 @@ export function zapAt(sim: FinaleSim, id: number): 'hit' | 'far' | 'cool' | 'non
   sim.cool = ZAP_CD
   sim.zap = { from: { ...sim.player }, to: { ...e.pos }, t: 0.22 }
   return 'hit'
+}
+
+function spawnRaider(sim: FinaleSim, id: number, at: Pt) {
+  sim.enemies.push({
+    id,
+    pos: { ...at },
+    dir: Math.PI / 2,
+    route: [{ ...at }],
+    leg: 0,
+    state: 'patrol',
+    lost: 0,
+    down: false,
+    raid: true,
+    target: 'console',
+    aggro: 0,
+    path: [],
+    pathIdx: 0,
+    pathAt: 0,
+    goal: null,
+    pause: 0,
+  })
+}
+
+/** 从离玩家最远的三个门各放一个扑人的 */
+function spawnGrabbers(sim: FinaleSim) {
+  const far = [...GATES]
+    .sort((a, b) => dist(b.at, sim.player) - dist(a.at, sim.player))
+    .slice(0, OVERRUN_BATCH)
+  for (const g of far) {
+    const id = 200 + sim.enemies.length
+    spawnRaider(sim, id, g.at)
+    const e = sim.enemies[sim.enemies.length - 1]
+    e.grab = true
+  }
+}
+
+/** 控制台周围 8 个站位，按 id 分配，避免全挤在同一个点上 */
+export function consoleSlot(id: number): Pt {
+  const i = id % 8
+  const a = (i / 8) * Math.PI * 2 + 0.35
+  return { x: CONSOLE_AT.x + Math.cos(a) * RAID_STOP, y: CONSOLE_AT.y + Math.sin(a) * RAID_STOP }
+}
+
+/** 角色之间的推挤：只解决“叠在一起”，不会挡住抓取判定 */
+function separate(sim: FinaleSim) {
+  for (const e of sim.enemies) {
+    if (e.down) continue
+    const d = dist(e.pos, sim.player)
+    if (d <= 0.01 || d >= PUSH_DIST) continue
+    const k = ((PUSH_DIST - d) / d) * 0.5
+    const dx = (e.pos.x - sim.player.x) * k
+    const dy = (e.pos.y - sim.player.y) * k
+    const ex = e.pos.x + dx
+    const ey = e.pos.y + dy
+    if (!blockedAt(ex, ey)) e.pos = { x: ex, y: ey }
+    const px = sim.player.x - dx
+    const py = sim.player.y - dy
+    if (!blockedAt(px, py)) sim.player = { x: px, y: py }
+  }
+
+  // 敌人之间也互相让开，别叠成一坨
+  const list = sim.enemies.filter((e) => !e.down)
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const a = list[i]
+      const b = list[j]
+      const d = dist(a.pos, b.pos)
+      if (d <= 0.01 || d >= 40) continue
+      const k = ((40 - d) / d) * 0.5
+      const dx = (b.pos.x - a.pos.x) * k
+      const dy = (b.pos.y - a.pos.y) * k
+      if (!blockedAt(a.pos.x - dx, a.pos.y - dy)) a.pos = { x: a.pos.x - dx, y: a.pos.y - dy }
+      if (!blockedAt(b.pos.x + dx, b.pos.y + dy)) b.pos = { x: b.pos.x + dx, y: b.pos.y + dy }
+    }
+  }
+}
+
+function startTackle(sim: FinaleSim) {
+  if (sim.phase === 'tackle' || sim.phase === 'rescue' || sim.phase === 'done') return
+  sim.phase = 'tackle'
+  sim.t = 0
+  sim.tackle = TACKLE_TIME
+  sim.paused = false
 }
 
 export function nearConsole(sim: FinaleSim): boolean {

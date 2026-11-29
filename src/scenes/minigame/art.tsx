@@ -49,3 +49,33 @@ export function OperatorArt() {
     </svg>
   )
 }
+
+/**
+ * 持盾的救援队员：人 + 身前的弧形盾 + 手臂，做成一张图，
+ * 这样盾永远贴在身前、不会和身体脱开。朝向前方 = 上（和队员一致，再整体旋转）。
+ */
+export function ShieldArt({ lit = false }: { lit?: boolean }) {
+  return (
+    <svg className="mg-shield-art" viewBox="-16 -26 32 48" aria-hidden="true">
+      {/* 盾：身前一段弧形厚板 */}
+      <path
+        d="M-11 -13 Q0 -21 11 -13 L11.5 -18.6 Q0 -27 -11.5 -18.6 Z"
+        fill="#22323f"
+        stroke="#bfe8ff"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+      <path d="M-7.5 -15.6 Q0 -21.6 7.5 -15.6" fill="none" stroke="rgba(190,235,255,0.5)" strokeWidth="0.9" />
+      {/* 发射器 */}
+      <circle cx="0" cy="-20" r="2" fill={lit ? '#bff6ff' : '#6f8fa3'} />
+      {lit ? <circle cx="0" cy="-20" r="4.6" fill="none" stroke="rgba(180,240,255,0.7)" strokeWidth="1" /> : null}
+      {/* 手臂 */}
+      <path d="M0 -12.5 L0 -9" stroke="#2a3b4b" strokeWidth="3.2" strokeLinecap="round" />
+      {/* 身体 */}
+      <ellipse cx="0" cy="4" rx="8.2" ry="10" fill="#356f9f" stroke="#8cc4ef" strokeWidth="1" />
+      <rect x="-6" y="6" width="12" height="5" rx="2.4" fill="#244a6b" />
+      {/* 头 */}
+      <ellipse cx="0" cy="-5" rx="4.4" ry="4.2" fill="#2c5b82" stroke="#8cc4ef" strokeWidth="1" />
+    </svg>
+  )
+}
