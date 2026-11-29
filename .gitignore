@@ -20,8 +20,6 @@ coverage/
 .codebuddy/skills/
 
 # ---------- 密钥 ----------
-# 封面工具的本机密钥配置
-cover-maker/config.local.json
 .env
 .env.*
 !.env.example
@@ -36,6 +34,9 @@ pnpm-debug.log*
 # ---------- 参考资料 ----------
 # 第三方角色设定图，仅供本机画风参考，不随工程发布
 raw/reference/
+
+# 本地封面工具目录，不进版本库
+cover-maker/
 
 # 临时原型与视觉稿，不进版本库
 prototype/
