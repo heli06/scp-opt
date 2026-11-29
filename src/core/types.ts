@@ -3,7 +3,7 @@ export type SceneId = 'boot' | 'cinematic' | 'phone' | 'map' | 'minigame' | 'tak
 export type FlagValue = string | number | boolean
 export type Flags = Record<string, FlagValue>
 
-export type CinematicStyle = 'subtitle' | 'type' | 'mss19' | 'elevator'
+export type CinematicStyle = 'subtitle' | 'type' | 'mss19' | 'elevator' | 'pet'
 export type MapEvent = 'arrive' | 'bump' | 'act'
 export type LinkTab = 'chat' | 'task' | 'notice' | 'oa' | 'me'
 

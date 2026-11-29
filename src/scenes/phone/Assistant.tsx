@@ -86,6 +86,15 @@ export function Assistant({ ball }: { ball: boolean }) {
       go: () => useGame.getState().setOpenReq('sylvia'),
     })
   }
+  // 「斯丹康普 = 基金会的伪装公司」这件事交给大肥鱼说，不写在邮件后面
+  if (flags['mail.pro.read'] === true && flags['mail.report'] !== true) {
+    tipQueue.push({
+      key: 'pet.said.pro',
+      text:
+        '斯丹康普企业咨询……不就是基金会的伪装公司吗？' +
+        '主人，这个异常好像已经渗透进基金会了。',
+    })
+  }
   if (flags['ch02.done'] === true && flags['reason.pantry.done'] !== true) {
     tipQueue.push({
       key: 'pet.said.pantry',

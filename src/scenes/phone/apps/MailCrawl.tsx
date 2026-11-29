@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { useGame } from '../../../core/store'
 import { CRAWL_MAILS } from '../../../data/mails-mcd'
@@ -21,6 +21,21 @@ export function MailCrawl() {
     }
   }, [readBase, base.length, flags])
 
+  // 推理完会多一封「PRO 版邀请」：冒出来时要让人注意到，不能静悄悄插进列表
+  const [fresh, setFresh] = useState<string | null>(null)
+  const prevCount = useRef(mails.length)
+  useEffect(() => {
+    if (mails.length > prevCount.current) {
+      setFresh(mails[mails.length - 1].id)
+      playSe('notice')
+      const t = window.setTimeout(() => setFresh(null), 6000)
+      prevCount.current = mails.length
+      return () => window.clearTimeout(t)
+    }
+    prevCount.current = mails.length
+    return undefined
+  }, [mails.length])
+
   const openMail = (id: string) => {
     playSe('open')
     setOpenId(id)
@@ -41,38 +56,59 @@ export function MailCrawl() {
           <button type="button" className="mailcrawl__back" onClick={() => setOpenId(null)}>
             ‹ 返回列表
           </button>
-          <p className="mailcrawl__subj">{open.subject}</p>
-          <p className="mailcrawl__meta">
-            {open.from} → {open.to}
-            <span>{open.time}</span>
-          </p>
-          {open.body.map((p, i) => (
-            <p key={i} className="mailcrawl__body">
-              {open.mark && p.includes(open.mark) ? (
-                <>
-                  {p.slice(0, p.indexOf(open.mark))}
-                  <mark className="mailcrawl__mark">{open.mark}</mark>
-                  {p.slice(p.indexOf(open.mark) + open.mark.length)}
-                </>
-              ) : (
-                p
-              )}
-            </p>
-          ))}
+          <div className="mailcrawl__mail">
+            <p className="mailcrawl__subj">{open.subject}</p>
+            <div className="mailcrawl__heads">
+              <p>
+                <span>发件人</span>
+                {open.from}
+              </p>
+              <p>
+                <span>收件人</span>
+                {open.to}
+              </p>
+              <p>
+                <span>时间</span>
+                {open.time}
+              </p>
+            </div>
+            <div className="mailcrawl__content">
+              {open.body.map((p, i) => (
+                <p key={i} className="mailcrawl__body">
+                  {open.mark && p.includes(open.mark) ? (
+                    <>
+                      {p.slice(0, p.indexOf(open.mark))}
+                      <mark className="mailcrawl__mark">{open.mark}</mark>
+                      {p.slice(p.indexOf(open.mark) + open.mark.length)}
+                    </>
+                  ) : (
+                    p
+                  )}
+                </p>
+              ))}
+            </div>
+          </div>
         </div>
       ) : (
         <div className="mailcrawl__list">
+          {fresh ? <p className="mailcrawl__flash">爬虫刚抓到一封新邮件</p> : null}
           {mails.map((m) => (
             <button
               key={m.id}
               type="button"
               data-test={`mail-${m.id}`}
-              className={flags[`read.mail.${m.id}`] === true ? 'mailcrawl__row is-read' : 'mailcrawl__row'}
+              className={
+                (flags[`read.mail.${m.id}`] === true ? 'mailcrawl__row is-read' : 'mailcrawl__row') +
+                (m.id === fresh ? ' is-fresh' : '')
+              }
               onClick={() => openMail(m.id)}
             >
               <span className="mailcrawl__row-top">
                 <span className="mailcrawl__from">{m.from}</span>
-                <span className="mailcrawl__time">{m.time}</span>
+                <span className="mailcrawl__row-right">
+                  {m.id === fresh ? <span className="mailcrawl__new">新</span> : null}
+                  <span className="mailcrawl__time">{m.time}</span>
+                </span>
               </span>
               <span className="mailcrawl__row-subj">{m.subject}</span>
             </button>
@@ -82,8 +118,6 @@ export function MailCrawl() {
 
       {flags['mail.pro.read'] === true ? (
         <div className="mailcrawl__alarm">
-          <p>斯丹康普企业咨询有限公司……不就是基金会的伪装公司吗？</p>
-          <p>这个异常渗透进基金会了吗？</p>
           <button
             type="button"
             data-test="mail-report"

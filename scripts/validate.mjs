@@ -127,7 +127,7 @@ for (const file of entries) {
       if (!hasText && !hasLines) {
         fail(file, i, 'cinematic 需要 text 或非空的 lines')
       }
-      if (step.style != null && !['subtitle', 'type', 'mss19', 'elevator'].includes(step.style)) {
+      if (step.style != null && !['subtitle', 'type', 'mss19', 'elevator', 'pet'].includes(step.style)) {
         fail(file, i, `cinematic 的 style 不认识：${step.style}`)
       }
     }

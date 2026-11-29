@@ -85,8 +85,8 @@
 
     { "t": "install", "kind": "skill" },
     { "t": "cinematic", "style": "mss19", "lines": ["MSS19 权限模块已加载"] },
-    { "t": "cinematic", "style": "subtitle", "lines": ["大肥鱼：哇！我感觉我变强了！", "大肥鱼：开始夺回 SCP-Link 权限……"] },
-    { "t": "cinematic", "style": "subtitle", "lines": ["大肥鱼：权限夺回，开始查询站点主管今日行程安排……", "大肥鱼：锁定目标！站点主管在会议室！"] },
+    { "t": "cinematic", "style": "pet", "lines": ["哇！我感觉我变强了！", "开始夺回 SCP-Link 权限……"] },
+    { "t": "cinematic", "style": "pet", "lines": ["权限夺回，开始查询站点主管今日行程安排……", "锁定目标！站点主管在会议室！"] },
     { "t": "setFlag", "key": "link.restored", "value": true },
     { "t": "chat", "who": "sylvia", "text": "原，守住稳定锚！我会尽快带支援返回！" },
 

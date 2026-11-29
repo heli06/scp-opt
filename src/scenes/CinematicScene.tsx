@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { useGame } from '../core/store'
 import { playBgm, playSe } from '../core/audio'
 import { scale } from '../core/speed'
+import talkImg from '../assets/assistant/talk.webp'
 
 /** 每行字幕之间的间隔 */
 const LINE_INTERVAL = 1500
@@ -18,6 +19,7 @@ export function CinematicScene() {
 
   if (cinematic.style === 'mss19') return <Mss19 onNext={advance} />
   if (cinematic.style === 'elevator') return <ElevatorCinematic floor={cinematic.lines[0] ?? '9F'} onNext={advance} />
+  if (cinematic.style === 'pet') return <PetCinematic lines={cinematic.lines} onNext={advance} />
   if ((cinematic.style ?? 'subtitle') === 'type') {
     return <TypeCinematic text={cinematic.lines.join('\n')} sub={cinematic.sub} onNext={advance} />
   }
@@ -64,6 +66,49 @@ function SubtitleCinematic({ lines, onNext }: { lines: string[]; onNext: () => v
             {line}
           </p>
         ))}
+      </div>
+      <div className="cine__foot">
+        <span className={complete ? 'cine__hint is-on' : 'cine__hint'}>点击继续</span>
+      </div>
+    </div>
+  )
+}
+
+/** 大肥鱼说话：不黑屏，用宠物形象 + 气泡，和手机里的提示保持一套语言 */
+function PetCinematic({ lines, onNext }: { lines: string[]; onNext: () => void }) {
+  const key = lines.join('\u0001')
+  const total = lines.length
+  const [shown, setShown] = useState(1)
+
+  useEffect(() => {
+    setShown(1)
+    if (total <= 1) return
+    const id = window.setInterval(() => setShown((n) => Math.min(total, n + 1)), LINE_INTERVAL)
+    return () => window.clearInterval(id)
+  }, [key, total])
+
+  const complete = shown >= total
+
+  const tap = () => {
+    playSe('click')
+    if (!complete) {
+      setShown(total)
+      return
+    }
+    onNext()
+  }
+
+  return (
+    <div className="cine cine--pet" onClick={tap}>
+      <div className="cine-pet">
+        <img className="cine-pet__art" src={talkImg} alt="" draggable={false} />
+        <div className="cine-pet__bubbles">
+          {lines.slice(0, shown).map((line, i) => (
+            <p key={i} className="cine-pet__bubble">
+              {line.replace(/^大肥鱼：/, '')}
+            </p>
+          ))}
+        </div>
       </div>
       <div className="cine__foot">
         <span className={complete ? 'cine__hint is-on' : 'cine__hint'}>点击继续</span>

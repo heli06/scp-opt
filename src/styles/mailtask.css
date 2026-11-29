@@ -105,3 +105,61 @@
   background: #2a323a;
   color: rgba(220, 235, 245, 0.4);
 }
+
+/* ---------- 爬虫邮件：按真邮件排版，字号提一档 ---------- */
+.mailcrawl__row-subj { font-size: var(--fs-body); color: rgba(206, 223, 238, 0.8); }
+.mailcrawl__row.is-fresh { background: rgba(63, 201, 120, 0.07); }
+.mailcrawl__row-right { display: flex; align-items: center; gap: 10px; }
+.mailcrawl__new {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgba(63, 201, 120, 0.18);
+  color: #7fe0a8;
+  font-size: var(--fs-time);
+}
+.mailcrawl__flash {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(63, 201, 120, 0.12);
+  color: #9fe9bd;
+  font-size: var(--fs-time);
+  animation: subIn 0.3s ease-out;
+}
+
+.mailcrawl__mail {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  overflow: hidden;
+}
+.mailcrawl__subj {
+  margin: 0;
+  padding: 20px 20px 14px;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: #e6f1fb;
+}
+.mailcrawl__heads {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 20px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.mailcrawl__heads p {
+  margin: 0;
+  display: flex;
+  gap: 12px;
+  font-size: var(--fs-time);
+  color: rgba(190, 210, 225, 0.6);
+}
+.mailcrawl__heads span { flex: 0 0 54px; color: rgba(190, 210, 225, 0.35); }
+.mailcrawl__content { padding: 18px 20px 22px; }
+.mailcrawl__body {
+  margin: 0 0 18px;
+  font-size: var(--fs-sub);
+  line-height: 1.9;
+  color: rgba(219, 230, 239, 0.85);
+}
+.mailcrawl__body:last-child { margin-bottom: 0; }

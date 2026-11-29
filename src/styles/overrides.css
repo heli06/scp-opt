@@ -231,3 +231,76 @@
 .wx__sys,
 .wx__recall,
 .wx__typing { text-align: center; }
+
+/* ---------- 微信：换成真微信的浅色皮肤 ---------- */
+.wx { background: #ededed; }
+.wx > .appwin__bar { background: #ededed; border-bottom: 1px solid #dcdcdc; }
+.wx .appwin__title { color: #111; }
+.wx .appwin__back { color: #111; }
+.wx__close { color: #576b95; }
+
+.wx__body { background: #ededed; }
+.wx__row { border-bottom: 1px solid #e5e5e5; }
+.wx__row-name { color: #111; }
+.wx__row-last { color: #9b9b9b; }
+.wx__avatar { background: #d9dee3; color: #59697a; }
+.wx__avatar.is-group { background: #e3d9e8; color: #6b5b72; }
+.wx__avatar.is-moment { background: #dfe6d8; color: #5c6b52; }
+
+.wx__time { color: #b2b2b2; }
+.wx__line-name { color: #9b9b9b; }
+.wx__msg { border-radius: 6px; }
+.wx__msg.is-other { background: #fff; color: #111; border: 1px solid #e6e6e6; }
+.wx__msg.is-me { background: #95ec69; color: #111; }
+.wx__sys,
+.wx__recall,
+.wx__typing { color: #b2b2b2; }
+
+.wx__aside {
+  margin: 0;
+  padding: 14px 26px;
+  border-top: 1px solid #dcdcdc;
+  background: rgba(0, 0, 0, 0.035);
+  color: #7a7a7a;
+}
+
+.wx__bar { background: #f7f7f7; border-top: 1px solid #dcdcdc; }
+.wx__clip { color: #576b95; }
+.wx__paste { border-color: #07c160; background: #e8f8ee; color: #0a7a3f; }
+
+.wx__tabs { background: #f7f7f7; border-top: 1px solid #dcdcdc; }
+.wx__tab { color: #7a7a7a; }
+.wx__tab.is-on { color: #07c160; }
+
+.wx__card { background: #fff; border: 1px solid #e6e6e6; }
+.wx__card-thumb { background: linear-gradient(135deg, #dfe6ec, #c9d4dd); }
+.wx__card-title { color: #111; }
+.wx__card-meta { color: #9b9b9b; }
+
+.wx__group { color: #9b9b9b; }
+.wx__me-name { color: #111; }
+.wx__me-id { color: #9b9b9b; }
+.wx__cover { background: linear-gradient(150deg, #dfe6ec, #c9d4dd); }
+.wx__me,
+.wx__row.is-static { border-bottom-color: #e5e5e5; }
+
+.wx__moment { border-bottom: 1px solid #e5e5e5; }
+.wx__moment-name { color: #576b95; }
+.wx__moment-text { color: #191919; }
+.wx__moment-img { background: #dfe3e7; color: #8a949c; }
+.wx__moment-time { color: #b2b2b2; }
+
+/* 微信里的选项栏 / 关闭键：跟着浅色走，别一块深色突兀地贴在底部 */
+.wx .link-choice { background: #f7f7f7; border-top: 1px solid #dcdcdc; }
+.wx .link-choice__btn {
+  border: 1px solid #07c160;
+  background: #fff;
+  color: #0a7a3f;
+}
+.wx .appwin__bar .wx__close {
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  color: #576b95;
+}
+.wx ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); }
