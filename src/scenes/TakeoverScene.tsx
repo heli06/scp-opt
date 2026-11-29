@@ -94,7 +94,9 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
 
   return (
     <div className={ending ? 'tk tk--ending' : 'tk'}>
-      <div className="tk__phone">
+      <div className="phone">
+        <div className="phone__scrim" />
+        <div className="phone__vignette" />
         <div className="link">
         <div className="link-chat__head">
           <span className="link-chat__back">‹ 通讯</span>
@@ -105,18 +107,26 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
         </div>
 
         {banner1 ? (
-          <div className="tk__toast is-station">
-            <i className="tk__seal" />
-            <span>
-              <b>站点通知</b> · 4 号斯克兰顿现实稳定锚开始检修
+          <div className="notice">
+            <span className="notice__icon is-station">
+              <i className="tk__seal" />
+            </span>
+            <span className="notice__text">
+              <span className="notice__from">站点 · 站点通知</span>
+              <span className="notice__subject">4 号斯克兰顿现实稳定锚开始检修</span>
             </span>
           </div>
         ) : null}
         {banner2 ? (
-          <div className="tk__toast is-station is-alarm">
-            <i className="tk__seal" />
-            <span>
-              <b>全站警报</b> · {garble('检测到不明数字模因异常正在入侵', alarmGarble)}
+          <div className="notice is-alarm">
+            <span className="notice__icon is-station">
+              <i className="tk__seal" />
+            </span>
+            <span className="notice__text">
+              <span className="notice__from">站点 · 全站警报</span>
+              <span className="notice__subject">
+                {garble('检测到不明数字模因异常正在入侵', alarmGarble)}
+              </span>
             </span>
           </div>
         ) : null}

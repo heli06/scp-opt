@@ -533,3 +533,29 @@
 @keyframes tkDrop {
   from { opacity: 0; transform: translateY(-12px); }
 }
+
+/* 站点通知：复用应用通知的卡片，只换图标块与配色 */
+.notice__icon.is-station {
+  background: linear-gradient(160deg, #3a3423, #191307);
+  border: 1px solid rgba(220, 178, 90, 0.45);
+}
+.notice__icon.is-station .tk__seal {
+  width: 34px;
+  height: 34px;
+  border-width: 2px;
+}
+.notice__icon.is-station .tk__seal::before {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-width: 2px;
+}
+.notice.is-alarm {
+  border-color: rgba(228, 110, 80, 0.6);
+  background: rgba(46, 18, 14, 0.96);
+}
+.notice.is-alarm .notice__icon.is-station {
+  background: linear-gradient(160deg, #4a1f18, #1a0a07);
+  border-color: rgba(228, 110, 80, 0.55);
+}
+.notice.is-alarm .notice__subject { color: #ffd2c6; }
