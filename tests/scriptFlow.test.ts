@@ -58,3 +58,31 @@ describe('clearPicksFrom', () => {
     expect(out.other).toBe(true)
   })
 })
+
+describe('发送失败', () => {
+  const failIdx = SCRIPT.findIndex(
+    (s) => s.t === 'choice' && s.options.some((o) => o.fail === true),
+  )
+
+  it('带 fail 的选项：记录里是「我」发的，并标了失败', () => {
+    expect(failIdx).toBeGreaterThan(0)
+    const step = SCRIPT[failIdx]
+    if (step.t !== 'choice') throw new Error('not a choice')
+    const thread = step.thread ?? ''
+    const logs = collectLogs(failIdx, { [`pick.${failIdx}`]: 0 })
+    const mine = (logs[thread] ?? []).filter((l) => l.who === 'me' && l.fail === true)
+    expect(mine.length).toBe(1)
+    expect(mine[0].text).toBe(step.options[0].reply)
+  })
+
+  it('普通选项不会带失败标记', () => {
+    const idx = SCRIPT.findIndex(
+      (s) => s.t === 'choice' && !!s.thread && !s.options.some((o) => o.fail === true),
+    )
+    expect(idx).toBeGreaterThan(0)
+    const step = SCRIPT[idx]
+    if (step.t !== 'choice') throw new Error('not a choice')
+    const logs = collectLogs(idx, { [`pick.${idx}`]: 0 })
+    expect((logs[step.thread ?? ''] ?? []).some((l) => l.fail === true)).toBe(false)
+  })
+})

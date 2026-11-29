@@ -1656,3 +1656,5 @@
   text-align: center;
 }
 .link-fail { font-size: var(--fs-time); color: #ff8a8e; }
+
+.link__tabs.is-hidden { display: none; }

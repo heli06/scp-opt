@@ -5,6 +5,9 @@ import { CRAWL_MAILS } from '../../../data/mails-mcd'
 
 export const MAIL_TASK_CODE = 'T-20261127-01'
 
+/** 这批邮件是爬虫一次性抓回来的，共用一个抓取时间 */
+const CRAWL_AT = '11月27日 09:12'
+
 /** 落款按文本猜：命中套语就从那里断开，否则把最后一行当签名 */
 const SIGN_WORDS = ['顺祝商祺', '顺颂商祺', '顺祝', '此致', '敬礼', '祝好']
 
@@ -87,6 +90,22 @@ export function MailCrawl() {
                 <span>时间</span>
                 {open.time}
               </p>
+              <p>
+                <span>抓取</span>
+                {CRAWL_AT} · 只读归档
+              </p>
+            </div>
+            <div className="mailcrawl__tools" aria-hidden="true">
+              <span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+                  <path d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6" />
+                </svg>
+              </span>
+              <span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+                  <path d="M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6" />
+                </svg>
+              </span>
             </div>
             {open.address ? (
               <p className="mailcrawl__warn">此邮件来自外部地址 {open.address}，请注意甄别</p>
@@ -147,7 +166,10 @@ export function MailCrawl() {
               onClick={() => openMail(m.id)}
             >
               <span className="mailcrawl__row-top">
-                <span className="mailcrawl__from">{m.from}</span>
+                <span className="mailcrawl__from">
+                  {flags[`read.mail.${m.id}`] === true ? null : <span className="mailcrawl__dot" />}
+                  {m.from}
+                </span>
                 <span className="mailcrawl__row-right">
                   {m.id === fresh ? <span className="mailcrawl__new">新</span> : null}
                   <span className="mailcrawl__time">{m.time}</span>

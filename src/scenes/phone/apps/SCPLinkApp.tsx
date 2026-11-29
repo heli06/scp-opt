@@ -907,7 +907,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
 
 
-      <div className="link__tabs">
+      {/* 进了会话就像真 App 一样收起底部页签，避免选项栏 + 输入栏 + 页签三层堆在底部 */}
+      <div className={tab === 'chat' && openThread ? 'link__tabs is-hidden' : 'link__tabs'}>
         {TABS.map((t) => (
           <button
             key={t.id}
