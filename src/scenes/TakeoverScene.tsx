@@ -115,19 +115,37 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
 
         <div className="link-chat__msgs tk__msgs">
           {mePage ? (
-            <div className="tk__me">
-              <div className="tk__avatar"> </div>
-              <p className="tk__name">EMPLOYEE-0417</p>
-              <p className="tk__id">HZ-0417</p>
-              <p className="tk__perm is-dead">安全许可等级：已冻结</p>
+            <div className="link-pane">
+              <div className="link-card">
+                <div className="link-row">
+                  <span className="link-row__k">姓名</span>
+                  <span className="link-row__v">EMPLOYEE-0417</span>
+                </div>
+                <div className="link-row">
+                  <span className="link-row__k">工号</span>
+                  <span className="link-row__v">HZ-0417</span>
+                </div>
+                <div className="link-row">
+                  <span className="link-row__k">所属</span>
+                  <span className="link-row__v">杭州分站</span>
+                </div>
+                <div className="link-row">
+                  <span className="link-row__k">安全许可</span>
+                  <span className="link-row__v is-dead">已冻结</span>
+                </div>
+              </div>
             </div>
           ) : logOn ? (
-            <div className="tk__log">
+            <div className="link-pane">
               {LOG.map((line, i) =>
                 t < T(12000 + i * 900) ? null : (
-                  <p key={i} className="tk__logline">
-                    {line}
-                  </p>
+                  <div key={i} className="syscard is-warn tk__logcard">
+                    <div className="syscard__row">
+                      <span className="syscard__from">站点</span>
+                      <span className="syscard__time">刚刚</span>
+                    </div>
+                    <p className="syscard__body">{line}</p>
+                  </div>
                 ),
               )}
             </div>

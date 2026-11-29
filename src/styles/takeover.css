@@ -502,3 +502,7 @@
   margin-right: 10px;
   padding: 4px 10px;
 }
+
+.tk__logcard { margin: 0 0 18px; animation: tkLogIn 0.45s ease-out; }
+.link-row__v.is-dead { color: #ff9a8e; }
+.tk .link-pane { padding: 18px 20px; }
