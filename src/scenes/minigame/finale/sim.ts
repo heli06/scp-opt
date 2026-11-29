@@ -5,6 +5,7 @@ import {
   CONSOLE_AT,
   MAP_H,
   MAP_W,
+  PATROLS,
   PLAYER_START,
   SEGMENT_POINTS,
   TASER_AT,
@@ -21,6 +22,23 @@ export const CONSOLE_RANGE = 118
 export const DEFENSE_TOTAL = 20
 export const TACKLE_AT = 15
 export const RESCUE_TOTAL = 9.6
+export const ENEMY_SPEED = 95
+export const CHASE_SPEED = 150
+export const SIGHT_R = 280
+export const SIGHT_HALF = (32 * Math.PI) / 180
+export const CATCH_DIST = 22
+export const LOST_LIMIT = 3
+export const CAUGHT_TIME = 1.1
+
+export interface Enemy {
+  id: number
+  pos: Pt
+  dir: number
+  route: Pt[]
+  leg: number
+  state: 'patrol' | 'chase' | 'return'
+  lost: number
+}
 
 export interface FinaleSim {
   phase: Phase
@@ -41,9 +59,26 @@ export interface FinaleSim {
   rescueT: number
   toast: string
   toastT: number
+  enemies: Enemy[]
+  /** 被抓住后的停顿计时；>0 表示正在被扑倒 */
+  caught: number
+  /** 探针用：无视敌人 */
+  ghost: boolean
 }
 
 export const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
+
+function seedEnemies(): Enemy[] {
+  return PATROLS.map((p, i) => ({
+    id: i + 1,
+    pos: { ...p.pts[0] },
+    dir: Math.atan2(p.pts[1].y - p.pts[0].y, p.pts[1].x - p.pts[0].x),
+    route: p.pts.map((q) => ({ ...q })),
+    leg: 1,
+    state: 'patrol' as const,
+    lost: 0,
+  }))
+}
 
 export function createSim(): FinaleSim {
   return {
@@ -63,6 +98,9 @@ export function createSim(): FinaleSim {
     rescueT: 0,
     toast: '',
     toastT: 0,
+    enemies: seedEnemies(),
+    caught: 0,
+    ghost: false,
   }
 }
 
@@ -214,6 +252,99 @@ function say(sim: FinaleSim, text: string, sec = 2.4) {
   sim.toastT = sec
 }
 
+
+/* ---------------- 敌人 ---------------- */
+
+/** 两点之间是否被墙/家具挡住 */
+export function losBlocked(a: Pt, b: Pt): boolean {
+  const d = dist(a, b)
+  const steps = Math.max(2, Math.floor(d / 12))
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps
+    if (blockedAt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) return true
+  }
+  return false
+}
+
+function sees(sim: FinaleSim, e: Enemy): boolean {
+  const d = dist(e.pos, sim.player)
+  if (d > SIGHT_R) return false
+  const ang = Math.atan2(sim.player.y - e.pos.y, sim.player.x - e.pos.x)
+  let diff = Math.abs(ang - e.dir)
+  while (diff > Math.PI) diff = Math.abs(diff - Math.PI * 2)
+  if (diff > SIGHT_HALF) return false
+  return !losBlocked(e.pos, sim.player)
+}
+
+function step(e: Enemy, to: Pt, speed: number, dt: number) {
+  const d = dist(e.pos, to)
+  if (d < 0.001) return
+  const k = Math.min(1, (speed * dt) / d)
+  e.dir = Math.atan2(to.y - e.pos.y, to.x - e.pos.x)
+  e.pos = { x: e.pos.x + (to.x - e.pos.x) * k, y: e.pos.y + (to.y - e.pos.y) * k }
+}
+
+/** 视锥多边形（渲染用，射线被墙切断） */
+export function conePoints(e: Enemy): string {
+  const out: string[] = [`${e.pos.x.toFixed(1)},${e.pos.y.toFixed(1)}`]
+  const rays = 12
+  for (let i = 0; i <= rays; i++) {
+    const a = e.dir - SIGHT_HALF + (SIGHT_HALF * 2 * i) / rays
+    let d = SIGHT_R
+    for (let t = 12; t <= SIGHT_R; t += 14) {
+      if (blockedAt(e.pos.x + Math.cos(a) * t, e.pos.y + Math.sin(a) * t)) {
+        d = t
+        break
+      }
+    }
+    out.push(`${(e.pos.x + Math.cos(a) * d).toFixed(1)},${(e.pos.y + Math.sin(a) * d).toFixed(1)}`)
+  }
+  return out.join(' ')
+}
+
+export function resetEnemies(sim: FinaleSim) {
+  sim.enemies = seedEnemies()
+}
+
+function updateEnemies(sim: FinaleSim, dt: number) {
+  const hunting = sim.phase === 'taser' || sim.phase === 'card' || sim.phase === 'hall'
+  for (const e of sim.enemies) {
+    if (hunting && sees(sim, e)) {
+      e.state = 'chase'
+      e.lost = 0
+    } else if (e.state === 'chase') {
+      e.lost += dt
+      if (e.lost > LOST_LIMIT) {
+        e.state = 'return'
+        e.lost = 0
+      }
+    }
+
+    if (e.state === 'chase') {
+      step(e, sim.player, CHASE_SPEED, dt)
+      if (hunting && dist(e.pos, sim.player) < CATCH_DIST) {
+        sim.caught = CAUGHT_TIME
+        return
+      }
+    } else if (e.state === 'return') {
+      const home = e.route[Math.max(0, e.leg - 1)] ?? e.route[0]
+      if (dist(e.pos, home) < 8) {
+        e.state = 'patrol'
+        e.lost = 0
+      } else {
+        step(e, home, ENEMY_SPEED, dt)
+      }
+    } else {
+      const next = e.route[e.leg] ?? e.route[0]
+      if (dist(e.pos, next) < 6) {
+        e.leg = (e.leg + 1) % e.route.length
+      } else {
+        step(e, next, ENEMY_SPEED, dt)
+      }
+    }
+  }
+}
+
 export function updateSim(sim: FinaleSim, dt: number) {
   sim.time += dt
   sim.t += dt
@@ -221,6 +352,17 @@ export function updateSim(sim: FinaleSim, dt: number) {
     sim.toastT -= dt
     if (sim.toastT <= 0) sim.toast = ''
   }
+
+  // 被扑倒：停住，到点回到本段起点
+  if (sim.caught > 0) {
+    sim.caught -= dt
+    if (sim.caught <= 0) {
+      respawn(sim)
+      resetEnemies(sim)
+    }
+    return
+  }
+
   moveAlong(sim, dt)
 
   switch (sim.phase) {
@@ -280,6 +422,10 @@ export function updateSim(sim: FinaleSim, dt: number) {
     default:
       break
   }
+
+  if (!sim.ghost && sim.phase !== 'defense' && sim.phase !== 'rescue' && sim.phase !== 'done') {
+    updateEnemies(sim, dt)
+  }
 }
 
 export function nearConsole(sim: FinaleSim): boolean {
@@ -297,8 +443,9 @@ export function swipe(sim: FinaleSim) {
 
 /** 失败（第二批起用）：回到本段起点，敌人复位 */
 export function respawn(sim: FinaleSim) {
-  const p = SEGMENT_POINTS[sim.seg] ?? SEGMENT_POINTS[0]
+  const p = SEGMENT_POINTS[Math.min(sim.seg, SEGMENT_POINTS.length - 1)] ?? SEGMENT_POINTS[0]
   sim.player = { ...p }
   sim.path = []
   sim.target = null
+  sim.caught = 0
 }

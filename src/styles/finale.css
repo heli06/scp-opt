@@ -318,3 +318,78 @@
   color: rgba(170, 200, 220, 0.45);
   pointer-events: none;
 }
+
+/* 被控员工 */
+.fn__cones {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1500px;
+  height: 2600px;
+  pointer-events: none;
+}
+.fn__cone {
+  fill: rgba(150, 220, 255, 0.075);
+  stroke: rgba(150, 220, 255, 0.2);
+  stroke-width: 1;
+}
+.fn__cone.is-alert {
+  fill: rgba(228, 90, 80, 0.12);
+  stroke: rgba(228, 90, 80, 0.42);
+}
+
+.fn__guard {
+  position: absolute;
+  width: 30px;
+  height: 46px;
+  margin: -36px 0 0 -15px;
+  pointer-events: none;
+}
+.fn__guard i {
+  position: absolute;
+  left: 10px;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #17222b;
+  border: 1px solid rgba(150, 220, 255, 0.6);
+}
+.fn__guard b {
+  position: absolute;
+  left: 5px;
+  top: 11px;
+  width: 20px;
+  height: 26px;
+  border-radius: 6px 6px 4px 4px;
+  background: #17222b;
+  border: 1px solid rgba(150, 220, 255, 0.6);
+}
+.fn__guard.is-chase i,
+.fn__guard.is-chase b { border-color: rgba(240, 130, 110, 0.9); }
+.fn__guard em {
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  transform: translateX(-50%);
+  font-style: normal;
+  font-size: var(--fs-time);
+  color: #ff8a80;
+}
+
+.fn__caught {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, rgba(140, 30, 24, 0.35), rgba(6, 4, 4, 0.82) 70%);
+  font-size: var(--fs-body);
+  letter-spacing: 0.2em;
+  color: #ffb4ac;
+  animation: fnCaught 0.2s ease-out;
+}
+
+@keyframes fnCaught {
+  from { opacity: 0; }
+}

@@ -6,6 +6,7 @@ import {
   blockedAt,
 } from '../src/scenes/minigame/finale/map'
 import {
+  CAUGHT_TIME,
   RESCUE_TOTAL,
   TACKLE_AT,
   createSim,
@@ -18,6 +19,7 @@ import {
 
 function run(sec: number, dt = 0.05) {
   const sim = createSim()
+  sim.ghost = true
   for (let t = 0; t < sec; t += dt) updateSim(sim, dt)
   return sim
 }
@@ -37,6 +39,7 @@ describe('终局关卡：地图', () => {
 describe('终局关卡：流程', () => {
   it('拿枪 → 找主管 → 拿卡 → 刷卡 → 被按倒 → 通关', () => {
     const sim = createSim()
+    sim.ghost = true
     expect(sim.phase).toBe('taser')
 
     setTarget(sim, TASER_AT)
@@ -70,6 +73,7 @@ describe('终局关卡：流程', () => {
 
   it('主管对白没说完不会给卡', () => {
     const sim = createSim()
+    sim.ghost = true
     // 先拿枪，才能进入找主管的阶段
     setTarget(sim, TASER_AT)
     for (let t = 0; t < 30 && sim.phase !== 'card'; t += 0.05) updateSim(sim, 0.05)
@@ -86,5 +90,45 @@ describe('终局关卡：流程', () => {
     // 说完才给
     for (let t = 0; t < 10; t += 0.05) updateSim(sim, 0.05)
     expect(sim.card).toBe(true)
+  })
+})
+
+describe('终局关卡：敌人', () => {
+  it('进入视锥就会被发现并追过来', () => {
+    const sim = createSim()
+    const e = sim.enemies[0]
+    e.pos = { x: 420, y: 600 }
+    e.dir = Math.PI
+    e.state = 'patrol'
+    sim.player = { x: 200, y: 600 }
+    updateSim(sim, 0.05)
+    expect(sim.enemies[0].state).toBe('chase')
+  })
+
+  it('碰到就算失败，停顿后回到本段起点', () => {
+    const sim = createSim()
+    sim.player = { x: 200, y: 160 }
+    const e = sim.enemies[0]
+    e.pos = { x: 226, y: 160 }
+    e.dir = Math.PI
+    e.state = 'chase'
+    updateSim(sim, 0.05)
+    expect(sim.caught).toBeGreaterThan(0)
+
+    for (let t = 0; t < CAUGHT_TIME + 0.2; t += 0.05) updateSim(sim, 0.05)
+    expect(sim.caught).toBe(0)
+    expect(Math.round(sim.player.x)).toBe(180)
+    expect(Math.round(sim.player.y)).toBe(160)
+  })
+
+  it('跟丢 3 秒会放弃追击', () => {
+    const sim = createSim()
+    sim.player = { x: 180, y: 160 }
+    const e = sim.enemies[0]
+    e.pos = { x: 1200, y: 600 }
+    e.dir = 0
+    e.state = 'chase'
+    for (let t = 0; t < 3.6; t += 0.05) updateSim(sim, 0.05)
+    expect(sim.enemies[0].state).not.toBe('chase')
   })
 })

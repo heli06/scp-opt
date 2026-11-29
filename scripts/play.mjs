@@ -942,6 +942,8 @@ async function main() {
       }
       const fn = await evaluate(`window.__fn ? window.__fn.state() : null`)
       if (fn) {
+        // 自动化不玩潜行：直接关掉敌人，避免随机被抓打乱节奏
+        await evaluate(`window.__fn.ghost(true)`)
         if (fn.phase === 'hall' && fn.near) {
           await evaluate(`window.__fn.swipe()`)
           await sleep(500)

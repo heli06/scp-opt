@@ -16,6 +16,7 @@ import {
   VIEW_W,
 } from './map'
 import {
+  conePoints,
   createSim,
   nearConsole,
   setTarget,
@@ -86,6 +87,9 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
       go: (where: 'taser' | 'boss' | 'console') =>
         setTarget(simRef.current, where === 'taser' ? TASER_AT : where === 'boss' ? BOSS_AT : CONSOLE_AT),
       swipe: () => swipe(simRef.current),
+      ghost: (on: boolean) => {
+        simRef.current.ghost = on
+      },
     }
     ;(window as unknown as { __fn?: typeof api }).__fn = api
     return () => {
@@ -190,6 +194,28 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
             </svg>
           </span>
 
+          {/* 被控员工：视锥 + 人 */}
+          <svg className="fn__cones" viewBox={`0 0 ${MAP_W} ${MAP_H}`} aria-hidden="true">
+            {sim.enemies.map((e) => (
+              <polygon
+                key={'c' + e.id}
+                className={'fn__cone' + (e.state === 'chase' ? ' is-alert' : '')}
+                points={conePoints(e)}
+              />
+            ))}
+          </svg>
+          {sim.enemies.map((e) => (
+            <span
+              key={'e' + e.id}
+              className={'fn__guard is-' + e.state}
+              style={{ left: e.pos.x, top: e.pos.y }}
+            >
+              <i />
+              <b />
+              {e.state === 'chase' ? <em>!</em> : null}
+            </span>
+          ))}
+
           {/* 玩家 */}
           <span className="fn__me" style={{ left: sim.player.x, top: sim.player.y }}>
             <span className="fn__me-dot" style={{ transform: `rotate(${(sim.dir * 180) / Math.PI + 90}deg)` }} />
@@ -238,6 +264,8 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
           {sim.rescueT > 5.6 ? <p className="fn__rescue-line">{RESCUE_LINES.medic}</p> : null}
         </div>
       ) : null}
+
+      {sim.caught > 0 ? <div className="fn__caught">被发现了</div> : null}
 
       {sim.phase === 'done' ? <div className="fn__fade" /> : null}
 
