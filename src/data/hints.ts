@@ -90,6 +90,9 @@ export function hintsAt(cursor: number, flags: Flags): string[] {
     if (flags['mail.refuse'] !== true) {
       return ['收件箱里有一封 MCD 发来的邮件。', '看完再决定怎么回。']
     }
+    if (flags['skill.pending'] === true && flags['skill.installed'] !== true) {
+      return ['回微信，把兔兔发的 skill 包装上。', '装完大肥鱼才能恢复 SCP-Link 权限。']
+    }
     if (flags['key.got'] !== true) {
       return ['去会议室找站点主管，要稳定锚的临时密钥。']
     }
