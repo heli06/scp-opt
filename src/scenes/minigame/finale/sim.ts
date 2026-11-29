@@ -615,12 +615,12 @@ export function updateSim(sim: FinaleSim, dt: number) {
       if (sim.rescueT > WAVE_AT) {
         const r = waveRadius(sim.rescueT)
         for (const e of sim.enemies) {
-          if (e.raid && !e.down && dist(e.pos, RESCUE_ORIGIN) < r) e.down = true
+          if (!e.raid || e.down) continue
+          if (dist(e.pos, RESCUE_ORIGIN) >= r) continue
+          const ang = Math.atan2(e.pos.y - RESCUE_ORIGIN.y, e.pos.x - RESCUE_ORIGIN.x) - WAVE_DIR
+          // 只打朝向前方 180°（多给 3° 余量，免得贴边的角看着像漏）
+          if (Math.abs(ang) <= Math.PI / 2 + 0.05) e.down = true
         }
-      }
-      // 半圆扫不到的漏网之鱼（身后的角落）：由 B 补枪放倒
-      if (sim.rescueT > 4.8) {
-        for (const e of sim.enemies) if (e.raid && !e.down) e.down = true
       }
       if (sim.rescueT >= RESCUE_TOTAL) {
         sim.phase = 'done'
@@ -794,9 +794,11 @@ function startTackle(sim: FinaleSim) {
 }
 
 /** 声波的发源地（A 的盾前）与波半径 */
-export const RESCUE_ORIGIN = { x: 470, y: 2332 }
+export const RESCUE_ORIGIN = { x: 380, y: 2340 }
+/** 声波朝向：正东（从西门口横扫整个大厅） */
+export const WAVE_DIR = 0
 
-export const WAVE_MAX = 900
+export const WAVE_MAX = 960
 export const WAVE_AT = 3.0
 
 export function waveRadius(t: number): number {

@@ -21,6 +21,7 @@ import {
   ZAP_CD,
   ZAP_RANGE,
   RESCUE_ORIGIN,
+  WAVE_DIR,
   pickEnemy,
   conePolygon,
   waveRadius,
@@ -157,7 +158,7 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
   const rt = sim.rescueT
   const showRescue = sim.phase === 'rescue' || sim.phase === 'done'
   const RESCUE_SHIELDS = [
-    { id: 'a1', from: { x: 368, y: 2300 }, to: { x: 470, y: 2332 } },
+    { id: 'a1', from: { x: 330, y: 2340 }, to: { x: 384, y: 2340 } },
     { id: 'a2', from: { x: 368, y: 2384 }, to: { x: 632, y: 2302 } },
     { id: 'b', from: { x: 1132, y: 2320 }, to: { x: 902, y: 2200 } },
   ]
@@ -394,9 +395,9 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
                 {[0, 0.1, 0.2].map((delay, i) => {
                   const r = waveRadius(rt - delay)
                   if (r <= 6) return null
-                  const face = Math.atan2(CONSOLE_AT.y - RESCUE_ORIGIN.y, CONSOLE_AT.x - RESCUE_ORIGIN.x)
-                  const a0 = face - Math.PI / 2
-                  const a1 = face + Math.PI / 2
+                  const face = WAVE_DIR
+                  const a0 = face - (Math.PI * 31) / 60
+                  const a1 = face + (Math.PI * 31) / 60
                   const p0 = { x: RESCUE_ORIGIN.x + Math.cos(a0) * r, y: RESCUE_ORIGIN.y + Math.sin(a0) * r }
                   const p1 = { x: RESCUE_ORIGIN.x + Math.cos(a1) * r, y: RESCUE_ORIGIN.y + Math.sin(a1) * r }
                   return (
@@ -416,7 +417,7 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
 
               {RESCUE_SHIELDS.map((sh) => {
                 const p = sh.id === 'a1' ? a1At : shieldPos(sh)
-                const face = Math.atan2(CONSOLE_AT.y - p.y, CONSOLE_AT.x - p.x)
+                const face = sh.id === 'a1' && walkK <= 0 ? WAVE_DIR : Math.atan2(CONSOLE_AT.y - p.y, CONSOLE_AT.x - p.x)
                 return (
                   <span
                     key={sh.id}

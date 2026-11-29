@@ -168,7 +168,7 @@ describe('终局关卡：电击枪', () => {
     const behind = sim.enemies[1]
     sim.player = { x: 520, y: 500 }
     behind.pos = { x: 640, y: 500 }
-    expect(zapAt(sim, behind.id)).toBe('far')
+    expect(zapAt(sim, behind.id)).toBe('blocked')
   })
 
   it('没拿到枪之前点人不开枪', () => {
