@@ -30,6 +30,7 @@ export type DecorKind =
   | 'sofa'
   | 'staff'
   | 'door'
+  | 'entrance'
   | 'silhouette'
 
 export interface DecorItem {

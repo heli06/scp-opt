@@ -1012,9 +1012,64 @@ function drawDecor(ctx: CanvasRenderingContext2D, d: DecorItem, warm: boolean) {
       }
       break
     }
+    case 'entrance': {
+      // 楼门：门洞 + 门缝 + 洒在地上的光 + 门牌；w>h 是横向门（北墙），否则竖向门
+      const horizontal = w > h
+      const seam = warm ? 'rgba(255,242,208,0.85)' : 'rgba(216,244,255,0.85)'
+      const frame = warm ? 'rgba(255,240,200,0.5)' : 'rgba(198,230,252,0.48)'
+
+      if (horizontal) {
+        const spill = ctx.createLinearGradient(0, y, 0, y - h * 5)
+        spill.addColorStop(0, warm ? 'rgba(255,228,160,0.22)' : 'rgba(198,230,252,0.2)')
+        spill.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = spill
+        ctx.fillRect(x - 10, y - h * 5, w + 20, h * 6)
+      } else {
+        const spill = ctx.createLinearGradient(x, 0, x - w * 2.8, 0)
+        spill.addColorStop(0, warm ? 'rgba(255,228,160,0.2)' : 'rgba(198,230,252,0.18)')
+        spill.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = spill
+        ctx.fillRect(x - w * 2.8, y - h * 0.1, w * 2.8, h * 1.2)
+      }
+
+      // 门洞：靠门缝一侧透出一点光，剩下是黑的
+      const inner = horizontal
+        ? ctx.createLinearGradient(0, y, 0, y + h)
+        : ctx.createLinearGradient(x, 0, x + w, 0)
+      inner.addColorStop(0, warm ? 'rgba(120,96,48,0.5)' : 'rgba(86,116,138,0.46)')
+      inner.addColorStop(0.4, 'rgba(20,28,36,0.92)')
+      inner.addColorStop(1, 'rgba(4,6,9,0.96)')
+      ctx.fillStyle = inner
+      ctx.fillRect(x, y, w, h)
+      ctx.strokeStyle = frame
+      ctx.lineWidth = 1.4
+      ctx.strokeRect(x + 0.7, y + 0.7, w - 1.4, h - 1.4)
+      ctx.fillStyle = seam
+      if (horizontal) ctx.fillRect(x + 8, y + 1.4, w - 16, 1.8)
+      else ctx.fillRect(x + 1.4, y + 8, 1.8, h - 16)
+
+      // 门牌：横门挂在右侧墙面上，竖门挂在门边，都不挡玩家站位
+      const sw = horizontal ? Math.min(w * 0.34, 54) : Math.max(w * 2.1, 40)
+      const sh = horizontal ? Math.max(h * 0.9, 16) : Math.max(h * 0.13, 16)
+      const sx = horizontal ? x + w - sw - 6 : x + w / 2 - sw / 2
+      const sy = horizontal ? y + h + 5 : y + h * 0.3
+      ctx.fillStyle = warm ? 'rgba(36,30,14,0.92)' : 'rgba(10,15,20,0.92)'
+      ctx.fillRect(sx, sy, sw, sh)
+      ctx.strokeStyle = frame
+      ctx.lineWidth = 1
+      ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1)
+      ctx.fillStyle = warm ? 'rgba(255,244,214,0.85)' : 'rgba(226,244,255,0.82)'
+      ctx.font = `${fontOf('time')} -apple-system, "PingFang SC", sans-serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('117', sx + sw / 2, sy + sh / 2)
+      break
+    }
     case 'lightpool': {
-      const g = ctx.createRadialGradient(x + w / 2, y + h / 2, 2, x + w / 2, y + h / 2, Math.max(w, h) / 2)
-      g.addColorStop(0, warm ? 'rgba(255,226,150,0.16)' : 'rgba(240,225,190,0.12)')
+      const r = Math.max(w, h) / 2
+      const g = ctx.createRadialGradient(x + w / 2, y + h / 2, 2, x + w / 2, y + h / 2, r)
+      g.addColorStop(0, warm ? 'rgba(255,228,150,0.2)' : 'rgba(246,226,186,0.17)')
+      g.addColorStop(0.55, warm ? 'rgba(255,222,140,0.07)' : 'rgba(240,222,184,0.055)')
       g.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = g
       ctx.fillRect(x, y, w, h)
@@ -1329,7 +1384,18 @@ function render(
   ctx.scale(ZOOM, ZOOM)
   ctx.translate(-s.camX, -s.camY)
 
-  ctx.fillStyle = warm ? '#322c1a' : '#0e1218'
+  // 地面：不是一块纯色，沿地图长边压一层很淡的渐变
+  const ground = ctx.createLinearGradient(0, 0, 0, mapH)
+  if (warm) {
+    ground.addColorStop(0, '#332c1b')
+    ground.addColorStop(0.45, '#2b2617')
+    ground.addColorStop(1, '#19160f')
+  } else {
+    ground.addColorStop(0, '#101720')
+    ground.addColorStop(0.4, '#0d1319')
+    ground.addColorStop(1, '#07090d')
+  }
+  ctx.fillStyle = ground
   ctx.fillRect(0, 0, mapW, mapH)
 
   ctx.strokeStyle = warm ? 'rgba(255,238,190,0.035)' : 'rgba(255,255,255,0.022)'
@@ -1362,16 +1428,44 @@ function render(
   }
 
   const drawBlock = (r: Rect, phantom = false) => {
+    const bx = r.x * CELL
+    const by = r.y * CELL
+    const bw = r.w * CELL
+    const bh = r.h * CELL
     ctx.fillStyle = phantom ? (warm ? '#3d3620' : '#161a21') : warm ? '#16130a' : '#080a0d'
-    ctx.fillRect(r.x * CELL, r.y * CELL, r.w * CELL, r.h * CELL)
+    ctx.fillRect(bx, by, bw, bh)
+
+    // 上沿/左沿压一层内阴影，墙体不再是纯色板
+    const shY = ctx.createLinearGradient(bx, by, bx, by + 12)
+    shY.addColorStop(0, 'rgba(0,0,0,0.62)')
+    shY.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = shY
+    ctx.fillRect(bx, by, bw, 12)
+    const shX = ctx.createLinearGradient(bx, by, bx + 12, by)
+    shX.addColorStop(0, 'rgba(0,0,0,0.45)')
+    shX.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = shX
+    ctx.fillRect(bx, by, 12, bh)
+    // 顶沿一条极淡的高光
+    ctx.strokeStyle = warm ? 'rgba(255,240,205,0.2)' : 'rgba(198,226,246,0.15)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(bx + 1, by + 1)
+    ctx.lineTo(bx + bw - 1, by + 1)
+    ctx.stroke()
+
     ctx.strokeStyle = warm ? 'rgba(255,240,200,0.42)' : 'rgba(255,255,255,0.34)'
     ctx.lineWidth = 1.4
-    ctx.strokeRect(r.x * CELL + 0.7, r.y * CELL + 0.7, r.w * CELL - 1.4, r.h * CELL - 1.4)
+    ctx.strokeRect(bx + 0.7, by + 0.7, bw - 1.4, bh - 1.4)
     if (phantom) {
+      // 靠近时慢慢呼吸，提示这堵墙有问题
+      const near = Math.hypot(bx + bw / 2 - s.px, by + bh / 2 - s.py) < CELL * 4.5
+      ctx.globalAlpha = near ? 0.7 + 0.3 * Math.sin(sceneClock / 620) : 0.85
       ctx.setLineDash([9, 7])
-      ctx.strokeStyle = warm ? 'rgba(255,240,200,0.3)' : 'rgba(255,255,255,0.28)'
-      ctx.strokeRect(r.x * CELL + 4, r.y * CELL + 4, r.w * CELL - 8, r.h * CELL - 8)
+      ctx.strokeStyle = warm ? 'rgba(255,240,200,0.34)' : 'rgba(255,255,255,0.32)'
+      ctx.strokeRect(bx + 4, by + 4, bw - 8, bh - 8)
       ctx.setLineDash([])
+      ctx.globalAlpha = 1
     }
   }
 
@@ -1494,8 +1588,9 @@ function render(
   } else {
     const tint = warm ? '250,235,180' : '238,228,204'
     const g = ctx.createRadialGradient(s.px, s.py, 10, s.px, s.py, 300)
-    g.addColorStop(0, `rgba(${tint},${warm ? 0.16 : 0.2})`)
-    g.addColorStop(0.45, `rgba(${tint},${warm ? 0.06 : 0.07})`)
+    g.addColorStop(0, `rgba(${tint},${warm ? 0.11 : 0.14})`)
+    g.addColorStop(0.28, `rgba(${tint},${warm ? 0.062 : 0.075})`)
+    g.addColorStop(0.62, `rgba(${tint},${warm ? 0.024 : 0.03})`)
     g.addColorStop(1, `rgba(${tint},0)`)
     const a0 = ((s.dir - 27) * Math.PI) / 180
     const a1 = ((s.dir + 27) * Math.PI) / 180

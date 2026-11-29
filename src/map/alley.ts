@@ -73,8 +73,16 @@ export const ALLEY: MapDef = {
     // 窗光落在地面
     { kind: 'lightpool', x: 8.15, y: 6.6, w: 1.3, h: 1.0 },
     { kind: 'lightpool', x: 9.9, y: 16.2, w: 1.1, h: 0.95 },
+    // 主巷道上的路灯光池，给走位一点节奏
+    { kind: 'lightpool', x: 8.0, y: 20.4, w: 3.0, h: 3.0 },
+    { kind: 'lightpool', x: 8.1, y: 28.8, w: 3.2, h: 3.2 },
+    { kind: 'lightpool', x: 8.0, y: 36.2, w: 3.0, h: 3.0 },
+    // 西侧通道
+    { kind: 'lightpool', x: 0.1, y: 12.4, w: 2.8, h: 2.8 },
+    // 北端楼门：门缝亮着，门牌 117
+    { kind: 'entrance', x: 17.0, y: 2.5, w: 2.2, h: 0.5 },
   ],
-  labels: [{ text: '栖霞岭路', x: 8.3, y: 9 }],
+  labels: [{ text: '栖霞岭路', x: 8.3, y: 10.4 }],
   landmark: {
     rect: { x: 20, y: 0, w: 4, h: 4 },
     label: 'SCP 基金会 · 杭州分站',
