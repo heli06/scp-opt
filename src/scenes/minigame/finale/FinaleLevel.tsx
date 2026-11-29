@@ -21,6 +21,7 @@ import {
   ZAP_CD,
   ZAP_RANGE,
   RESCUE_ORIGIN,
+  pickEnemy,
   conePolygon,
   waveRadius,
   conePoints,
@@ -57,11 +58,12 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
 
       // 镜头：跟随玩家；防守/救援锁大厅；按倒时推近
       const zTarget =
-        s.phase === 'tackle' ? 1.15 : s.phase === 'rescue' || s.phase === 'done' ? 0.92 : 1
+        s.phase === 'tackle' ? 1.15 : s.phase === 'rescue' || s.phase === 'done' ? 0.88 : 1
       const follow =
         s.phase === 'taser' || s.phase === 'card' || s.phase === 'boss' || s.phase === 'hall' || s.phase === 'tackle'
       const center = follow ? s.player : { x: 750, y: 2160 }
-      const z = camRef.current.z + (zTarget - camRef.current.z) * Math.min(1, dt * 5)
+      const zk = s.phase === 'rescue' ? 14 : 5
+      const z = camRef.current.z + (zTarget - camRef.current.z) * Math.min(1, dt * zk)
       const halfW = VIEW_W / (2 * z)
       const halfH = VIEW_H / (2 * z)
       const cx = follow ? Math.max(halfW, Math.min(MAP_W - halfW, center.x)) : center.x
@@ -134,9 +136,9 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
     const y = ((e.clientY - r.top) / k - (VIEW_H / 2 - c.y * c.z)) / c.z
     const s = simRef.current
     if (s.taser) {
-      const hit = s.enemies.find((en) => !en.down && Math.hypot(en.pos.x - x, en.pos.y - y) < 26)
-      if (hit) {
-        const r2 = zapAt(s, hit.id)
+      const hitId = pickEnemy(s, { x, y })
+      if (hitId !== null) {
+        const r2 = zapAt(s, hitId)
         if (r2 === 'hit') {
           playSe('open')
         } else {
@@ -178,6 +180,13 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
     x: sylviaFrom.x + (sim.player.x + 36 - sylviaFrom.x) * sylviaK,
     y: sylviaFrom.y + (sim.player.y + 6 - sylviaFrom.y) * sylviaK,
   }
+  const cam = camRef.current
+  const toScreen = (p: { x: number; y: number }) => ({
+    x: p.x * cam.z + (VIEW_W / 2 - cam.x * cam.z),
+    y: p.y * cam.z + (VIEW_H / 2 - cam.y * cam.z),
+  })
+  const syl = toScreen(sylviaAt)
+
   const radio =
     rt < 1.8
       ? 'A 组破门，进入现场。'
@@ -379,15 +388,15 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
                   const r = waveRadius(rt - delay)
                   if (r <= 6) return null
                   const face = Math.atan2(CONSOLE_AT.y - RESCUE_ORIGIN.y, CONSOLE_AT.x - RESCUE_ORIGIN.x)
-                  const a0 = face - (Math.PI * 5) / 6
-                  const a1 = face + (Math.PI * 5) / 6
+                  const a0 = face - Math.PI / 2
+                  const a1 = face + Math.PI / 2
                   const p0 = { x: RESCUE_ORIGIN.x + Math.cos(a0) * r, y: RESCUE_ORIGIN.y + Math.sin(a0) * r }
                   const p1 = { x: RESCUE_ORIGIN.x + Math.cos(a1) * r, y: RESCUE_ORIGIN.y + Math.sin(a1) * r }
                   return (
                     <path
                       key={'wv' + i}
                       className="fn__wave3"
-                      d={`M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 1 1 ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`}
+                      d={`M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`}
                       opacity={Math.max(0.12, 1 - r / 900)}
                     />
                   )
@@ -440,11 +449,7 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
               >
                 <OperatorArt tone="pink" />
               </span>
-              {rt > 11.6 ? (
-                <div className="fn__bubble" style={{ left: sylviaAt.x + 26, top: sylviaAt.y - 34 }}>
-                  {RESCUE_LINES.sylvia}
-                </div>
-              ) : null}
+
             </>
           ) : null}
 
@@ -515,6 +520,17 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
       {sim.phase === 'tackle' ? <div className="fn__tackle" /> : null}
       {sim.phase === 'fail' ? <div className="fn__fail" /> : null}
       {showRescue && radio ? <div className="fn__radio">{radio}</div> : null}
+      {rt > 11.6 ? (
+        <div
+          className="fn__bubble"
+          style={{
+            left: Math.max(24, Math.min(VIEW_W - 344, syl.x - 20)),
+            top: Math.max(96, syl.y - 96),
+          }}
+        >
+          {RESCUE_LINES.sylvia}
+        </div>
+      ) : null}
 
       {sim.phase === 'done' ? <div className="fn__fade" /> : null}
 

@@ -639,9 +639,9 @@
 /* 地图内气泡（兔兔） */
 .fn__bubble {
   position: absolute;
-  z-index: 8;
-  transform: translate(0, -100%);
-  max-width: 320px;
+  z-index: 16;
+  width: 320px;
+  box-sizing: border-box;
   padding: 14px 18px;
   border-radius: 14px;
   background: #f4fbff;
@@ -654,10 +654,11 @@
 .fn__bubble::after {
   content: '';
   position: absolute;
-  left: 18px;
+  left: 50%;
   bottom: -6px;
   width: 12px;
   height: 12px;
+  margin-left: -6px;
   transform: rotate(45deg);
   background: #f4fbff;
 }

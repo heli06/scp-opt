@@ -618,6 +618,10 @@ export function updateSim(sim: FinaleSim, dt: number) {
           if (e.raid && !e.down && dist(e.pos, RESCUE_ORIGIN) < r) e.down = true
         }
       }
+      // 半圆扫不到的漏网之鱼（身后的角落）：由 B 补枪放倒
+      if (sim.rescueT > 4.8) {
+        for (const e of sim.enemies) if (e.raid && !e.down) e.down = true
+      }
       if (sim.rescueT >= RESCUE_TOTAL) {
         sim.phase = 'done'
         sim.t = 0
@@ -665,6 +669,21 @@ export function updateSim(sim: FinaleSim, dt: number) {
     updateEnemies(sim, dt)
   }
   if (sim.phase !== 'defense' && sim.phase !== 'rescue' && sim.phase !== 'done') separate(sim)
+}
+
+/** 点选半径：和 58px 的棋子对齐，留一点手指容错 */
+export const PICK_R = 38
+
+/** 在点击点附近挑一个敌人：范围内有多个才取最近 */
+export function pickEnemy(sim: FinaleSim, at: Pt): number | null {
+  let best: { id: number; d: number } | null = null
+  for (const e of sim.enemies) {
+    if (e.down) continue
+    const d = dist(e.pos, at)
+    if (d > PICK_R) continue
+    if (!best || d < best.d) best = { id: e.id, d }
+  }
+  return best ? best.id : null
 }
 
 /** 点一名敌人开枪。返回结果给界面做反馈 */
