@@ -27,6 +27,16 @@ const LOG = ['你很聪明', '但是太迟了', '我们给你发了邮件邀请�
 
 const TABS = ['通讯', '任务', '通知', 'OA', '我的']
 
+/** 「我的」页和后端 PROFILE 一致，新人手册不搬 */
+const ME_ROWS = [
+  { k: '姓名', v: '李原' },
+  { k: '工号', v: 'HZ-0417' },
+  { k: '安全许可', v: '2 级（受限）' },
+  { k: '人员编级', v: 'C 级' },
+  { k: '所属单位', v: '杭州分站 · 外勤 3 组' },
+  { k: '直属上级', v: 'Sylvia（外勤 3 组组长）' },
+]
+
 /**
  * 夺权：从「消息发不出去」开始，到站点权限被收回。
  * 全程只在 SCP-Link 应用内部，不碰手机系统。
@@ -75,6 +85,11 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
 
   const msgGarble = (idx: number, total: number) =>
     Math.max(0, Math.min(1, (t - T(9500 + (total - 1 - idx) * 110)) / T(360)))
+
+  const meDt = t - T(16400)
+  const permitFrozen = meDt > T(1200)
+  const nameWiped = meDt > T(2000)
+  const wipeRow = (i: number) => Math.max(0, Math.min(1, (meDt - T(2600 + i * 400)) / T(600)))
 
   const deadTabs = breaking
     ? Math.max(0, Math.min(TABS.length, Math.floor((t - T(9400)) / T(260)) + 1))
@@ -135,22 +150,35 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
           {mePage ? (
             <div className="link-pane">
               <div className="link-card">
-                <div className="link-row">
-                  <span className="link-row__k">姓名</span>
-                  <span className="link-row__v">EMPLOYEE-0417</span>
-                </div>
-                <div className="link-row">
-                  <span className="link-row__k">工号</span>
-                  <span className="link-row__v">HZ-0417</span>
-                </div>
-                <div className="link-row">
-                  <span className="link-row__k">所属</span>
-                  <span className="link-row__v">杭州分站</span>
-                </div>
-                <div className="link-row">
-                  <span className="link-row__k">安全许可</span>
-                  <span className="link-row__v is-dead">已冻结</span>
-                </div>
+                {ME_ROWS.map((row, i) => {
+                  const wipe =
+                    row.k === '姓名'
+                      ? 0
+                      : row.k === '工号'
+                        ? 0
+                        : row.k === '安全许可'
+                          ? 0
+                          : wipeRow(i - 3)
+                  const value =
+                    row.k === '姓名' && nameWiped
+                      ? 'EMPLOYEE-0417'
+                      : row.k === '安全许可' && permitFrozen
+                        ? '已冻结'
+                        : garble(row.v, wipe)
+                  return (
+                    <div key={row.k} className="link-row">
+                      <span className="link-row__k">{row.k}</span>
+                      <span
+                        className={
+                          'link-row__v' +
+                          (row.k === '安全许可' && permitFrozen ? ' is-dead' : '')
+                        }
+                      >
+                        {value}
+                      </span>
+                    </div>
+                  )
+                })}
               </div>
             </div>
           ) : logOn ? (
@@ -193,9 +221,13 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
 
         <div className="link__tabs">
           {TABS.map((label, i) => (
-            <span key={label} className={i < deadTabs ? 'link-tab is-dead' : i === 0 ? 'link-tab is-on' : 'link-tab'}>
+            <button
+              key={label}
+              type="button"
+              className={i < deadTabs ? 'link-tab is-dead' : i === 0 ? 'link-tab is-on' : 'link-tab'}
+            >
               {label}
-            </span>
+            </button>
           ))}
         </div>
       </div>
