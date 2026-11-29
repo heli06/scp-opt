@@ -393,3 +393,47 @@
 @keyframes fnCaught {
   from { opacity: 0; }
 }
+
+/* 倒地的人：灯灭、变灰 */
+.fn__guard.is-down i,
+.fn__guard.is-down b {
+  border-color: rgba(150, 165, 175, 0.35);
+  background: #12171b;
+}
+.fn__guard.is-down { opacity: 0.55; }
+
+/* 电击弧 */
+.fn__zap {
+  stroke: #bff3ff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(150, 235, 255, 0.9));
+}
+
+/* 电击枪冷却 */
+.fn__zap-chip {
+  position: absolute;
+  right: 26px;
+  bottom: 62px;
+  z-index: 12;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.fn__zap-chip svg {
+  position: absolute;
+  inset: 0;
+  width: 68px;
+  height: 68px;
+  transform: rotate(-90deg);
+}
+.fn__zap-bg { fill: rgba(8, 14, 20, 0.75); stroke: rgba(140, 200, 230, 0.25); stroke-width: 4; }
+.fn__zap-fg { fill: none; stroke: #7fe0ff; stroke-width: 4; stroke-linecap: round; }
+.fn__zap-chip span {
+  position: relative;
+  font-size: var(--fs-sub);
+  color: #cfefff;
+}
+.fn__zap-chip.is-cool { opacity: 0.55; }

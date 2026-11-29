@@ -16,12 +16,14 @@ import {
   VIEW_W,
 } from './map'
 import {
+  ZAP_CD,
   conePoints,
   createSim,
   nearConsole,
   setTarget,
   swipe,
   updateSim,
+  zapAt,
   type FinaleSim,
 } from './sim'
 
@@ -112,7 +114,22 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
     const k = r.width / VIEW_W
     const x = (e.clientX - r.left) / k + camRef.current.x
     const y = (e.clientY - r.top) / k + camRef.current.y
-    setTarget(simRef.current, { x, y })
+    const s = simRef.current
+    if (s.taser) {
+      const hit = s.enemies.find((en) => !en.down && Math.hypot(en.pos.x - x, en.pos.y - y) < 26)
+      if (hit) {
+        const r2 = zapAt(s, hit.id)
+        if (r2 === 'hit') {
+          playSe('open')
+        } else {
+          playSe('deny')
+          s.toast = r2 === 'cool' ? '电击枪冷却中' : '太远了，靠近再打'
+          s.toastT = 1.4
+        }
+        return
+      }
+    }
+    setTarget(s, { x, y })
     playSe('click')
   }
 
@@ -196,18 +213,29 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
 
           {/* 被控员工：视锥 + 人 */}
           <svg className="fn__cones" viewBox={`0 0 ${MAP_W} ${MAP_H}`} aria-hidden="true">
-            {sim.enemies.map((e) => (
+            {sim.enemies.map((e) =>
+              e.down ? null : (
               <polygon
                 key={'c' + e.id}
                 className={'fn__cone' + (e.state === 'chase' ? ' is-alert' : '')}
                 points={conePoints(e)}
               />
-            ))}
+              ),
+            )}
+            {sim.zap ? (
+              <line
+                className="fn__zap"
+                x1={sim.zap.from.x}
+                y1={sim.zap.from.y}
+                x2={sim.zap.to.x}
+                y2={sim.zap.to.y}
+              />
+            ) : null}
           </svg>
           {sim.enemies.map((e) => (
             <span
               key={'e' + e.id}
-              className={'fn__guard is-' + e.state}
+              className={'fn__guard is-' + e.state + (e.down ? ' is-down' : '')}
               style={{ left: e.pos.x, top: e.pos.y }}
             >
               <i />
@@ -233,6 +261,22 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
       </div>
 
       {sim.toast ? <div className="fn__toast">{sim.toast}</div> : null}
+
+      {sim.taser ? (
+        <div className={'fn__zap-chip' + (sim.cool > 0 ? ' is-cool' : '')} data-test="finale-taser">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <circle className="fn__zap-bg" cx="24" cy="24" r="21" />
+            <circle
+              className="fn__zap-fg"
+              cx="24"
+              cy="24"
+              r="21"
+              strokeDasharray={`${(1 - Math.min(1, sim.cool / ZAP_CD)) * 132} 132`}
+            />
+          </svg>
+          <span>电</span>
+        </div>
+      ) : null}
 
       {nearConsole(sim) ? (
         <button
@@ -270,7 +314,13 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
       {sim.phase === 'done' ? <div className="fn__fade" /> : null}
 
       <span className="fn__hint">
-        {sim.phase === 'boss' ? '听他说完' : sim.phase === 'defense' || sim.phase === 'rescue' ? '' : '点地面移动'}
+        {sim.phase === 'boss'
+          ? '听他说完'
+          : sim.phase === 'defense' || sim.phase === 'rescue'
+            ? ''
+            : sim.taser
+              ? '点人开枪 · 点地面移动'
+              : '点地面移动'}
       </span>
     </div>
   )

@@ -26,6 +26,8 @@ export const ENEMY_SPEED = 95
 export const CHASE_SPEED = 150
 export const SIGHT_R = 280
 export const SIGHT_HALF = (32 * Math.PI) / 180
+export const ZAP_RANGE = 130
+export const ZAP_CD = 1.5
 export const CATCH_DIST = 22
 export const LOST_LIMIT = 3
 export const CAUGHT_TIME = 1.1
@@ -38,6 +40,8 @@ export interface Enemy {
   leg: number
   state: 'patrol' | 'chase' | 'return'
   lost: number
+  /** 被电倒：灯灭、原地不动、不再有视锥 */
+  down: boolean
 }
 
 export interface FinaleSim {
@@ -64,6 +68,10 @@ export interface FinaleSim {
   caught: number
   /** 探针用：无视敌人 */
   ghost: boolean
+  /** 电击枪冷却剩余 */
+  cool: number
+  /** 电击弧的表现 */
+  zap: { from: Pt; to: Pt; t: number } | null
 }
 
 export const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -77,6 +85,7 @@ function seedEnemies(): Enemy[] {
     leg: 1,
     state: 'patrol' as const,
     lost: 0,
+    down: false,
   }))
 }
 
@@ -101,6 +110,8 @@ export function createSim(): FinaleSim {
     enemies: seedEnemies(),
     caught: 0,
     ghost: false,
+    cool: 0,
+    zap: null,
   }
 }
 
@@ -309,6 +320,7 @@ export function resetEnemies(sim: FinaleSim) {
 function updateEnemies(sim: FinaleSim, dt: number) {
   const hunting = sim.phase === 'taser' || sim.phase === 'card' || sim.phase === 'hall'
   for (const e of sim.enemies) {
+    if (e.down) continue
     if (hunting && sees(sim, e)) {
       e.state = 'chase'
       e.lost = 0
@@ -351,6 +363,11 @@ export function updateSim(sim: FinaleSim, dt: number) {
   if (sim.toastT > 0) {
     sim.toastT -= dt
     if (sim.toastT <= 0) sim.toast = ''
+  }
+  if (sim.cool > 0) sim.cool = Math.max(0, sim.cool - dt)
+  if (sim.zap) {
+    sim.zap.t -= dt
+    if (sim.zap.t <= 0) sim.zap = null
   }
 
   // 被扑倒：停住，到点回到本段起点
@@ -426,6 +443,21 @@ export function updateSim(sim: FinaleSim, dt: number) {
   if (!sim.ghost && sim.phase !== 'defense' && sim.phase !== 'rescue' && sim.phase !== 'done') {
     updateEnemies(sim, dt)
   }
+}
+
+/** 点一名敌人开枪。返回结果给界面做反馈 */
+export function zapAt(sim: FinaleSim, id: number): 'hit' | 'far' | 'cool' | 'none' {
+  if (!sim.taser) return 'none'
+  const e = sim.enemies.find((x) => x.id === id)
+  if (!e || e.down) return 'none'
+  if (sim.cool > 0) return 'cool'
+  if (dist(sim.player, e.pos) > ZAP_RANGE || losBlocked(sim.player, e.pos)) return 'far'
+  e.down = true
+  e.state = 'patrol'
+  e.lost = 0
+  sim.cool = ZAP_CD
+  sim.zap = { from: { ...sim.player }, to: { ...e.pos }, t: 0.22 }
+  return 'hit'
 }
 
 export function nearConsole(sim: FinaleSim): boolean {

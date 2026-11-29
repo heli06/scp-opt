@@ -15,6 +15,7 @@ import {
   setTarget,
   swipe,
   updateSim,
+  zapAt,
 } from '../src/scenes/minigame/finale/sim'
 
 function run(sec: number, dt = 0.05) {
@@ -130,5 +131,52 @@ describe('终局关卡：敌人', () => {
     e.state = 'chase'
     for (let t = 0; t < 3.6; t += 0.05) updateSim(sim, 0.05)
     expect(sim.enemies[0].state).not.toBe('chase')
+  })
+})
+
+describe('终局关卡：电击枪', () => {
+  it('射程内一枪一个，冷却期间打不了第二个', () => {
+    const sim = createSim()
+    sim.taser = true
+    sim.phase = 'card'
+    sim.player = { x: 700, y: 600 }
+    const a = sim.enemies[0]
+    a.pos = { x: 780, y: 600 }
+    expect(zapAt(sim, a.id)).toBe('hit')
+    expect(a.down).toBe(true)
+    expect(sim.cool).toBeGreaterThan(0)
+
+    const b = sim.enemies[1]
+    b.pos = { x: 660, y: 600 }
+    sim.ghost = true
+    expect(zapAt(sim, b.id)).toBe('cool')
+    expect(b.down).toBe(false)
+
+    for (let t = 0; t < 1.7; t += 0.05) updateSim(sim, 0.05)
+    expect(zapAt(sim, b.id)).toBe('hit')
+  })
+
+  it('超出射程或隔着墙都打不到', () => {
+    const sim = createSim()
+    sim.taser = true
+    sim.phase = 'card'
+    const far = sim.enemies[0]
+    sim.player = { x: 700, y: 600 }
+    far.pos = { x: 1000, y: 600 }
+    expect(zapAt(sim, far.id)).toBe('far')
+
+    const behind = sim.enemies[1]
+    sim.player = { x: 520, y: 500 }
+    behind.pos = { x: 640, y: 500 }
+    expect(zapAt(sim, behind.id)).toBe('far')
+  })
+
+  it('没拿到枪之前点人不开枪', () => {
+    const sim = createSim()
+    const e = sim.enemies[0]
+    sim.player = { x: 700, y: 600 }
+    e.pos = { x: 760, y: 600 }
+    expect(zapAt(sim, e.id)).toBe('none')
+    expect(e.down).toBe(false)
   })
 })
