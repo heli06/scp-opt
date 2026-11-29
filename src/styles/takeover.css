@@ -506,3 +506,30 @@
 .tk__logcard { margin: 0 0 18px; animation: tkLogIn 0.45s ease-out; }
 .link-row__v.is-dead { color: #ff9a8e; }
 .tk .link-pane { padding: 18px 20px; }
+
+/* 站点横幅：浮在内容之上，不占布局 */
+.tk__toast {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 74px;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  background: rgba(34, 28, 14, 0.97);
+  border: 1px solid rgba(220, 178, 90, 0.45);
+  color: #f0d9a8;
+  font-size: var(--fs-sub);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  animation: tkDrop 0.28s ease-out;
+}
+.tk__toast.is-alarm {
+  background: rgba(46, 18, 14, 0.97);
+  border-color: rgba(228, 110, 80, 0.6);
+  color: #ffd2c6;
+}
+@keyframes tkDrop {
+  from { opacity: 0; transform: translateY(-12px); }
+}

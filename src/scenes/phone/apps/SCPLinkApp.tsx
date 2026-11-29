@@ -138,6 +138,15 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     if (stepType === 'phone' && stepThread && openThread !== stepThread) setOpenThread(stepThread)
   }, [stepType, stepThread, openThread])
 
+  // 大肥鱼气泡里的「去给 Sylvia 汇报」：直接切到通讯页并打开那个会话
+  const jumpReq = useGame((s) => s.openReq)
+  useEffect(() => {
+    if (!jumpReq || isWechatThread(jumpReq)) return
+    useGame.setState({ linkTab: 'chat' })
+    setOpenThread(jumpReq)
+    useGame.getState().setOpenReq(null)
+  }, [jumpReq])
+
   // 剧本指到某个会话：那是「打开就有的历史」，直接显示，不打「正在输入」
   useEffect(() => {
     if (stepType !== 'phone' || !stepThread || openThread !== stepThread) return

@@ -400,7 +400,6 @@ export function PhoneScene() {
           type="button"
           onClick={notice.mail ? openMail : () => setNoticeIdx(-1)}
         >
-          <i className="notice__bar" style={{ backgroundImage: notice.tint }} />
           <span className="notice__icon" style={{ backgroundImage: notice.tint }}>
             {(() => {
               const I = NOTICE_ICON[notice.app]

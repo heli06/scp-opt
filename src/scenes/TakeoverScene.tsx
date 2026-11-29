@@ -20,7 +20,7 @@ function garble(text: string, p: number): string {
 function useChat(): { me: boolean; text: string; fail?: boolean }[] {
   const logs = useGame((s) => s.logs)
   const raw = logs['sylvia'] ?? []
-  return raw.slice(-9).map((l) => ({ me: l.who === 'me', text: l.text, fail: l.fail }))
+  return raw.slice(-20).map((l) => ({ me: l.who === 'me', text: l.text, fail: l.fail }))
 }
 
 const LOG = ['你很聪明', '但是太迟了', '我们给你发了邮件邀请函', '注意查收']
@@ -36,6 +36,7 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
   const [elapsed, setElapsed] = useState(0)
   const start = useRef(performance.now())
   const doneRef = useRef(onDone)
+  const msgsRef = useRef<HTMLDivElement | null>(null)
   doneRef.current = onDone
 
   useEffect(() => {
@@ -73,11 +74,17 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
   const black = t > T(24600)
 
   const msgGarble = (idx: number, total: number) =>
-    Math.max(0, Math.min(1, (t - T(9500 + (total - 1 - idx) * 350)) / T(500)))
+    Math.max(0, Math.min(1, (t - T(9500 + (total - 1 - idx) * 110)) / T(360)))
 
   const deadTabs = breaking
     ? Math.max(0, Math.min(TABS.length, Math.floor((t - T(9400)) / T(260)) + 1))
     : 0
+
+  // 和真实聊天一样：进来看最新的一条
+  useEffect(() => {
+    const el = msgsRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [CHAT.length])
 
   useEffect(() => {
     if (!black) return undefined
@@ -88,6 +95,7 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
   return (
     <div className={ending ? 'tk tk--ending' : 'tk'}>
       <div className="tk__phone">
+        <div className="link">
         <div className="link-chat__head">
           <span className="link-chat__back">‹ 通讯</span>
           <span className="link-chat__who">{mePage ? '我的' : breaking ? '—' : 'Sylvia'}</span>
@@ -97,7 +105,7 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
         </div>
 
         {banner1 ? (
-          <div className="tk__banner is-station">
+          <div className="tk__toast is-station">
             <i className="tk__seal" />
             <span>
               <b>站点通知</b> · 4 号斯克兰顿现实稳定锚开始检修
@@ -105,7 +113,7 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
           </div>
         ) : null}
         {banner2 ? (
-          <div className="tk__banner is-station is-alarm">
+          <div className="tk__toast is-station is-alarm">
             <i className="tk__seal" />
             <span>
               <b>全站警报</b> · {garble('检测到不明数字模因异常正在入侵', alarmGarble)}
@@ -113,7 +121,7 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
           </div>
         ) : null}
 
-        <div className="link-chat__msgs tk__msgs">
+        <div className="link-chat__msgs tk__msgs" ref={msgsRef}>
           {mePage ? (
             <div className="link-pane">
               <div className="link-card">
@@ -181,16 +189,9 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
           ))}
         </div>
       </div>
+      </div>
 
       {black ? <div className="tk__black" /> : null}
-      <button
-        type="button"
-        className="tk__skip"
-        data-test="tk-skip"
-        onClick={() => onDone()}
-      >
-        跳过 ▸
-      </button>
     </div>
   )
 }
