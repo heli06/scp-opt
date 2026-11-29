@@ -1458,9 +1458,9 @@ function render(
     ctx.lineWidth = 1.4
     ctx.strokeRect(bx + 0.7, by + 0.7, bw - 1.4, bh - 1.4)
     if (phantom) {
-      // 靠近时慢慢呼吸，提示这堵墙有问题
+      // 靠近时慢慢呼吸，提示这堵墙有问题（环境效果，不跟对话暂停）
       const near = Math.hypot(bx + bw / 2 - s.px, by + bh / 2 - s.py) < CELL * 4.5
-      ctx.globalAlpha = near ? 0.7 + 0.3 * Math.sin(sceneClock / 620) : 0.85
+      ctx.globalAlpha = near ? 0.7 + 0.3 * Math.sin(performance.now() / 620) : 0.85
       ctx.setLineDash([9, 7])
       ctx.strokeStyle = warm ? 'rgba(255,240,200,0.34)' : 'rgba(255,255,255,0.32)'
       ctx.strokeRect(bx + 4, by + 4, bw - 8, bh - 8)
