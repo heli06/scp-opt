@@ -1592,11 +1592,12 @@ function render(
     g.addColorStop(0.28, `rgba(${tint},${warm ? 0.062 : 0.075})`)
     g.addColorStop(0.62, `rgba(${tint},${warm ? 0.024 : 0.03})`)
     g.addColorStop(1, `rgba(${tint},0)`)
-    const a0 = ((s.dir - 27) * Math.PI) / 180
-    const a1 = ((s.dir + 27) * Math.PI) / 180
+    const pg = solidGrid(def, open)
+    // 玩家的手电同样被墙切断
+    const cone = beamPolygon(pg, def.cols, def.rows, s.px, s.py, (s.dir * Math.PI) / 180, (27 * Math.PI) / 180, 300)
     ctx.beginPath()
-    ctx.moveTo(s.px, s.py)
-    ctx.arc(s.px, s.py, 300, a0, a1)
+    ctx.moveTo(cone[0], cone[1])
+    for (let i = 2; i < cone.length; i += 2) ctx.lineTo(cone[i], cone[i + 1])
     ctx.closePath()
     ctx.fillStyle = g
     ctx.fill()
