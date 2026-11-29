@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { SCRIPT } from '../../../core/script'
 import { useGame, type ChatLine } from '../../../core/store'
+import { ChatInput } from './ChatInput'
 import { BOARD_GROUP, LINA_CHAT, LINA_MOMENTS, TEAM_SEED, TUTU_CHAT, WX_NAMES, ZHOU_CHAT, isWechatThread, type WxLine } from '../../../data/wechat'
 
 type Tab = 'chat' | 'contacts' | 'find' | 'me'
@@ -33,10 +34,12 @@ function scriptLines(list: ChatLine[] | undefined): WxLine[] {
     return {
       who: l.who === 'me' ? 'me' : l.who === 'sys' ? 'sys' : l.who === 'recall' ? 'recall' : 'other',
       name: WX_NAMES[l.who] || l.who,
-      text: meme || phish ? '' : l.file ? `[文件] ${l.file.name}` : l.text,
+      text: meme || phish ? '' : l.file ? '' : l.text,
       time: l.at,
       meme: meme ? Number(meme[1]) : undefined,
       phish,
+      file: l.file,
+      fail: l.fail,
     }
   })
 }
@@ -202,6 +205,7 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
           </div>
         ) : null}
         {choiceBar}
+        <ChatInput cls="wx__input" />
       </div>
     )
   }
@@ -218,6 +222,7 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
         </div>
         {opts?.prompt ? <p className="wx__aside">{opts.prompt}</p> : null}
         {choiceBar}
+        <ChatInput cls="wx__input" />
       </div>
     )
   }
@@ -357,6 +362,11 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
 
 function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
   const flags = useGame((s) => s.flags)
+  const cursor = useGame((s) => s.cursor)
+  const step = SCRIPT[cursor]
+  // 技能包：走到 install 步骤才在卡片上给出「安装」，由玩家自己点
+  const canInstall =
+    step?.t === 'install' && (step.kind ?? 'pet') === 'skill' && flags['skill.installed'] !== true
   return (
     <>
       {lines.map((l, i) => (
@@ -376,6 +386,40 @@ function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
             <div className="wx__line is-me">
               <div className={`wx__meme is-${l.meme === 1 ? 'weak' : 'strong'}`} />
             </div>
+          ) : l.file ? (
+            <div className="wx__line">
+              {l.name ? (
+                <span className="link-thread__avatar wx__line-avatar" style={avatarOf(l.name) as never}>
+                  {avatarOf(l.name).text}
+                </span>
+              ) : null}
+              <div className="wx__msg-col">
+                {l.name ? <span className="wx__line-name">{l.name}</span> : null}
+                <div className="wx__file">
+                  <span className="wx__file-ico">PKG</span>
+                  <span className="wx__file-main">
+                    <b>{l.file.name}</b>
+                    <i>
+                      {l.file.size}
+                      {l.file.tag ? ` · ${l.file.tag}` : ''}
+                    </i>
+                  </span>
+                  {canInstall ? (
+                    <button
+                      type="button"
+                      className="wx__file-btn"
+                      data-test="skill-install"
+                      onClick={() => {
+                        playSe('open')
+                        useGame.getState().startInstall()
+                      }}
+                    >
+                      安装
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </div>
           ) : l.who === 'sys' ? (
             <p className="wx__sys">{l.text}</p>
           ) : l.who === 'recall' ? (
@@ -389,7 +433,11 @@ function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
               ) : null}
               <div className="wx__msg-col">
                 {l.who !== self && l.name ? <span className="wx__line-name">{l.name}</span> : null}
-                <div className={l.who === self ? 'wx__msg is-me' : 'wx__msg is-other'}>{l.text}</div>
+                <div className="wx__sendrow">
+                  {l.fail ? <span className="wx__fail-dot">!</span> : null}
+                  <div className={l.who === self ? 'wx__msg is-me' : 'wx__msg is-other'}>{l.text}</div>
+                </div>
+                {l.fail ? <span className="wx__fail">发送失败</span> : null}
               </div>
             </div>
           )}

@@ -245,3 +245,16 @@
   padding: 12px 18px;
 }
 
+
+/* 大肥鱼刚改过的那一空：亮一下，让玩家看见改了哪儿 */
+.reason__blank.is-fixed {
+  border-color: #7fd0ff;
+  color: #d6f0ff;
+  background: rgba(127, 208, 255, 0.14);
+  animation: reasonFixed 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes reasonFixed {
+  from { box-shadow: 0 0 0 2px rgba(127, 208, 255, 0.22); }
+  to { box-shadow: 0 0 0 4px rgba(127, 208, 255, 0.5); }
+}

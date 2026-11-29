@@ -10,6 +10,10 @@ export interface CrawlMail {
   after?: string
   /** 正文里要单独高亮的词 */
   mark?: string
+  /** 外部发件地址：有不认识的域名时在邮件头挂一条警示 */
+  address?: string
+  /** 附件只是做个样子，打不开 */
+  attachments?: { name: string; size: string }[]
 }
 
 export const CRAWL_MAILS: CrawlMail[] = [
@@ -19,6 +23,7 @@ export const CRAWL_MAILS: CrawlMail[] = [
     from: '周正（音浪科技 首席执行官）',
     to: '屠明远',
     subject: 'Q3 利润率问题',
+    attachments: [{ name: 'Q3财务简报.xlsx', size: '412 KB' }],
     body: [
       '明远：',
       '财务把 Q3 的账合完了，附件你自己看。营收涨了 9%，毛利率掉了 4.2 个点，经营利润率 0.7%，再往下走就是亏损。规模换不来利润，这条路走不通。',
@@ -47,6 +52,7 @@ export const CRAWL_MAILS: CrawlMail[] = [
     from: 'MCD Solutions 中国大区 企业客户部',
     to: '屠明远',
     subject: '或许您需要一个组织效能管理平台',
+    address: 'sales@mcd-solutions.com',
     body: [
       '尊敬的屠明远先生：',
       '经同行引荐，冒昧致信。MCD Solutions 是专注于组织效能咨询与软件交付的跨国服务商，客户覆盖制造、零售与互联网行业。',
@@ -94,6 +100,7 @@ export const CRAWL_MAILS: CrawlMail[] = [
     from: 'MCD Solutions 中国大区 企业客户部',
     to: '屠明远',
     subject: 'Re: 我要更好的！',
+    address: 'sales@mcd-solutions.com',
     body: [
       '屠总：',
       '邮件收到，感谢您的认可。',
@@ -110,6 +117,8 @@ export const CRAWL_MAILS: CrawlMail[] = [
     from: 'MCD Solutions 中国大区 企业客户部',
     to: '屠明远',
     subject: '“司马”PRO 版专属邀请',
+    address: 'pro@mcd-solutions.com',
+    attachments: [{ name: '司马 PRO 版报价单.pdf', size: '1.8 MB' }],
     after: 'reason.mail.done',
     body: [
       '尊敬的屠明远先生：',

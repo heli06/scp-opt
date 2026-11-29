@@ -163,3 +163,68 @@
   color: rgba(219, 230, 239, 0.85);
 }
 .mailcrawl__body:last-child { margin-bottom: 0; }
+
+/* 返回按钮：整行可点，别只有几个字 */
+.mailcrawl__back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 16px 4px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: transparent;
+  text-align: left;
+  font-size: var(--fs-sub);
+  color: #9fd0e8;
+}
+
+/* 邮件头：值用正文档，标签保持小一号 */
+.mailcrawl__heads p { font-size: var(--fs-sub); }
+.mailcrawl__heads span { font-size: var(--fs-time); }
+
+.mailcrawl__warn {
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid rgba(214, 158, 46, 0.18);
+  background: rgba(214, 158, 46, 0.1);
+  font-size: var(--fs-time);
+  color: #e8c987;
+}
+
+.mailcrawl__body { margin-bottom: 20px; }
+
+.mailcrawl__sign {
+  margin-top: 26px;
+  padding-top: 6px;
+  text-align: right;
+}
+.mailcrawl__sign p {
+  margin: 0;
+  font-size: var(--fs-time);
+  line-height: 1.9;
+  color: rgba(190, 210, 225, 0.55);
+}
+
+.mailcrawl__attach {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px 20px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.1);
+}
+.mailcrawl__file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.04);
+}
+.mailcrawl__file-ico { width: 26px; height: 26px; flex: 0 0 26px; color: rgba(160, 205, 235, 0.7); }
+.mailcrawl__file-ico svg { width: 100%; height: 100%; }
+.mailcrawl__file-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mailcrawl__file-main b { font-weight: 400; font-size: var(--fs-sub); color: #dbe9f4; }
+.mailcrawl__file-main i { font-style: normal; font-size: var(--fs-time); color: rgba(190, 210, 225, 0.45); }

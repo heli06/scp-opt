@@ -1619,3 +1619,40 @@
   color: #bfe6f4;
 }
 
+
+/* SCP-Link 通讯页底部输入栏（装饰） */
+.link-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0d1319;
+}
+.link-input-ico { width: 28px; height: 28px; flex: 0 0 28px; color: rgba(200, 215, 225, 0.4); }
+.link-input-ico svg { width: 100%; height: 100%; }
+.link-input-field {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: var(--fs-sub);
+  color: rgba(200, 215, 225, 0.35);
+}
+.link-input-plus { width: 26px; text-align: center; font-size: var(--fs-title); color: rgba(200, 215, 225, 0.4); }
+
+/* 发送失败：红色感叹号 + 小字，气泡保持原样 */
+.link-failwrap { display: flex; align-items: center; gap: 10px; align-self: flex-end; max-width: 86%; }
+.link-failcol { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.link-fail-dot {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 50%;
+  background: #e5484d;
+  color: #fff;
+  font-size: var(--fs-time);
+  line-height: 22px;
+  text-align: center;
+}
+.link-fail { font-size: var(--fs-time); color: #ff8a8e; }

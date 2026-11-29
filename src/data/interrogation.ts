@@ -167,7 +167,7 @@ export function subState(thread: string, flags: Flags): SubState | null {
   return { steps, cur, done: false, kind: 'chat', step, nextText: textOf(nextOf(thread, cur)) }
 }
 
-type Line = { who: string; text: string; file?: { name: string; size: string; tag?: string } }
+type Line = { who: string; text: string; file?: { name: string; size: string; tag?: string }; fail?: boolean }
 
 /** 按走过的路径重放，得到这个会话的完整记录 */
 export function replaySub(thread: string, flags: Flags): Line[] {

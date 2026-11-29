@@ -26,7 +26,20 @@
     { "t": "phone", "app": "link", "tab": "task" },
     { "t": "waitFlag", "key": "read.mail.all" },
     { "t": "waitFlag", "key": "reason.mail.done" },
-    { "t": "waitFlag", "key": "mail.report" },
+    { "t": "waitFlag", "key": "mail.pro.read" },
+    {
+      "t": "choice",
+      "thread": "sylvia",
+      "options": [
+        {
+          "label": "紧急情况，基金会似乎也采购了司马系统。",
+          "reply": "紧急情况，基金会似乎也采购了司马系统。",
+          "fail": true
+        }
+      ]
+    },
+    { "t": "setFlag", "key": "mail.report", "value": true },
+    { "t": "push", "thread": "sylvia", "delay": 2000 },
 
     { "t": "mark", "key": "cp.ch06.takeover" },
     { "t": "takeover" },
@@ -80,7 +93,7 @@
       "options": [{ "label": "这第一步就完不成啊，我没 SCP-Link 权限了", "reply": "这第一步就完不成啊，我没 SCP-Link 权限了" }]
     },
     { "t": "chat", "who": "sylvia", "text": "你把这个 skill 给大肥鱼装上" },
-    { "t": "chat", "who": "sylvia", "text": "（发了一个 skill 安装包：skill_mss19.pkg）" },
+    { "t": "file", "who": "sylvia", "name": "skill_mss19.pkg", "size": "18.6 MB", "tag": "MSS19 权限模块" },
     { "t": "setFlag", "key": "skill.pending", "value": true },
 
     { "t": "install", "kind": "skill" },

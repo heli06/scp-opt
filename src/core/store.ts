@@ -26,6 +26,8 @@ export interface ChatLine {
   /** 这条消息在剧情里的时间；由当前 phone 指令的 at 推出来 */
   at?: string
   file?: { name: string; size: string; tag?: string }
+  /** 这条消息没能发出去（剧情用：信号被切断） */
+  fail?: boolean
 }
 
 /** 标签表：剧情跳转靠它定位 */
@@ -219,7 +221,7 @@ export function collectLogs(idx: number, flags: Flags): ChatLogs {
       const pick = flags[`pick.${i}`]
       if (typeof pick === 'number') {
         const opt = s.options[pick]
-        if (opt?.reply) push({ who: 'me', text: opt.reply })
+        if (opt?.reply) push({ who: 'me', text: opt.reply, fail: opt.fail === true })
         // 选过的分支按跳转走，没走到的分支不进历史
         const to = opt?.goto ? LABELS[opt.goto] : undefined
         if (to !== undefined) {
@@ -276,7 +278,8 @@ function baseView(idx: number): View {
     return {
       ...base,
       logs: collectLogs(idx, {}),
-      installing: step.t === 'install',
+      // 技能包要玩家自己在聊天里点「安装」，不自动开始
+      installing: step.t === 'install' && (step.kind ?? 'pet') !== 'skill',
       installKind: step.t === 'install' ? step.kind ?? 'pet' : 'pet',
       waitingFlag: step.t === 'waitFlag' ? step.key : null,
       waiting: null,
@@ -346,8 +349,10 @@ interface GameStore extends View {
   setReasonSlot(caseId: string, index: number, word: string | null): void
   /** 提交：返回还错几处；0 表示通过，并把完成标记写进去 */
   submitReason(caseId: string): number
-  /** 大肥鱼帮忙修一处（从左到右第一个错） */
-  helpReason(caseId: string): void
+  /** 技能包：玩家点了卡片上的「安装」才开始 */
+  startInstall(): void
+  /** 大肥鱼帮忙修一处（从左到右第一个错），返回改的是第几空；没改返回 -1 */
+  helpReason(caseId: string): number
   /** 某个「标记点」在剧本里的位置；从剧本里找，不依赖玩家是怎么走到这儿的 */
   markOf(key: string): number
   /** 推进一格审讯子流程（只在下一步是对话时有效） */
@@ -832,6 +837,10 @@ export const useGame = create<GameStore>((set, get) => ({
     })
   },
 
+  startInstall() {
+    set({ installing: true })
+  },
+
   finishInstall() {
     const { flags, cursor } = get()
     const step = SCRIPT[cursor]
@@ -905,10 +914,11 @@ export const useGame = create<GameStore>((set, get) => ({
 
   helpReason(caseId) {
     const c = caseOf(caseId)
-    if (!c) return
+    if (!c) return -1
     const i = firstWrong(get().flags, caseId)
-    if (i < 0) return
+    if (i < 0) return -1
     get().setReasonSlot(caseId, i, c.answers[i])
+    return i
   },
 
   markOf(key) {

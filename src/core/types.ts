@@ -10,6 +10,8 @@ export type LinkTab = 'chat' | 'task' | 'notice' | 'oa' | 'me'
 export interface ChoiceOption {
   label: string
   reply?: string
+  /** 这句发出去会变成「发送失败」（剧情用） */
+  fail?: boolean
   /** 选到它就进坏结局 */
   badEnd?: true | string
   /** 选完之后跳到这个标签 */

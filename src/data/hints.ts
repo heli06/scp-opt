@@ -67,10 +67,25 @@ export function hintsAt(cursor: number, flags: Flags): string[] {
     return ['今晚要进数据中心，跟着兔兔的安排走。', '该动手的时候，界面里会告诉我。']
   }
 
-  // 第六幕：MCD 邮件 → 找主管要密钥 → 稳定锚
+  // 第六幕：看邮件 → 推理 → 汇报（发不出去）→ MCD 邮件 → 密钥 → 稳定锚
   if (cursor >= CH06) {
+    if (flags['task.mail'] !== true) {
+      return ['兔兔在通讯里等你。', '先看看她发来的消息。']
+    }
+    if (flags['read.mail.all'] !== true) {
+      return ['任务简报里有爬虫抓的邮件。', '全看完才能开始推理。']
+    }
+    if (flags['reason.mail.done'] !== true) {
+      return ['邮件看完了，去任务里做推理。']
+    }
+    if (flags['mail.pro.read'] !== true) {
+      return ['推理完了，爬虫又抓到一封新邮件。', '回任务简报看看。']
+    }
+    if (flags['mail.report'] !== true) {
+      return ['斯丹康普是基金会的伪装公司。', '赶紧给 Sylvia 汇报。']
+    }
     if (flags['mail.mcd'] !== true) {
-      return ['看手机，站点出事了。', '兔兔应该在通讯里等你。']
+      return ['消息好像没发出去……', '先别急，看看手机还有什么动静。']
     }
     if (flags['mail.refuse'] !== true) {
       return ['收件箱里有一封 MCD 发来的邮件。', '看完再决定怎么回。']

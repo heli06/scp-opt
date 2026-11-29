@@ -49,7 +49,14 @@ export function Assistant({ ball }: { ball: boolean }) {
   }, [sector])
 
   // 主动插话由标记决定：没确认就一直挂在屏幕上，确认后写标记
-  const tipQueue: { key: string; text: string; go?: () => void; reply?: string; doneKey?: string }[] = []
+  const tipQueue: {
+    key: string
+    text: string
+    go?: () => void
+    goLabel?: string
+    reply?: string
+    doneKey?: string
+  }[] = []
   if (flags['sms.permit'] === true && flags['sms.thanks'] !== true) {
     tipQueue.push({
       key: 'pet.said.permit',
@@ -86,13 +93,20 @@ export function Assistant({ ball }: { ball: boolean }) {
       go: () => useGame.getState().setOpenReq('sylvia'),
     })
   }
-  // 「斯丹康普 = 基金会的伪装公司」这件事交给大肥鱼说，不写在邮件后面
+  // 推理做完后爬虫会抓到新邮件：先提醒去看
+  if (flags['reason.mail.done'] === true && flags['mail.pro.read'] !== true) {
+    tipQueue.push({
+      key: 'pet.said.newmail',
+      text: '主人，爬虫刚抓到一封新邮件，就在任务简报里。',
+    })
+  }
+  // 看完那封新邮件：认出伪装公司 → 催去汇报，按钮直接跳兔兔会话
   if (flags['mail.pro.read'] === true && flags['mail.report'] !== true) {
     tipQueue.push({
       key: 'pet.said.pro',
-      text:
-        '斯丹康普企业咨询……不就是基金会的伪装公司吗？' +
-        '主人，这个异常好像已经渗透进基金会了。',
+      text: '斯丹康普企业咨询……不就是基金会的伪装公司吗？',
+      goLabel: '赶紧给 Sylvia 汇报情况',
+      go: () => useGame.getState().setOpenReq('sylvia'),
     })
   }
   if (flags['ch02.done'] === true && flags['reason.pantry.done'] !== true) {
@@ -330,7 +344,7 @@ export function Assistant({ ball }: { ball: boolean }) {
                       setOpen(false)
                     }}
                   >
-                    带我去
+                    {tip.goLabel ?? '带我去'}
                   </button>
                 ) : null}
                 {tip.doneKey ? null : (

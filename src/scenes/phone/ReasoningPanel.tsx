@@ -16,6 +16,7 @@ export function ReasoningPanel({ caseId, onClose }: { caseId: string; onClose: (
   const [active, setActive] = useState<number | null>(null)
   const [wrong, setWrong] = useState<number | null>(null)
   const [offer, setOffer] = useState(false)
+  const [fixed, setFixed] = useState<number | null>(null)
 
   if (!c) return null
   const total = blankCount(c)
@@ -49,7 +50,11 @@ export function ReasoningPanel({ caseId, onClose }: { caseId: string; onClose: (
   const help = () => {
     playSe('click')
     const st = useGame.getState()
-    st.helpReason(caseId)
+    const fixedAt = st.helpReason(caseId)
+    if (fixedAt >= 0) {
+      setFixed(fixedAt)
+      window.setTimeout(() => setFixed(null), 1600)
+    }
     // 修完再数一遍
     const after = caseId
     window.setTimeout(() => {
@@ -96,13 +101,16 @@ export function ReasoningPanel({ caseId, onClose }: { caseId: string; onClose: (
                     type="button"
                     data-slot={p.blank}
                     className={
-                      done
-                        ? 'reason__blank is-done'
-                        : active === p.blank
-                          ? 'reason__blank is-on'
-                          : slots[p.blank]
-                            ? 'reason__blank is-filled'
-                            : 'reason__blank'
+                      'reason__blank' +
+                      (done
+                        ? ' is-done'
+                        : fixed === p.blank
+                          ? ' is-fixed'
+                          : active === p.blank
+                            ? ' is-on'
+                            : slots[p.blank]
+                              ? ' is-filled'
+                              : '')
                     }
                     onClick={() => (done ? undefined : slots[p.blank] ? clearAt(p.blank) : setActive(p.blank))}
                   >
@@ -152,7 +160,9 @@ export function ReasoningPanel({ caseId, onClose }: { caseId: string; onClose: (
             {offer ? (
               <div className="reason__pet">
                 <span className="reason__pet-name">大肥鱼</span>
-                <p className="reason__pet-text">主人要我帮忙吗？</p>
+                <p className="reason__pet-text">
+                  {fixed !== null ? `第 ${fixed + 1} 空我改好了` : '主人要我帮忙吗？'}
+                </p>
                 <div className="reason__pet-acts">
                   <button type="button" className="reason__pet-btn" onClick={help}>
                     帮我修正一个错误

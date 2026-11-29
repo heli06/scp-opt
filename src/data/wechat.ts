@@ -9,6 +9,10 @@ export interface WxLine {
   meme?: number
   /** 钓鱼链接卡片（内容从 flags 里取） */
   phish?: boolean
+  /** 文件消息（安装包之类） */
+  file?: { name: string; size: string; tag?: string }
+  /** 这条没发出去 */
+  fail?: boolean
 }
 
 export const LINA_CHAT: WxLine[] = [

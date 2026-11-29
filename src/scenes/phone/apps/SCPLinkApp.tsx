@@ -15,6 +15,7 @@ import { replaySub, subState } from '../../../data/interrogation'
 import { drawCCTV, drawHume } from './cctv'
 import { OAPanel } from './OAPanel'
 import { isWechatThread } from '../../../data/wechat'
+import { ChatInput } from './ChatInput'
 import type { LinkTab } from '../../../core/types'
 
 const TABS: { id: LinkTab; label: string }[] = [
@@ -492,6 +493,14 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                     </div>
                     <p className="syscard__body">{m.text}</p>
                   </div>
+                ) : m.fail ? (
+                  <div key={i} className="link-failwrap">
+                    <span className="link-fail-dot">!</span>
+                    <div className="link-failcol">
+                      <div className="link-msg is-me">{m.text}</div>
+                      <span className="link-fail">发送失败</span>
+                    </div>
+                  </div>
                 ) : (
                   <div key={i} className={m.who === 'me' ? 'link-msg is-me' : 'link-msg'}>
                     {m.who === 'me' ? null : <span className="link-msg__who">{PEOPLE[m.who]?.name ?? m.who}</span>}
@@ -893,6 +902,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
           </div>
         </div>
       ) : null}
+
+      {tab === 'chat' && openThread ? <ChatInput cls="link-input" /> : null}
 
 
 
