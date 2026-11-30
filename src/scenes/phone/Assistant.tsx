@@ -40,6 +40,19 @@ const BALL_ART: Record<PetExpr, string> = {
   alert: ballAlertImg,
 }
 
+let petArtPreloaded = false
+
+/** 所有姿态先解码好，切图时不会先空一帧 */
+function preloadPetArt() {
+  if (petArtPreloaded) return
+  petArtPreloaded = true
+  for (const src of new Set([...Object.values(PET_ART), ...Object.values(BALL_ART), ART.idle])) {
+    const img = new Image()
+    img.src = src
+    if (img.decode) void img.decode().catch(() => {})
+  }
+}
+
 const IDLE_SLEEP_MS = import.meta.env.DEV ? 15000 : 45000
 
 /** 剧情阶段的先后顺序，用来判断词条是否已经解锁 */
@@ -69,6 +82,10 @@ export function Assistant({ ball }: { ball: boolean }) {
   const drag = useRef<{ y: number; from: number; moved: boolean; timer: number; active: boolean } | null>(null)
   const openedAt = useRef(0)
   const suppressClick = useRef(false)
+
+  useEffect(() => {
+    preloadPetArt()
+  }, [])
 
   // 换了大节点就把提示层数重置
   const sector = Math.floor(cursor / 6)
@@ -397,7 +414,6 @@ export function Assistant({ ball }: { ball: boolean }) {
             src={BALL_ART[shownExpr]}
             alt=""
             draggable={false}
-            key={shownExpr}
             className={`pball__img is-${shownExpr}`}
           />
           {emotes}
@@ -414,7 +430,7 @@ export function Assistant({ ball }: { ball: boolean }) {
           }}
           aria-label="大肥鱼"
         >
-          <img src={PET_ART[shownExpr]} alt="" key={shownExpr} className={`pet__img is-${shownExpr}`} />
+          <img src={PET_ART[shownExpr]} alt="" className={`pet__img is-${shownExpr}`} />
           {emotes}
         </button>
       )}

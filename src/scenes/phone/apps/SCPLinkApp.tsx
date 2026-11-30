@@ -267,13 +267,19 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   // OA 首页的流程入口：可用性由标记决定，点进去才填表
   const dtestOn = flags['oa.dtest.available'] === true && flags['oa.dtest.submitted'] !== true
   const vaxOn = flags['oa.vax.available'] === true && flags['oa.vax.done'] !== true
-  const phishOn = flags['oa.phish.available'] === true && flags['oa.phish.done'] !== true
+  // 生成物已经存在时，即使 done 也要能重开去复制；否则刷新后剪贴板丢了就死档
+  const phishOpen =
+    flags['oa.phish.available'] === true &&
+    (flags['oa.phish.done'] !== true || flags['phish.link'] !== undefined)
+  const hypnoOpen =
+    flags['oa.hypno.available'] === true &&
+    (flags['oa.hypno.done'] !== true || flags['meme.made'] !== undefined)
   const oaItems: { key: string; label: string; on: boolean; hint: string; form: string }[] = [
     {
       key: 'phish',
       label: '钓鱼攻击工具',
-      on: phishOn,
-      hint: flags['oa.phish.done'] === true ? '已生成' : phishOn ? '可申请' : '未开放',
+      on: phishOpen,
+      hint: flags['oa.phish.done'] === true ? '已生成 · 再次复制' : phishOpen ? '可申请' : '未开放',
       form: 'phish',
     },
     {
@@ -305,10 +311,10 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     {
       key: 'hyp',
       label: '远程精神催眠 + 同步模因',
-      on: flags['oa.hypno.available'] === true && flags['oa.hypno.done'] !== true,
+      on: hypnoOpen,
       hint:
         flags['oa.hypno.done'] === true
-          ? '已批准'
+          ? '已批准 · 再次复制'
           : flags['oa.hypno.available'] === true
             ? '可申请'
             : '未开放',

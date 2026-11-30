@@ -13,13 +13,23 @@ export const DEFAULT_EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/m
 export async function boot({
   edge = DEFAULT_EDGE,
   port = 9352,
-  profile = `${process.env.TEMP}/edge-harness`,
+  profile,
   dir = 'prototype/e2e',
   width = 800,
   height = 1400,
 } = {}) {
+  // 端口被上一次没退干净的浏览器占着时，别再连上去：换一个端口和全新的 profile
+  const free = async (p) => {
+    try {
+      await fetch(`http://127.0.0.1:${p}/json/version`)
+      return false
+    } catch {
+      return true
+    }
+  }
+  for (let i = 0; i < 40 && !(await free(port)); i++) port += 1
+  profile = resolve(profile ?? `${process.env.TEMP}/edge-harness-${port}`)
   // Chromium 对相对的 user-data-dir 会直接退出（退出码 21），这里统一转绝对路径
-  profile = resolve(profile)
   dir = resolve(dir)
   try {
     rmSync(profile, { recursive: true, force: true })

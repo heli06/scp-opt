@@ -59,10 +59,14 @@ export interface MapDef {
   swipe?: {
     start: { x: number; y: number }
     exit: { x: number; y: number }
+    /** 出门后继续走到的位置；不写就出门即消失 */
+    leaveTo?: { x: number; y: number }
     /** 从起点走到门口要几秒 */
     walk: number
     /** 门开几秒 */
     open: number
+    /** 出门后继续走几秒 */
+    leave?: number
     /** 一轮几秒 */
     period: number
   }

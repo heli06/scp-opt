@@ -3,11 +3,11 @@
 .wx { display: flex; flex-direction: column; height: 100%; background: #12181f; }
 .wx__body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
 .wx__row {
-  display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 4px;
+  display: flex; align-items: center; gap: 16px; width: 100%; padding: 24px 4px;
   border: 0; border-bottom: 1px solid rgba(255,255,255,0.06); background: transparent; text-align: left;
 }
 .wx__avatar {
-  width: 52px; height: 52px; border-radius: 10px; display: grid; place-items: center;
+  width: 88px; height: 88px; border-radius: 16px; display: grid; place-items: center;
   background: #2a3440; color: #cfe3ef; font-size: var(--fs-body);
 }
 .wx__avatar.is-group { background: #3a3040; }
@@ -24,7 +24,7 @@
   box-shadow: 0 0 6px rgba(224, 82, 82, 0.5);
 }
 .wx__msg {
-  max-width: 80%; padding: 14px 18px; border-radius: 14px; font-size: var(--fs-body); line-height: 1.6;
+  max-width: 80%; padding: 20px 24px; border-radius: 16px; font-size: var(--fs-body); line-height: 1.6;
 }
 .wx__msg.is-other { align-self: flex-start; background: #22303c; color: #dce8f0; }
 .wx__msg.is-me { align-self: flex-end; background: #2f6d3f; color: #e6f4ea; }
@@ -36,19 +36,19 @@
   font-size: var(--fs-sub); line-height: 1.6; text-align: center; color: rgba(233,239,246,0.52);
 }
 .wx__bar {
-  display: flex; align-items: center; gap: 14px; padding: 18px 20px;
+  display: flex; align-items: center; gap: 16px; padding: 20px 22px;
   border-top: 1px solid rgba(255,255,255,0.08); background: #0e141a;
 }
 .wx__clip { flex: 1; font-size: var(--fs-body); color: rgba(200,215,225,0.6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wx__paste {
-  padding: 16px 34px; border: 1px solid rgba(63,201,120,0.5); border-radius: 14px;
+  padding: 20px 40px; border: 1px solid rgba(63,201,120,0.5); border-radius: 16px;
   background: rgba(63,201,120,0.16); font-size: var(--fs-body); color: #bfe8cd;
 }
-.wx__close { margin-left: auto; padding: 8px 14px; border: 0; background: transparent; font-size: var(--fs-sub); color: rgba(200,215,225,0.5); }
+.wx__close { margin-left: auto; padding: 12px 18px; border: 0; background: transparent; font-size: var(--fs-sub); color: rgba(200,215,225,0.5); }
 .wx__sticker {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 96px; padding: 16px 20px;
-  border: 1px dashed rgba(200,215,225,0.35); border-radius: 8px;
+  min-width: 120px; padding: 20px 24px;
+  border: 1px dashed rgba(200,215,225,0.35); border-radius: 10px;
   background: rgba(255,255,255,0.05);
   font-size: var(--fs-sub); color: rgba(233,239,246,0.82);
 }

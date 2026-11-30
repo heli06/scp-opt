@@ -1,14 +1,14 @@
 /* overrides */
 /* ===== 统一字号阶梯：所有应用只用这几档 ===== */
 :root {
-  --fs-title: 24px;
-  --fs-body: 22px;
-  --fs-sub: 18px;
-  --fs-note: 15px;
-  --fs-time: 14px;
-  --fs-display: 30px;
-  --fs-hero: 40px;
-  --fs-mega: 64px;
+  --fs-title: 34px;
+  --fs-body: 32px;
+  --fs-sub: 27px;
+  --fs-note: 23px;
+  --fs-time: 21px;
+  --fs-display: 42px;
+  --fs-hero: 48px;
+  --fs-mega: 72px;
 }
 
 /* 大肥鱼整体提到应用之上（进应用也能看到气泡） */
@@ -35,10 +35,15 @@
 .lina__card-meta { font-size: var(--fs-body); }
 
 /* 头像 */
-.wx__avatar, .link-thread__avatar {
+.wx__avatar {
   display: flex; align-items: center; justify-content: center;
-  width: 54px; height: 54px; border-radius: 10px;
+  width: 88px; height: 88px; border-radius: 18px;
   font-size: var(--fs-body); font-weight: 600; color: #e9f2f8;
+}
+.link-thread__avatar {
+  display: flex; align-items: center; justify-content: center;
+  width: 92px; height: 92px; border-radius: 20px;
+  font-size: var(--fs-display); font-weight: 600; color: #e9f2f8;
 }
 
 /* 屠夫名片卡：放在记录顶部，不用再去点名字 */
@@ -73,8 +78,8 @@
   background: #0d1319;
 }
 .wx__tab {
-  flex: 1; padding: 18px 0 20px; border: 0; background: transparent;
-  font-size: var(--fs-body); color: rgba(200,215,225,0.45);
+  flex: 1; padding: 22px 0; border: 0; background: transparent;
+  font-size: var(--fs-sub); color: rgba(200,215,225,0.45);
 }
 .wx__tab.is-on { color: #7fd0a8; }
 
@@ -82,13 +87,13 @@
 .wx__time { margin: 14px 0 10px; text-align: center; font-size: var(--fs-note); color: rgba(200,215,225,0.4); }
 
 /* 消息行：头像 + 昵称 + 气泡 */
-.wx__line { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-start; }
+.wx__line { display: flex; gap: 14px; margin-bottom: 16px; align-items: flex-start; }
 .wx__line.is-me { flex-direction: row-reverse; }
-.wx__line-avatar { width: 44px; height: 44px; font-size: var(--fs-sub); flex: 0 0 44px; }
-.wx__msg-col { display: flex; flex-direction: column; gap: 4px; max-width: 74%; }
+.wx__line-avatar { width: 76px; height: 76px; font-size: var(--fs-sub); flex: 0 0 76px; }
+.wx__msg-col { display: flex; flex-direction: column; gap: 6px; max-width: 72%; }
 .wx__line.is-me .wx__msg-col { align-items: flex-end; }
 .wx__line-name { font-size: var(--fs-time); color: rgba(190,215,230,0.55); }
-.wx__msg { max-width: 100%; padding: 12px 16px; border-radius: 12px; font-size: var(--fs-body); line-height: 1.6; }
+.wx__msg { max-width: 100%; padding: 18px 22px; border-radius: 14px; font-size: var(--fs-body); line-height: 1.6; }
 
 /* 通讯录 / 我 */
 .wx__group { margin: 4px 0 10px; font-size: var(--fs-note); color: rgba(200,215,225,0.45); }
@@ -304,40 +309,40 @@
 .wx__input {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 18px 20px;
+  gap: 14px;
+  padding: 18px 20px 24px;
   border-top: 1px solid #dcdcdc;
   background: #f7f7f7;
 }
-.wx__input-ico { width: 30px; height: 30px; flex: 0 0 30px; color: #7a7a7a; }
+.wx__input-ico { width: 36px; height: 36px; flex: 0 0 36px; color: #7a7a7a; }
 .wx__input-ico svg { width: 100%; height: 100%; }
 .wx__input-field {
   flex: 1;
-  padding: 12px 16px;
-  border-radius: 8px;
+  padding: 14px 18px;
+  border-radius: 10px;
   background: #fff;
   font-size: var(--fs-body);
   color: #b2b2b2;
 }
-.wx__input-plus { width: 28px; text-align: center; font-size: var(--fs-title); color: #7a7a7a; }
+.wx__input-plus { width: 32px; text-align: center; font-size: var(--fs-title); color: #7a7a7a; }
 
 .wx__file {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   max-width: 100%;
-  padding: 14px 16px;
-  border-radius: 8px;
+  padding: 18px 20px;
+  border-radius: 10px;
   border: 1px solid #e6e6e6;
   background: #fff;
 }
 .wx__file-ico {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: 8px;
   background: #e8f0f6;
   color: #4a7fa5;
   font-size: var(--fs-time);

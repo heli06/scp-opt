@@ -20,6 +20,10 @@ export interface WxLine {
 }
 
 export const LINA_CHAT: WxLine[] = [
+  { who: 'me', text: '母鸡卡最新一集你看了不，越来越离谱了', time: '11月21日 22:35' },
+  { who: 'other', name: '莉娜', text: '还在加班呢', time: '11月21日 22:41' },
+  { who: 'me', text: '音浪工作强度这么高吗', time: '11月21日 22:43' },
+  { who: 'other', name: '莉娜', text: '强度还是其次……真想跳槽了', time: '11月21日 22:47' },
   { who: 'other', name: '莉娜', text: '我来看漫展啦！人好多啊', time: '11月22日 14:18' },
   { who: 'me', text: '帮我看看有没有温迪的周边，有的话帮我带两个', time: '11月22日 14:21' },
   { who: 'other', name: '莉娜', text: 'OKOK~', time: '11月22日 14:22' },

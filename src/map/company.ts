@@ -111,8 +111,10 @@ export const FLOOR9: MapDef = {
   swipe: {
     start: { x: 9.2, y: 10 },
     exit: { x: 3.8, y: 10 },
+    leaveTo: { x: 2.2, y: 13.8 },
     walk: 1.6,
     open: 2,
+    leave: 1.6,
     period: 6,
   },
   spawn: {

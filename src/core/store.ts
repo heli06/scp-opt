@@ -345,6 +345,8 @@ interface GameStore extends View {
   choose(index: number): void
   finishInstall(): void
   restart(): void
+  /** 坏结局回到上一个选择；没有记录时返回 false */
+  retryBadEnd(): boolean
   setFlag(key: string, value: FlagValue): void
   setUiOpenTask(v: boolean): void
   setViewThread(v: string | null): void
@@ -491,6 +493,53 @@ function scheduleNext(idx: number): void {
     at: Date.now() + speechDelay(upcoming),
     speaks: upcoming.length > 0,
   })
+}
+
+/**
+ * 读档后把「正在等待的那一拍」接回来。
+ * pending 不存进存档，所以这里只从 cursor + flags 推导，不恢复旧定时器。
+ * 覆盖：已选但未推进的选项、审讯里等下一句/已回答、push、普通对话。
+ */
+function resumeAfterLoad(): void {
+  const st = useGame.getState()
+  const step = SCRIPT[st.cursor]
+
+  // 选项已经选过，只差对面那句话：直接往下走
+  if (step?.t === 'choice' && typeof st.flags[`pick.${st.cursor}`] === 'number') {
+    st.advance()
+    return
+  }
+
+  // 审讯子流程不在主 cursor 里：停在「对方说话」或「玩家刚答完」时补一拍
+  if (st.flags['ch02.done'] !== true) {
+    for (const id of Object.keys(INTERROGATIONS)) {
+      const cur = useGame.getState()
+      const sub = subState(id, cur.flags)
+      if (!sub) continue
+      if (sub.done) {
+        const settled = settle(cur.flags, id)
+        if (settled !== cur.flags) useGame.setState({ flags: settled })
+        if (settled['ch02.done'] === true && cur.flags['ch02.done'] !== true) {
+          cur.setFlag('ch02.done', true)
+        }
+        continue
+      }
+      if (sub.kind === 'chat' || sub.kind === 'answered') cur.tickSub(id)
+    }
+  }
+
+  const now = useGame.getState()
+  const push = pushOf(now.cursor)
+  if (push) {
+    setPending({
+      owner: 'push',
+      kind: 'advance',
+      at: Date.now() + scale(push.delay),
+      speaks: true,
+    })
+    return
+  }
+  scheduleNext(now.cursor)
 }
 
 /** 唯一的推进器：只认时间，不认谁挂的定时器 */
@@ -660,7 +709,9 @@ export const useGame = create<GameStore>((set, get) => ({
 
     let cursor = 0
     let flags: Flags = {}
-    if (!wantReset && result.status === 'ok' && result.data) {
+    // 版本不匹配的旧档不硬读：宁可当新档，也不要让光标落在错误的步骤上
+    const validSave = result.status === 'ok' && !!result.data && result.data.v === SAVE_VERSION
+    if (!wantReset && validSave && result.data) {
       cursor = Math.min(result.data.cursor, SCRIPT.length - 1)
       flags = result.data.flags ?? {}
     }
@@ -689,7 +740,7 @@ export const useGame = create<GameStore>((set, get) => ({
     }
     // 只要浏览器能写本地，就算能存档；云端不可用也不影响本机续玩
     const saveable = canPersist() || result.status === 'ok' || result.status === 'new'
-    const hasSave = !wantReset && result.status === 'ok' && !!result.data
+    const hasSave = !wantReset && validSave
     const skipTitle =
       import.meta.env.DEV &&
       (params.get('cp') !== null || params.get('step') !== null || params.get('skipTitle') === '1')
@@ -711,18 +762,7 @@ export const useGame = create<GameStore>((set, get) => ({
     })
 
     // 标题页期间不排下一句；等玩家点开始/继续后再恢复
-    if (screen === 'game') {
-      if (bootPush) {
-        setPending({
-          owner: 'push',
-          kind: 'advance',
-          at: Date.now() + scale(bootPush.delay),
-          speaks: true,
-        })
-      } else {
-        scheduleNext(resolved.idx)
-      }
-    }
+    if (screen === 'game') resumeAfterLoad()
 
     if (wantReset && saveable) {
       clearLocal()
@@ -771,16 +811,7 @@ export const useGame = create<GameStore>((set, get) => ({
       screen: 'game',
       hasSave: true,
     })
-    if (push) {
-      setPending({
-        owner: 'push',
-        kind: 'advance',
-        at: Date.now() + scale(push.delay),
-        speaks: true,
-      })
-    } else {
-      scheduleNext(resolved.idx)
-    }
+    resumeAfterLoad()
   },
 
   backToTitle() {
@@ -894,7 +925,8 @@ export const useGame = create<GameStore>((set, get) => ({
         }
       }
       if (target >= 0) {
-        get().jump(target)
+        // 保留走到这里为止的进度，记下来源选项，坏结局页才能回滚
+        get().jump(target, { ...next, 'badend.from': cursor }, 'merge')
         return
       }
     }
@@ -964,6 +996,14 @@ export const useGame = create<GameStore>((set, get) => ({
       delivering: false,
       pending: [],
     })
+  },
+
+  retryBadEnd() {
+    const from = get().flags['badend.from']
+    if (typeof from !== 'number') return false
+    // merge 会清掉这个选项及其之后的 pick，选项重新出现
+    get().jump(from, {}, 'merge')
+    return true
   },
 
   setUiOpenTask(v) {
@@ -1119,19 +1159,11 @@ export const useGame = create<GameStore>((set, get) => ({
       screen: 'game',
     })
     // 落在某句对话上就接着往下播，不然跳过来会停在半句
-    if (jumpPush) {
-      setPending({
-        owner: 'push',
-        kind: 'advance',
-        at: Date.now() + scale(jumpPush.delay),
-        speaks: true,
-      })
-    } else {
-      scheduleNext(resolved.idx)
-    }
+    resumeAfterLoad()
 
-    if (get().saveable) {
-      void persistNow({ v: SAVE_VERSION, cursor: resolved.idx, flags })
+    const now = get()
+    if (now.saveable) {
+      void persistNow({ v: SAVE_VERSION, cursor: now.cursor, flags: now.flags })
     }
   },
 

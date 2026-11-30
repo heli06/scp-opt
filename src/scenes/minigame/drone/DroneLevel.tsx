@@ -624,7 +624,7 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
           </div>
         ) : null}
 
-        <div className="drone__hint">{hint}</div>
+        {s.phase === 'setup' && s.beat === 0 && !s.started ? null : <div className="drone__hint">{hint}</div>}
 
         {s.phase === 'flash' ? (
           <div className="drone__flashbang">

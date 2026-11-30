@@ -153,13 +153,18 @@ describe('兔兔历史', () => {
 })
 
 describe('莉娜聊天历史', () => {
-  it('最前面有漫展和温迪周边，作为二次元线索', () => {
-    expect(LINA_CHAT.slice(0, 3).map((l) => l.text)).toEqual([
+  it('开头有加班/跳槽铺垫，随后是漫展和温迪周边作为二次元线索', () => {
+    expect(LINA_CHAT.slice(0, 7).map((l) => l.text)).toEqual([
+      '母鸡卡最新一集你看了不，越来越离谱了',
+      '还在加班呢',
+      '音浪工作强度这么高吗',
+      '强度还是其次……真想跳槽了',
       '我来看漫展啦！人好多啊',
       '帮我看看有没有温迪的周边，有的话帮我带两个',
       'OKOK~',
     ])
-    expect(LINA_CHAT[0].time).toBe('11月22日 14:18')
+    expect(LINA_CHAT[0].time).toBe('11月21日 22:35')
+    expect(LINA_CHAT[4].time).toBe('11月22日 14:18')
   })
 })
 

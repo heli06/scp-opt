@@ -133,6 +133,11 @@ async function openTab(name) {
     `([...document.querySelectorAll('.link-tab')].find((t) => t.classList.contains('is-on'))?.textContent ?? '').includes(${JSON.stringify(label)})`,
   )
   if (on) return false
+  // 进了会话底部页签会收起：先退回列表，才能点别的页签
+  if (await evaluate(`!!document.querySelector('.link__tabs.is-hidden')`)) {
+    await evaluate(`document.querySelector('.link-chat__back')?.click()`)
+    await sleep(400)
+  }
   const ok = await clickText('.link-tab', label)
   await sleep(350)
   return ok
@@ -140,12 +145,19 @@ async function openTab(name) {
 
 async function openLinkApp() {
   if (await evaluate(`!!document.querySelector('.link__tabs')`)) return
-  // 别的应用开着：先关掉
-  if (await evaluate(`!!document.querySelector('.appwin')`)) {
-    await clickSel('.appwin__back')
+  // 别的应用开着：可能还在二级页面（比如微信群），一路退回桌面
+  for (let i = 0; i < 5; i++) {
+    if (await evaluate(`!document.querySelector('.appwin')`)) break
+    const back =
+      (await clickSel('.appwin__back')) ||
+      (await clickSel('.wx__close')) ||
+      (await clickSel('.link__back')) ||
+      (await clickSel('.home-bar'))
+    if (!back) break
     await sleep(400)
   }
-  if (await evaluate(`!!document.querySelector('.home')`)) {
+  if (await evaluate(`!!document.querySelector('.home') && !document.querySelector('.appwin')`)) {
+    await dismissPet()
     await clickText('.app', 'SCP-Link')
     await sleep(700)
   }
@@ -522,22 +534,15 @@ async function openMcdMail() {
 
 /* ---------- 里程碑 ---------- */
 
-/** 推理：从任务列表那一行的「推理」进去，按答案点词，再提交 */
-async function solveReason(id) {
-  if (await evaluate(`window.__game.getState().flags['reason.${id}.done'] === true`)) return true
-  await openLinkApp()
-  await openTab('task')
-  await sleep(300)
-  if (await evaluate(`!!document.querySelector('.link-chat__back--top')`)) {
-    await clickSel('.link-chat__back--top')
-    await sleep(300)
-  }
-  const opened = await clickText('[data-test="task-reason"]', '推理')
-  if (!opened) return false
-  await sleep(700)
+const reasonPanelOpen = () => evaluate(`!!document.querySelector('.reason')`)
+const reasonOpenId = () => evaluate(`window.__game.getState().reasonOpen`)
+
+/** 把当前打开的卷宗按标准答案填满并提交 */
+async function fillReason(id) {
   const answers = await evaluate(
     `(window.__cases || []).find((c) => c.id === ${JSON.stringify(id)})?.answers ?? []`,
   )
+  if (!answers.length) return false
   for (let i = 0; i < answers.length; i++) {
     // 按空位编号点，不能按 DOM 顺序（模板里编号可以不连续）
     await evaluate(`document.querySelector('.reason__blank[data-slot="${i}"]')?.click()`)
@@ -545,12 +550,77 @@ async function solveReason(id) {
     await clickText('[data-test="reason-word"]', answers[i])
     await sleep(110)
   }
+  const filled = await evaluate(`document.querySelectorAll('.reason__blank.is-filled').length`)
+  if (VERBOSE) console.log(`  [推理] ${id}：填了 ${filled}/${answers.length}`)
+  if (filled < answers.length) return false
+
   await clickSel('[data-test="reason-submit"]')
   await sleep(900)
-  const done = await evaluate(`window.__game.getState().flags['reason.${id}.done'] === true`)
+  if (await evaluate(`window.__game.getState().flags['reason.${id}.done'] === true`)) return true
+
+  // 万一有词没点上：让大肥鱼把错的修掉，再提交一次
+  for (let i = 0; i < 3; i++) {
+    if (!(await evaluate(`!!document.querySelector('.reason__pet-btn')`))) break
+    await clickText('.reason__pet-btn', '帮我修正一个错误')
+    await sleep(500)
+  }
+  await clickSel('[data-test="reason-submit"]')
+  await sleep(700)
+  return evaluate(`window.__game.getState().flags['reason.${id}.done'] === true`)
+}
+
+/** 收起卷宗；按钮点不到就直接关状态，避免下一轮又停在面板上 */
+async function closeReasonPanel() {
+  if (!(await reasonPanelOpen())) return true
+  await clickText('[data-test="reason-close"]', '收起卷宗')
+  await sleep(400)
+  if (await reasonPanelOpen()) {
+    await evaluate(`window.__game.getState().setReasonOpen(null)`)
+    await sleep(300)
+  }
+  return !(await reasonPanelOpen())
+}
+
+/**
+ * 推理：从任务列表那一行的「去推理」进去，按答案点词，再提交。
+ * 大肥鱼的「带我去」也会直接拉开卷宗，所以面板已经开着时不再走入口。
+ */
+async function solveReason(id) {
+  const already = await evaluate(`window.__game.getState().flags['reason.${id}.done'] === true`)
+  if (already) {
+    await closeReasonPanel()
+    return true
+  }
+
+  if (!(await reasonPanelOpen())) {
+    await openLinkApp()
+    // dismissPet 可能点了大肥鱼的「带我去」，顺手把卷宗拉起来
+    await openTab('task')
+    await sleep(300)
+    if (!(await reasonPanelOpen())) {
+      if (await evaluate(`!!document.querySelector('.link-chat__back--top')`)) {
+        await clickSel('.link-chat__back--top')
+        await sleep(300)
+      }
+      const opened = await clickText('[data-test="task-reason"]', '推理')
+      await sleep(opened ? 700 : 500)
+      if (!opened && !(await reasonPanelOpen())) {
+        if (VERBOSE) console.log('  [推理] 任务行上没有可点的「去推理」')
+        return false
+      }
+    }
+  }
+
+  const openId = await reasonOpenId()
+  if (openId !== id) {
+    if (VERBOSE) console.log(`  [推理] 卷宗不对：期望 ${id}，实际 ${openId}`)
+    return false
+  }
+
+  const done = await fillReason(id)
   // 收起卷宗，否则面板一直盖着页签
-  if (done) await clickText('[data-test="reason-close"]', '收起卷宗')
-  await sleep(500)
+  if (done) await closeReasonPanel()
+  await sleep(300)
   return done
 }
 
@@ -561,7 +631,7 @@ async function toDesktop() {
   for (let i = 0; i < 6; i++) {
     if (await evaluate(`!!document.querySelector('.home') && !document.querySelector('.appwin')`)) return true
     await evaluate(
-      `(document.querySelector('.link__back') || document.querySelector('.appwin__back'))?.click()`,
+      `(document.querySelector('.link__back') || document.querySelector('.appwin__back') || document.querySelector('.wx__close') || document.querySelector('.home-bar'))?.click()`,
     )
     await sleep(420)
   }
@@ -1002,9 +1072,14 @@ async function main() {
       continue
     }
 
-    // 0.5) 推理面板开着：交给专门的流程，别在外面乱点
-    if (await evaluate(`!!document.querySelector('.reason')`)) {
-      await sleep(400)
+    // 0.5) 推理面板开着：直接按答案解掉（大肥鱼的「带我去」会直接把卷宗拉起来）
+    if (await reasonPanelOpen()) {
+      still = 0
+      const openId = await reasonOpenId()
+      if (!openId || !(await solveReason(openId))) {
+        await shot('play-reason-fail')
+        throw new Error(`推理卷宗 ${openId ?? '(未知)'} 没能解开（进度 ${s.cursor}）`)
+      }
       continue
     }
 

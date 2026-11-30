@@ -1,19 +1,19 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { useGame } from '../core/store'
-import { CHAPTERS } from '../core/script'
+import { CHAPTERS, SCRIPT } from '../core/script'
 import { useSceneAudio } from '../core/useSceneAudio'
 import { isBgmEnabled, isSeEnabled, playSe, setBgmEnabled, setSeEnabled } from '../core/audio'
 import wallpaper from '../assets/wallpaper/bg.jpg'
 import pkg from '../../package.json'
 
 const CHAPTER_TITLES: Record<string, string> = {
-  ch01: '第一幕 · 进入基金会',
-  ch02: '第二幕 · 茶水间烫伤',
-  ch03: '第三幕 · 音浪摇一摇',
-  ch04: '第四幕 · 夜探音浪',
-  ch05: '第五幕 · 数据中心',
-  ch06: '第六幕 · 终局',
-  ch07: '第七幕 · 日后谈',
+  ch01: '报到',
+  ch02: '茶水间',
+  ch03: '摇一摇',
+  ch04: '夜探',
+  ch05: '数据中心',
+  ch06: '稳定锚',
+  ch07: '日后谈',
 }
 
 function chapterInfo(cursor: number) {
@@ -51,18 +51,48 @@ function TitleModal({
   onClose: () => void
   children: ReactNode
 }) {
+  const cardRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const card = cardRef.current
+    if (!card) return
+    const first = card.querySelector<HTMLElement>('.title__btn.is-primary') ?? card.querySelector<HTMLElement>('button')
+    first?.focus()
+  }, [])
+
+  // Tab 只在弹窗里转，别跑到后面的菜单上
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab') return
+    const nodes = [...(cardRef.current?.querySelectorAll<HTMLElement>('button, a[href]') ?? [])].filter(
+      (n) => !n.hasAttribute('disabled'),
+    )
+    if (!nodes.length) return
+    const first = nodes[0]
+    const last = nodes[nodes.length - 1]
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault()
+      first.focus()
+    }
+  }
+
   return (
     <div
       className="title__modal"
       role="dialog"
       aria-modal="true"
+      aria-labelledby="title-modal-title"
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className={danger ? 'title__card is-danger' : 'title__card'}>
+      <div ref={cardRef} className={danger ? 'title__card is-danger' : 'title__card'} onKeyDown={onKeyDown}>
         <p className="title__card-kicker">{kicker}</p>
-        <h2 className="title__card-h">{title}</h2>
+        <h2 className="title__card-h" id="title-modal-title">
+          {title}
+        </h2>
         {children}
       </div>
     </div>
@@ -81,8 +111,11 @@ export function TitleScene() {
   const [bgm, setBgm] = useState<boolean>(() => isBgmEnabled())
   const [se, setSe] = useState<boolean>(() => isSeEnabled())
   const [full, setFull] = useState<boolean>(() => typeof document !== 'undefined' && !!document.fullscreenElement)
+  const menuRef = useRef<HTMLElement | null>(null)
+  const lastFocus = useRef<HTMLElement | null>(null)
 
   const chapter = chapterInfo(cursor)
+  const progress = SCRIPT.length > 1 ? Math.min(100, Math.max(0, (cursor / (SCRIPT.length - 1)) * 100)) : 0
 
   useEffect(() => {
     const onFs = () => setFull(!!document.fullscreenElement)
@@ -90,16 +123,48 @@ export function TitleScene() {
     return () => document.removeEventListener('fullscreenchange', onFs)
   }, [])
 
+  const closeModal = useCallback(() => {
+    setModal(null)
+    const el = lastFocus.current
+    lastFocus.current = null
+    if (el?.isConnected) el.focus()
+  }, [])
+
   useEffect(() => {
     if (!modal) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setModal(null)
+      if (e.key === 'Escape') closeModal()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [modal])
+  }, [modal, closeModal])
+
+  // 有存档时把焦点放在「继续游戏」上，键盘玩家直接回车就能续玩
+  useEffect(() => {
+    const btn = menuRef.current?.querySelector<HTMLButtonElement>(
+      hasSave ? '[data-test="title-continue"]' : '[data-test="title-new"]',
+    )
+    btn?.focus()
+  }, [hasSave])
+
+  const onMenuKey = (e: ReactKeyboardEvent<HTMLElement>) => {
+    const items = [
+      ...(menuRef.current?.querySelectorAll<HTMLButtonElement>('.title__menu-item:not(:disabled)') ?? []),
+    ]
+    if (!items.length) return
+    const at = items.findIndex((b) => b === document.activeElement)
+    let next = -1
+    if (e.key === 'ArrowDown') next = at < 0 ? 0 : (at + 1) % items.length
+    else if (e.key === 'ArrowUp') next = at < 0 ? items.length - 1 : (at - 1 + items.length) % items.length
+    else if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = items.length - 1
+    if (next < 0) return
+    e.preventDefault()
+    items[next].focus()
+  }
 
   const openModal = (m: Exclude<Modal, null>) => {
+    lastFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     playSe('click')
     setModal(m)
   }
@@ -158,7 +223,7 @@ export function TitleScene() {
       </header>
 
       <main className="title__main">
-        <p className="title__kicker">SCP-CN-9527 / 组织效能管理平台</p>
+        <p className="title__kicker">SCP-CN-████ / ██████████</p>
         <h1 className="title__h1" data-text="降本增效">
           降本增效
         </h1>
@@ -166,13 +231,18 @@ export function TitleScene() {
         <p className="title__redact">档案编号 ██████ · 调查员 李原</p>
       </main>
 
-      <nav className="title__menu" aria-label="主菜单">
-        <button className="title__menu-item is-primary" type="button" data-test="title-new" onClick={() => openModal('new')}>
+      <nav className="title__menu" aria-label="主菜单" ref={menuRef} onKeyDown={onMenuKey}>
+        <button
+          className={hasSave ? 'title__menu-item' : 'title__menu-item is-primary'}
+          type="button"
+          data-test="title-new"
+          onClick={() => openModal('new')}
+        >
           <span className="title__menu-label">{hasSave ? '新开始游戏' : '开始游戏'}</span>
           <em className="title__menu-sub">NEW GAME</em>
         </button>
         <button
-          className={hasSave ? 'title__menu-item' : 'title__menu-item is-off'}
+          className={hasSave ? 'title__menu-item is-primary' : 'title__menu-item is-off'}
           type="button"
           data-test="title-continue"
           disabled={!hasSave}
@@ -204,22 +274,38 @@ export function TitleScene() {
         <p className="title__save-chapter">{hasSave ? chapter.title : '暂无存档'}</p>
         <p className="title__save-meta">{hasSave ? '自动保存' : '等待新调查员'}</p>
         <div className="title__progress" aria-hidden>
-          {CHAPTERS.map((c, i) => (
-            <span key={c.id} className={hasSave && i <= chapter.index ? 'is-on' : ''} />
-          ))}
+          <span style={{ width: `${progress}%` }} />
         </div>
         {!saveable ? <p className="title__warn">本局进度不会保存</p> : null}
-        <p className="title__save-id">HZ-0417 / SCP-CN-9527</p>
+        <p className="title__save-id">HZ-0417 / SCP-CN-████</p>
       </aside>
 
       <footer className="title__footer">
-        <button className={bgm ? 'title__foot-btn is-on' : 'title__foot-btn'} type="button" data-test="title-bgm" onClick={toggleBgm}>
+        <button
+          className={bgm ? 'title__foot-btn is-on' : 'title__foot-btn'}
+          type="button"
+          data-test="title-bgm"
+          aria-pressed={bgm}
+          onClick={toggleBgm}
+        >
           BGM {bgm ? '开' : '关'}
         </button>
-        <button className={se ? 'title__foot-btn is-on' : 'title__foot-btn'} type="button" data-test="title-se" onClick={toggleSe}>
+        <button
+          className={se ? 'title__foot-btn is-on' : 'title__foot-btn'}
+          type="button"
+          data-test="title-se"
+          aria-pressed={se}
+          onClick={toggleSe}
+        >
           音效 {se ? '开' : '关'}
         </button>
-        <button className="title__foot-btn" type="button" data-test="title-fullscreen" onClick={toggleFull}>
+        <button
+          className="title__foot-btn"
+          type="button"
+          data-test="title-fullscreen"
+          aria-pressed={full}
+          onClick={toggleFull}
+        >
           {full ? '退出全屏' : '全屏'}
         </button>
         <span className="title__ver">v{pkg.version}</span>
@@ -236,7 +322,7 @@ export function TitleScene() {
           kicker="NEW INVESTIGATION"
           title={hasSave ? '覆盖当前进度？' : '开始新的调查'}
           danger
-          onClose={() => setModal(null)}
+          onClose={closeModal}
         >
           {hasSave ? (
             <p className="title__card-text">
@@ -252,7 +338,7 @@ export function TitleScene() {
             <button className="title__btn is-primary" type="button" data-test="title-confirm" onClick={confirmNew}>
               {hasSave ? '覆盖并开始' : '开始游戏'}
             </button>
-            <button className="title__btn" type="button" onClick={() => setModal(null)}>
+            <button className="title__btn" type="button" onClick={closeModal}>
               取消
             </button>
           </div>
@@ -260,12 +346,12 @@ export function TitleScene() {
       ) : null}
 
       {modal === 'content' ? (
-        <TitleModal kicker="CONTENT ADVISORY" title="内容提示" danger onClose={() => setModal(null)}>
+        <TitleModal kicker="CONTENT ADVISORY" title="内容提示" danger onClose={closeModal}>
           <p className="title__card-text">本作包含：</p>
           <WarningList />
           <p className="title__card-note">可在设置中关闭 BGM / 音效；如果感到不适，请停止游玩。</p>
           <div className="title__card-actions">
-            <button className="title__btn is-primary" type="button" onClick={() => setModal(null)}>
+            <button className="title__btn is-primary" type="button" onClick={closeModal}>
               知道了
             </button>
           </div>
@@ -273,7 +359,7 @@ export function TitleScene() {
       ) : null}
 
       {modal === 'settings' ? (
-        <TitleModal kicker="SETTINGS" title="设置" onClose={() => setModal(null)}>
+        <TitleModal kicker="SETTINGS" title="设置" onClose={closeModal}>
           <div className="title__setting">
             <span>背景音乐</span>
             <button
@@ -305,7 +391,7 @@ export function TitleScene() {
             <em>{full ? '开' : '关'}</em>
           </button>
           <div className="title__card-actions">
-            <button className="title__btn" type="button" onClick={() => setModal(null)}>
+            <button className="title__btn" type="button" onClick={closeModal}>
               关闭
             </button>
           </div>
@@ -313,8 +399,9 @@ export function TitleScene() {
       ) : null}
 
       {modal === 'help' ? (
-        <TitleModal kicker="BRIEFING" title="操作说明" onClose={() => setModal(null)}>
+        <TitleModal kicker="BRIEFING" title="操作说明" onClose={closeModal}>
           <ul className="title__help-list">
+            <li>标题页可用 ↑ ↓ 选择菜单，回车确认，Esc 关闭弹窗。</li>
             <li>点击屏幕或对话区域推进剧情。</li>
             <li>手机里的应用、通知、任务和推理面板是主要玩法。</li>
             <li>进度会自动保存；下次从标题页点「继续游戏」。</li>
@@ -322,7 +409,7 @@ export function TitleScene() {
             <li>卡关时点桌面上的大肥鱼，或查看任务与推理面板。</li>
           </ul>
           <div className="title__card-actions">
-            <button className="title__btn is-primary" type="button" onClick={() => setModal(null)}>
+            <button className="title__btn is-primary" type="button" onClick={closeModal}>
               知道了
             </button>
           </div>
@@ -330,7 +417,7 @@ export function TitleScene() {
       ) : null}
 
       {modal === 'credits' ? (
-        <TitleModal kicker="CREDITS" title="制作人员" onClose={() => setModal(null)}>
+        <TitleModal kicker="CREDITS" title="制作人员" onClose={closeModal}>
           <div className="title__credits">
             <p>《降本增效》· SCP 基金会同人互动小说</p>
             <p>
@@ -351,7 +438,7 @@ export function TitleScene() {
             <p>License: {pkg.license}</p>
           </div>
           <div className="title__card-actions">
-            <button className="title__btn is-primary" type="button" onClick={() => setModal(null)}>
+            <button className="title__btn is-primary" type="button" onClick={closeModal}>
               关闭
             </button>
           </div>

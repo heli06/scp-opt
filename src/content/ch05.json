@@ -153,7 +153,6 @@
     { "t": "minigame", "kind": "drone", "hint": "操控无人机，把保安引进伏击点" },
 
     { "t": "cinematic", "style": "subtitle", "lines": ["你的任务完成了。", "接下来，就交给那些素未谋面的特遣队同事吧。"] },
-    { "t": "cinematic", "style": "subtitle", "lines": ["第五幕 · 完"] },
     { "t": "setFlag", "key": "group.day3", "value": true }
   ]
 }

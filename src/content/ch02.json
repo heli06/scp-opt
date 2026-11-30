@@ -5,7 +5,6 @@
       "t": "mark",
       "key": "cp.ch02"
     },
-    { "t": "setFlag", "key": "group.day1", "value": true },
     {
       "t": "cinematic",
       "style": "subtitle",
@@ -78,6 +77,7 @@
       "who": "sylvia",
       "text": "任务已经发到你的SCP-Link了，退出去查看一下"
     },
+    { "t": "setFlag", "key": "group.day1", "value": true },
     {
       "t": "choice",
       "options": [

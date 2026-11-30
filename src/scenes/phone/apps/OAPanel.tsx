@@ -75,7 +75,12 @@ export function OAPanel({
 function HypnoForm({ onClose }: { onClose: () => void }) {
   const flags = useGame((s) => s.flags)
   const [strength, setStrength] = useState<'weak' | 'strong'>('weak')
-  const [made, setMade] = useState<'weak' | 'strong' | null>(null)
+  const [made, setMade] = useState<'weak' | 'strong' | null>(() => {
+    const m = flags['meme.made']
+    // 只有强模因批准后入口才会关；刷新回来要能重新打开已生成的图
+    if (flags['oa.hypno.done'] === true && (m === 'weak' || m === 'strong')) return m
+    return null
+  })
   const [copied, setCopied] = useState(false)
   const strongOpen = flags['oa.hypno.strong.available'] === true
 
@@ -83,6 +88,7 @@ function HypnoForm({ onClose }: { onClose: () => void }) {
     if (strength === 'strong' && !strongOpen) return
     playSe('open')
     const st = useGame.getState()
+    st.setFlag('meme.made', strength)
     if (strength === 'weak') {
       st.setFlag('hypno.weak.done', true)
       st.setFlag('meme.kind', 'weak')
@@ -210,7 +216,8 @@ const PHISH_TYPES = ['会议通知', '版本更新', '外卖红包', '公司福�
 function PhishForm({ onClose }: { onClose: () => void }) {
   const flags = useGame((s) => s.flags)
   const [type, setType] = useState<string | null>(null)
-  const [made, setMade] = useState(flags['phish.link'] !== undefined)
+  // 已生成就恢复到复制页；发错类型后回到选择页，允许重新生成
+  const [made, setMade] = useState(flags['phish.link'] !== undefined && flags['phish.wrong'] !== true)
   const [copied, setCopied] = useState(false)
 
   const link = String(flags['phish.link'] ?? '')

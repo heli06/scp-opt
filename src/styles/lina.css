@@ -58,8 +58,8 @@
 /* ---------- 头像 ---------- */
 .ava {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 76px;
+  height: 76px;
   display: grid;
   place-items: center;
   font-weight: 600;
@@ -74,9 +74,9 @@
   font-size: var(--fs-sub);
 }
 .ava--lg {
-  width: 96px;
-  height: 96px;
-  border-radius: 22px;
+  width: 120px;
+  height: 120px;
+  border-radius: 26px;
   font-size: var(--fs-hero);
 }
 .ava--btn {

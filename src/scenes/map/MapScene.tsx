@@ -652,7 +652,7 @@ function guardAt(g: Guard, t: number) {
   return { x, y, dir, half: g.half ?? Math.PI / 4, r: g.r }
 }
 
-type SwipeState = { x: number; y: number; open: boolean }
+type SwipeState = { x: number; y: number; open: boolean; alpha?: number }
 
 /** 外层刷卡门的员工循环：走到门口刷卡，门开 open 秒，然后出门 */
 function swipeAt(sw: NonNullable<MapDef['swipe']>, t: number, door: Rect): SwipeState | null {
@@ -673,6 +673,19 @@ function swipeAt(sw: NonNullable<MapDef['swipe']>, t: number, door: Rect): Swipe
       x: doorX + (sw.exit.x - doorX) * p,
       y: doorY + (sw.exit.y - doorY) * p,
       open: true,
+    }
+  }
+  // 出门后继续往下走一段再淡出，别在门口凭空消失
+  if (sw.leaveTo && sw.leave) {
+    const leaveEnd = sw.walk + sw.open + sw.leave
+    if (k < leaveEnd) {
+      const p = (k - sw.walk - sw.open) / sw.leave
+      return {
+        x: sw.exit.x + (sw.leaveTo.x - sw.exit.x) * p,
+        y: sw.exit.y + (sw.leaveTo.y - sw.exit.y) * p,
+        open: false,
+        alpha: 1 - Math.max(0, (p - 0.72) / 0.28),
+      }
     }
   }
   return null
@@ -1501,11 +1514,14 @@ function render(
 
   // 外层刷卡门：员工走到门口刷卡，门开的这一小段时间才是入口
   if (swipeNow && def.phantom) {
+    ctx.save()
+    if (swipeNow.alpha !== undefined) ctx.globalAlpha = swipeNow.alpha
     drawDecor(
       ctx,
       { kind: 'staff', x: swipeNow.x - 0.45, y: swipeNow.y - 1.1, w: 0.9, h: 1.5 },
       false,
     )
+    ctx.restore()
     const r = def.phantom.rect
     const rx = r.x * CELL + r.w * CELL + 3
     const ry = r.y * CELL + 30
