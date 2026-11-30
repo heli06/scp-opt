@@ -57,3 +57,7 @@ docs/           文案审阅稿
 - UI 改动必须跑 `npm run test:play`，只点 DOM 的 `.click()` 会绕过遮挡和层级问题。
 - 关键交互统一带 `data-test`，脚本不依赖样式类名。
 - 分片测试失败时会在 `prototype/probe/` 留截图。
+
+## 素材署名
+
+- 大肥鱼 Q 版立绘基于 [TreapGoGo/deepseek-whale-girl](https://github.com/TreapGoGo/deepseek-whale-girl)（MIT License, Copyright (c) 2026 TreapGoGo）的角色设定；扩展素材来自 [AATINF/deepseek-whale-girl-assets](https://github.com/AATINF/deepseek-whale-girl-assets)（AI 生成），已做抠图与裁切。

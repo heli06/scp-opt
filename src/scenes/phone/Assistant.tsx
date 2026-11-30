@@ -6,12 +6,41 @@ import { useGame } from '../../core/store'
 import { TERMS } from '../../data/ch02'
 import { hintsAt } from '../../data/hints'
 import idleImg from '../../assets/assistant/idle.webp'
-import talkImg from '../../assets/assistant/talk.webp'
-import happyImg from '../../assets/assistant/happy.webp'
-import thinkImg from '../../assets/assistant/think.webp'
-import avatarImg from '../../assets/assistant/avatar.webp'
+import petIdleImg from '../../assets/assistant/pet-idle.webp'
+import petTalkImg from '../../assets/assistant/pet-talk.webp'
+import petThinkImg from '../../assets/assistant/pet-think.webp'
+import petHappyImg from '../../assets/assistant/pet-happy.webp'
+import petSleepImg from '../../assets/assistant/pet-sleep.webp'
+import petAlertImg from '../../assets/assistant/pet-alert.webp'
+import ballIdleImg from '../../assets/assistant/ball-idle.webp'
+import ballHappyImg from '../../assets/assistant/ball-happy.webp'
+import ballSleepImg from '../../assets/assistant/ball-sleep.webp'
+import ballAlertImg from '../../assets/assistant/ball-alert.webp'
 
-const ART = { idle: idleImg, talk: talkImg, happy: happyImg, think: thinkImg }
+type PetExpr = 'idle' | 'talk' | 'think' | 'happy' | 'sleep' | 'alert'
+
+/** 安装动画仍用原来的 idle，桌面立绘和小圆球用新的 Q 版素材 */
+const ART = { idle: idleImg }
+
+const PET_ART: Record<PetExpr, string> = {
+  idle: petIdleImg,
+  talk: petTalkImg,
+  think: petThinkImg,
+  happy: petHappyImg,
+  sleep: petSleepImg,
+  alert: petAlertImg,
+}
+
+const BALL_ART: Record<PetExpr, string> = {
+  idle: ballIdleImg,
+  talk: ballIdleImg,
+  think: ballIdleImg,
+  happy: ballHappyImg,
+  sleep: ballSleepImg,
+  alert: ballAlertImg,
+}
+
+const IDLE_SLEEP_MS = import.meta.env.DEV ? 15000 : 45000
 
 /** 剧情阶段的先后顺序，用来判断词条是否已经解锁 */
 const ORDER = ['intro', 'install', 'brief', 'add', 'call', 'report', 'verdict', 'track', 'vax', 'after']
@@ -33,6 +62,10 @@ export function Assistant({ ball }: { ball: boolean }) {
   const [text, setText] = useState('主人，有事叫我～')
   const [level, setLevel] = useState(0)
   const [bottom, setBottom] = useState(330)
+  const [expr, setExpr] = useState<PetExpr>('idle')
+  const [petHappy, setPetHappy] = useState(false)
+  const idleTimer = useRef<number | undefined>(undefined)
+  const happyTimer = useRef<number | undefined>(undefined)
   const drag = useRef<{ y: number; from: number; moved: boolean; timer: number; active: boolean } | null>(null)
   const openedAt = useRef(0)
   const suppressClick = useRef(false)
@@ -161,6 +194,74 @@ export function Assistant({ ball }: { ball: boolean }) {
   // 不再被 pet.said.* 的“知道了”标记挡住（老存档也能重新弹出来）。
   const mandatory = tipQueue.find((q) => q.doneKey && flags[q.doneKey] !== true) ?? null
   const tip = mandatory ?? (open ? null : (tipQueue.find((q) => flags[q.key] !== true) ?? null))
+  const tipKey = tip?.key ?? null
+
+  const clearIdle = () => {
+    if (idleTimer.current) {
+      window.clearTimeout(idleTimer.current)
+      idleTimer.current = undefined
+    }
+  }
+
+  const armIdle = () => {
+    clearIdle()
+    idleTimer.current = window.setTimeout(() => {
+      idleTimer.current = undefined
+      setExpr('sleep')
+    }, IDLE_SLEEP_MS)
+  }
+
+  const petReact = () => {
+    setPetHappy(true)
+    setExpr('idle')
+    armIdle()
+    if (happyTimer.current) window.clearTimeout(happyTimer.current)
+    happyTimer.current = window.setTimeout(() => {
+      happyTimer.current = undefined
+      setPetHappy(false)
+    }, 900)
+  }
+
+  useEffect(() => {
+    // 表情切换时不要出现空白帧：先把桌面立绘和小球头像都拿一遍
+    for (const src of new Set([...Object.values(PET_ART), ...Object.values(BALL_ART)])) {
+      const img = new Image()
+      img.src = src
+    }
+    armIdle()
+    return () => {
+      clearIdle()
+      if (happyTimer.current) window.clearTimeout(happyTimer.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (open || tipKey) {
+      clearIdle()
+      setExpr('idle')
+    } else {
+      armIdle()
+    }
+  }, [open, tipKey])
+
+  const shownExpr: PetExpr = petHappy
+    ? 'happy'
+    : tip
+      ? 'alert'
+      : open
+        ? mode === 'terms'
+          ? 'think'
+          : 'talk'
+        : expr
+
+  const emotes = (
+    <>
+      {shownExpr === 'think' ? <span className="pet-emote pet-emote--think">?</span> : null}
+      {shownExpr === 'sleep' ? <span className="pet-emote pet-emote--sleep">zZ</span> : null}
+      {shownExpr === 'alert' ? <span className="pet-emote pet-emote--alert">!</span> : null}
+      {petHappy ? <span className="pet-emote pet-emote--heart">♥</span> : null}
+    </>
+  )
 
   const dismissTip = () => {
     if (tip) useGame.getState().setFlag(tip.key, true)
@@ -193,6 +294,7 @@ export function Assistant({ ball }: { ball: boolean }) {
 
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!ball) return
+    armIdle()
     // 长按 250ms 才进入拖拽，短按一律当点击，避免和原生气泡/图片拖拽打架
     suppressClick.current = false
     const timer = window.setTimeout(() => {
@@ -252,6 +354,7 @@ export function Assistant({ ball }: { ball: boolean }) {
     // 这次 pointerup 已经处理了点击，后面的合成 click 直接吞掉
     suppressClick.current = true
     // 长按但没移动，仍然算一次点击；手机上的慢点按不能判成拖拽
+    petReact()
     toggle()
   }
 
@@ -285,11 +388,19 @@ export function Assistant({ ball }: { ball: boolean }) {
               suppressClick.current = false
               return
             }
+            petReact()
             toggle()
           }}
           aria-label="大肥鱼"
         >
-          <img src={avatarImg} alt="" draggable={false} />
+          <img
+            src={BALL_ART[shownExpr]}
+            alt=""
+            draggable={false}
+            key={shownExpr}
+            className={`pball__img is-${shownExpr}`}
+          />
+          {emotes}
         </button>
       ) : (
         <button
@@ -298,11 +409,13 @@ export function Assistant({ ball }: { ball: boolean }) {
           type="button"
           onClick={(e) => {
             e.stopPropagation()
+            petReact()
             toggle()
           }}
           aria-label="大肥鱼"
         >
-          <img src={ART.idle} alt="" />
+          <img src={PET_ART[shownExpr]} alt="" key={shownExpr} className={`pet__img is-${shownExpr}`} />
+          {emotes}
         </button>
       )}
 
