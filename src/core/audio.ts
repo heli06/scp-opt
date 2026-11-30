@@ -42,28 +42,8 @@ const VOL = { bgm: 0.32, bgs: 0.14, me: 0.5, se: 0.5, step: 0.2 }
 const SE_VOL: Partial<Record<SeId, number>> = { type: 0.16, click: 0.4 }
 const SE_THROTTLE = 60 // 同类音效的最小间隔（毫秒）
 
-const PREF = { bgm: 'scp-opt/audio-bgm', se: 'scp-opt/audio-se' }
-
-function readPref(key: string, fallback: boolean): boolean {
-  try {
-    if (typeof localStorage === 'undefined') return fallback
-    const v = localStorage.getItem(key)
-    return v === null ? fallback : v === '1'
-  } catch {
-    return fallback
-  }
-}
-
-function writePref(key: string, on: boolean) {
-  try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(key, on ? '1' : '0')
-  } catch {
-    /* 隐私模式或沙箱里写不了 */
-  }
-}
-
-let bgmOn = readPref(PREF.bgm, true)
-let seOn = readPref(PREF.se, true)
+let bgmOn = true
+let seOn = true
 let unlocked = false
 let pendingBgm: BgmId | null = null
 let pendingBgs: 'town' | null = null
@@ -398,7 +378,6 @@ export function stopSteps() {
 export function setBgmEnabled(on: boolean) {
   if (bgmOn === on) return
   bgmOn = on
-  writePref(PREF.bgm, on)
   syncNewAudio()
   if (!on) {
     ducked = false
@@ -435,7 +414,6 @@ export function setBgmEnabled(on: boolean) {
 export function setSeEnabled(on: boolean) {
   if (seOn === on) return
   seOn = on
-  writePref(PREF.se, on)
   syncNewAudio()
   if (!on) stopSteps()
 }

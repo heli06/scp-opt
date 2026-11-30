@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { SCRIPT } from './script'
-import { canPersist, clearLocal, loadBest, persistNow } from './save'
+import { loadSave, persistNow } from './save'
 import { SYS_NOTICES } from '../data/sys'
 import { THREADS } from '../data/link'
 import { scale } from './speed'
@@ -705,7 +705,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const wantReset = params.get('reset') === '1'
 
     set({ bootNote: '正在读取档案' })
-    const result = await loadBest()
+    const result = await loadSave()
 
     let cursor = 0
     let flags: Flags = {}
@@ -739,7 +739,7 @@ export const useGame = create<GameStore>((set, get) => ({
       resolved = { ...resolved, flags: forced }
     }
     // 只要浏览器能写本地，就算能存档；云端不可用也不影响本机续玩
-    const saveable = canPersist() || result.status === 'ok' || result.status === 'new'
+    const saveable = result.status === 'ok' || result.status === 'new'
     const hasSave = !wantReset && validSave
     const skipTitle =
       import.meta.env.DEV &&
@@ -765,14 +765,12 @@ export const useGame = create<GameStore>((set, get) => ({
     if (screen === 'game') resumeAfterLoad()
 
     if (wantReset && saveable) {
-      clearLocal()
       void persistNow({ v: SAVE_VERSION, cursor: 0, flags: {} })
     }
   },
 
   startNew() {
     clearPending()
-    clearLocal()
     const resolved = resolve(0, {})
     set({
       ...viewForIndex(resolved.idx, resolved.flags),
@@ -986,7 +984,6 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   restart() {
-    clearLocal()
     const resolved = resolve(0, {})
     set({
       ...viewForIndex(resolved.idx, resolved.flags),

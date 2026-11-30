@@ -96,7 +96,7 @@ export function SettingsApp({ onBack }: { onBack: () => void }) {
         </button>
       </div>
 
-      <p className="set__note">设置会保存在本机。</p>
+      <p className="set__note">设置只在本次打开期间有效。</p>
     </div>
   )
 }
