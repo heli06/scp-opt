@@ -3,6 +3,7 @@ import { useGame } from '../core/store'
 import { CHAPTERS, SCRIPT } from '../core/script'
 import { useSceneAudio } from '../core/useSceneAudio'
 import { isBgmEnabled, isSeEnabled, playSe, setBgmEnabled, setSeEnabled } from '../core/audio'
+import { lmaScene } from '../lumimaker-audio'
 import wallpaper from '../assets/wallpaper/bg.jpg'
 import pkg from '../../package.json'
 
@@ -101,6 +102,9 @@ function TitleModal({
 
 export function TitleScene() {
   useSceneAudio({ bgm: 'title' })
+  useEffect(() => {
+    lmaScene('title')
+  }, [])
   const cursor = useGame((s) => s.cursor)
   const hasSave = useGame((s) => s.hasSave)
   const saveable = useGame((s) => s.saveable)

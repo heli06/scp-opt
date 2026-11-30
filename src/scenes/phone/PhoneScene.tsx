@@ -31,6 +31,7 @@ import { playSe } from '../../core/audio'
 import { useSceneAudio } from '../../core/useSceneAudio'
 import { scale } from '../../core/speed'
 import { LINA_CHAT, TEAM_SEED, TUTU_CHAT, groupView, isWechatThread } from '../../data/wechat'
+import { lmaScene } from '../../lumimaker-audio'
 import wallpaper from '../../assets/wallpaper/bg.jpg'
 
 interface AppDef {
@@ -226,6 +227,10 @@ export function PhoneScene() {
 
   // 进手机就是序章曲；离开时（回到地图）由那边的场景接手续上
   useSceneAudio({ bgm: 'prologue' })
+  // 新配的公司/关卡音乐不能带进手机，这里把新模块的场景切回手机
+  useEffect(() => {
+    lmaScene('phone')
+  }, [])
 
   // 剧本要求打开哪个应用，就跟着切换。只在 phoneApp 变化时切一次：
   // 对话/选项推进时 activeThread 会变，不能因此把玩家从微信拽回 SCP-Link。

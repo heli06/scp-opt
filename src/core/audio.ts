@@ -12,6 +12,7 @@ import seStep from '../assets/audio/se/step.mp3'
 import seDeny from '../assets/audio/se/deny.mp3'
 import seGlitch from '../assets/audio/se/glitch.mp3'
 import seBump from '../assets/audio/se/bump.mp3'
+import { lmaSetEnabled, lmaSetVolume } from '../lumimaker-audio'
 
 export type BgmId = 'title' | 'prologue' | 'alley' | 'alley_shifted'
 export type MeId = 'shift'
@@ -66,6 +67,17 @@ let seOn = readPref(PREF.se, true)
 let unlocked = false
 let pendingBgm: BgmId | null = null
 let pendingBgs: 'town' | null = null
+
+/** 让新配的场景音乐也跟随标题页/手机设置里的两个开关 */
+function syncNewAudio(): void {
+  lmaSetVolume('bgm', bgmOn ? 1 : 0)
+  lmaSetVolume('bgs', bgmOn ? 1 : 0)
+  lmaSetVolume('me', bgmOn ? 1 : 0)
+  lmaSetVolume('se', seOn ? 1 : 0)
+  lmaSetEnabled(bgmOn || seOn)
+}
+
+syncNewAudio()
 
 /* ---------------- 长音频：走 <audio> 流式播放 ---------------- */
 
@@ -387,6 +399,7 @@ export function setBgmEnabled(on: boolean) {
   if (bgmOn === on) return
   bgmOn = on
   writePref(PREF.bgm, on)
+  syncNewAudio()
   if (!on) {
     ducked = false
     bgmSlots.forEach((a) => {
@@ -423,6 +436,7 @@ export function setSeEnabled(on: boolean) {
   if (seOn === on) return
   seOn = on
   writePref(PREF.se, on)
+  syncNewAudio()
   if (!on) stopSteps()
 }
 

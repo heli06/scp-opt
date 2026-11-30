@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
+import { lmaMe, lmaScene } from '../../../lumimaker-audio'
 import { GuardArt, OperatorArt } from '../art'
 import {
   BEATS,
@@ -104,6 +105,10 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
   const prevGuard = useRef<string>('patrol')
 
   useEffect(() => {
+    lmaScene('drone')
+  }, [])
+
+  useEffect(() => {
     let raf = 0
     let last = performance.now()
     const loop = (now: number) => {
@@ -120,8 +125,13 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
         prevGuard.current = g.state
       }
       if (s.phase !== prevPhase.current) {
-        if (s.phase === 'fail') playSe('glitch')
-        else if (s.phase === 'flash') playSe('notice')
+        if (s.phase === 'fail') {
+          playSe('glitch')
+          lmaMe('me-drone-fail')
+        } else if (s.phase === 'flash') {
+          playSe('notice')
+          lmaMe('me-drone-clear')
+        }
         prevPhase.current = s.phase
       }
       setTick((t) => t + 1)

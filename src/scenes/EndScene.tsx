@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { useGame } from '../core/store'
+import { lmaMe, lmaScene } from '../lumimaker-audio'
 
 export function EndScene() {
   const ending = useGame((s) => s.ending)
@@ -6,6 +8,11 @@ export function EndScene() {
   const retryBadEnd = useGame((s) => s.retryBadEnd)
   const badendFrom = useGame((s) => s.flags['badend.from'])
   const canRetry = ending?.bad === true && typeof badendFrom === 'number'
+
+  useEffect(() => {
+    lmaScene('ending')
+    if (ending?.bad) lmaMe('me-badend')
+  }, [ending?.bad])
 
   return (
     <div className={ending?.bad ? 'end end--bad' : 'end'}>

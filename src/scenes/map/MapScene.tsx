@@ -3,6 +3,7 @@ import { useGame } from '../../core/store'
 import { fontOf } from '../../core/fonts'
 import { playMe, playSe, startSteps, stopSteps } from '../../core/audio'
 import { useSceneAudio } from '../../core/useSceneAudio'
+import { lmaScene } from '../../lumimaker-audio'
 import { SCRIPT } from '../../core/script'
 import { ALLEY, ALLEY_SHIFTED } from '../../map/alley'
 import { FLOOR9, FLOOR9_NIGHT, LOBBY } from '../../map/company'
@@ -128,6 +129,10 @@ export function MapScene() {
   const indoor =
     map?.sceneId === 'lobby' || map?.sceneId === 'floor9' || map?.sceneId === 'floor9night'
   useSceneAudio({ bgm: indoor ? null : shifted ? 'alley_shifted' : 'alley', bgs: indoor ? null : 'town' })
+  // 室内交给新模块放潜入曲，室外让新模块静音、继续用原有的巷子曲
+  useEffect(() => {
+    lmaScene(indoor ? 'company' : 'alley')
+  }, [indoor])
 
   useEffect(() => {
     if (!shifted) return

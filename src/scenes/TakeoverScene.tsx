@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { scale } from '../core/speed'
 import { playSe } from '../core/audio'
+import { lmaMe, lmaScene } from '../lumimaker-audio'
 import { useGame } from '../core/store'
 
 const GLYPHS = '▓▒░█▌▐╳〓◇◆※＃'
@@ -48,6 +49,11 @@ export function TakeoverScene({ onDone }: { onDone: () => void }) {
   const doneRef = useRef(onDone)
   const msgsRef = useRef<HTMLDivElement | null>(null)
   doneRef.current = onDone
+
+  useEffect(() => {
+    lmaScene('takeover')
+    lmaMe('me-takeover')
+  }, [])
 
   useEffect(() => {
     let raf = 0

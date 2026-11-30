@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
+import { lmaMe, lmaScene } from '../../../lumimaker-audio'
 import { GuardArt, OperatorArt, ShieldArt } from '../art'
 import { useGame } from '../../../core/store'
 import {
@@ -47,6 +48,11 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
   const doneRef = useRef(false)
 
   const sim = simRef.current
+  const prevPhase = useRef(sim.phase)
+
+  useEffect(() => {
+    lmaScene('finale')
+  }, [])
 
   useEffect(() => {
     let raf = 0
@@ -56,6 +62,12 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
       last = now
       const s = simRef.current
       updateSim(s, dt)
+
+      if (s.phase !== prevPhase.current) {
+        if (s.phase === 'defense') lmaMe('me-finale-alarm')
+        else if (s.phase === 'rescue') lmaMe('me-finale-rescue')
+        prevPhase.current = s.phase
+      }
 
       // 镜头：跟随玩家；防守/救援锁大厅；按倒时推近
       const zTarget =

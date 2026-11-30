@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useGame } from '../core/store'
 import { playBgm, playSe } from '../core/audio'
+import { lmaScene } from '../lumimaker-audio'
 import { scale } from '../core/speed'
 import talkImg from '../assets/assistant/talk.webp'
 
@@ -13,6 +14,7 @@ export function CinematicScene() {
 
   useEffect(() => {
     playBgm('prologue')
+    lmaScene('cinematic')
   }, [])
 
   if (!cinematic) return null
