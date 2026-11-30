@@ -766,7 +766,7 @@ async function main() {
   await h.navigate(
     SLICE
       ? `http://localhost:5173/?cp=${SLICE}&debug=1&fast=${FAST}`
-      : `http://localhost:5173/?reset=1&fast=${FAST}`,
+      : `http://localhost:5173/?reset=1&skipTitle=1&fast=${FAST}`,
     SLICE ? 3400 : 2600,
   )
 

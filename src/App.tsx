@@ -5,6 +5,7 @@ import { schedulePersist } from './core/save'
 import { SAVE_VERSION } from './core/types'
 import { unlockAudio } from './core/audio'
 import { BootScene } from './scenes/BootScene'
+import { TitleScene } from './scenes/TitleScene'
 import { CinematicScene } from './scenes/CinematicScene'
 import { PhoneScene } from './scenes/phone/PhoneScene'
 import { MapScene } from './scenes/map/MapScene'
@@ -25,6 +26,7 @@ if (import.meta.env.DEV) {
 export default function App() {
   const scene = useGame((s) => s.scene)
   const ready = useGame((s) => s.ready)
+  const screen = useGame((s) => s.screen)
 
   useEffect(() => {
     void useGame.getState().boot()
@@ -52,13 +54,20 @@ export default function App() {
 
   return (
     <Stage>
-      {scene === 'boot' && <BootScene />}
-      {scene === 'cinematic' && <CinematicScene />}
-      {scene === 'phone' && <PhoneScene />}
-      {scene === 'map' && <MapScene />}
-      {scene === 'minigame' && <MinigameScene />}
-      {scene === 'takeover' && <TakeoverScene onDone={() => useGame.getState().advance()} />}
-      {scene === 'end' && <EndScene />}
+      {!ready || screen === 'boot' ? (
+        <BootScene />
+      ) : screen === 'title' ? (
+        <TitleScene />
+      ) : (
+        <>
+          {scene === 'cinematic' && <CinematicScene />}
+          {scene === 'phone' && <PhoneScene />}
+          {scene === 'map' && <MapScene />}
+          {scene === 'minigame' && <MinigameScene />}
+          {scene === 'takeover' && <TakeoverScene onDone={() => useGame.getState().advance()} />}
+          {scene === 'end' && <EndScene />}
+        </>
+      )}
       <DebugMenu />
     </Stage>
   )

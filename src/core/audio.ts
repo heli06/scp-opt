@@ -13,11 +13,12 @@ import seDeny from '../assets/audio/se/deny.mp3'
 import seGlitch from '../assets/audio/se/glitch.mp3'
 import seBump from '../assets/audio/se/bump.mp3'
 
-export type BgmId = 'prologue' | 'alley' | 'alley_shifted'
+export type BgmId = 'title' | 'prologue' | 'alley' | 'alley_shifted'
 export type MeId = 'shift'
 export type SeId = 'click' | 'open' | 'close' | 'notice' | 'type' | 'deny' | 'glitch' | 'bump'
 
 const BGM_SRC: Record<BgmId, string> = {
+  title: bgmPrologue,
   prologue: bgmPrologue,
   alley: bgmAlley,
   alley_shifted: bgmShifted,
@@ -231,9 +232,14 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
 let bgmGen = 0
 
 export function playBgm(id: BgmId | null) {
-  if (id === bgmCurrent) return
+  if (id === bgmCurrent) {
+    pendingBgm = null
+    return
+  }
   const gen = ++bgmGen
   log(`bgm ${id ?? 'null'} (当前槽 ${bgmActive})`)
+  // 新场景请求会顶掉上一段没播出来的 pending，避免它以后被解锁事件重新播出来
+  pendingBgm = null
   const prev = bgmSlots[bgmActive]
   bgmCurrent = id
   if (!bgmOn) return
@@ -278,8 +284,12 @@ export function bgmNow(): BgmId | null {
 }
 
 export function playBgs(id: 'town' | null) {
-  if (id === bgsCurrent) return
+  if (id === bgsCurrent) {
+    pendingBgs = null
+    return
+  }
   bgsCurrent = id
+  pendingBgs = null
   if (!bgmOn) return
   if (!id) {
     fade(bgsEl, 0, 600)

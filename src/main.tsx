@@ -17,6 +17,7 @@ import './styles/finale.css'
 import './styles/rescue.css'
 import './styles/takeover.css'
 import './styles/mailtask.css'
+import './styles/title.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root not found')

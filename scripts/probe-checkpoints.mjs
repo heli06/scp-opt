@@ -8,7 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 const h = await boot({ port: 9374, profile: 'prototype/.cp-probe', dir: 'prototype/probe' })
 
 try {
-  await h.navigate('http://localhost:5173/?reset=1&debug=1', 3000)
+  await h.navigate('http://localhost:5173/?reset=1&skipTitle=1&debug=1', 3000)
   const marks = await h.ev(`window.__cpMarks ?? null`)
   if (!Array.isArray(marks) || marks.length === 0) throw new Error('页面没有暴露 __cpMarks')
   const bad = marks.filter((m) => m.step < 0)

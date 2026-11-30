@@ -1,10 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { isBgmEnabled, isSeEnabled, playSe, setBgmEnabled, setSeEnabled } from '../../../core/audio'
+import { useGame } from '../../../core/store'
 
 /** 手机设置：BGM / 音效开关，存在本机 */
 export function SettingsApp({ onBack }: { onBack: () => void }) {
   const [bgm, setBgm] = useState<boolean>(() => isBgmEnabled())
   const [se, setSe] = useState<boolean>(() => isSeEnabled())
+  const [confirmBack, setConfirmBack] = useState(false)
+  const backTimer = useRef<number | undefined>(undefined)
+
+  useEffect(() => {
+    return () => {
+      if (backTimer.current) window.clearTimeout(backTimer.current)
+    }
+  }, [])
 
   return (
     <div className="set">
@@ -62,6 +71,29 @@ export function SettingsApp({ onBack }: { onBack: () => void }) {
             <span />
           </button>
         </div>
+
+        <button
+          type="button"
+          data-test="back-title"
+          className={confirmBack ? 'set__row set__row--action is-confirm' : 'set__row set__row--action'}
+          onClick={() => {
+            if (!confirmBack) {
+              playSe('click')
+              setConfirmBack(true)
+              if (backTimer.current) window.clearTimeout(backTimer.current)
+              backTimer.current = window.setTimeout(() => setConfirmBack(false), 2500)
+              return
+            }
+            playSe('open')
+            useGame.getState().backToTitle()
+          }}
+        >
+          <span className="set__main">
+            <span className="set__name">{confirmBack ? '确认回到标题？' : '回到标题'}</span>
+            <span className="set__desc">{confirmBack ? '再点一次，进度会自动保存' : '返回标题页'}</span>
+          </span>
+          <span className="set__chev">›</span>
+        </button>
       </div>
 
       <p className="set__note">设置会保存在本机。</p>

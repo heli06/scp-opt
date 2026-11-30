@@ -8,7 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 const h = await boot({ port: 9362, profile: `${process.env.TEMP}/edge-probe-def`, dir: 'prototype/probe' })
 
 try {
-  await h.navigate('http://localhost:5173/?reset=1&fast=3', 2800)
+  await h.navigate('http://localhost:5173/?reset=1&skipTitle=1&fast=3', 2800)
 
   const idx = await h.ev(`(() => {
     const s = window.__script || [];

@@ -333,6 +333,13 @@ interface GameStore extends View {
   ready: boolean
   saveable: boolean
   bootNote: string
+  /** boot → 标题页 → 游戏；标题页期间不渲染游戏场景，也不自动推进 */
+  screen: 'boot' | 'title' | 'game'
+  /** 有没有可以继续的进度；读档失败/新档时为 false */
+  hasSave: boolean
+  startNew(): void
+  startContinue(): void
+  backToTitle(): void
   boot(): Promise<void>
   advance(): void
   choose(index: number): void
@@ -638,6 +645,8 @@ export const useGame = create<GameStore>((set, get) => ({
   ready: false,
   saveable: false,
   bootNote: '正在连接 SCP-LINK',
+  screen: 'boot',
+  hasSave: false,
 
   async boot() {
     if (bootStarted) return
@@ -680,8 +689,13 @@ export const useGame = create<GameStore>((set, get) => ({
     }
     // 只要浏览器能写本地，就算能存档；云端不可用也不影响本机续玩
     const saveable = canPersist() || result.status === 'ok' || result.status === 'new'
+    const hasSave = !wantReset && result.status === 'ok' && !!result.data
+    const skipTitle =
+      import.meta.env.DEV &&
+      (params.get('cp') !== null || params.get('step') !== null || params.get('skipTitle') === '1')
+    const screen: 'title' | 'game' = skipTitle ? 'game' : 'title'
+    const bootPush = screen === 'game' ? pushOf(resolved.idx) : null
 
-    const bootPush = pushOf(resolved.idx)
     set({
       pending: [],
       ...viewForIndex(resolved.idx, resolved.flags),
@@ -691,24 +705,99 @@ export const useGame = create<GameStore>((set, get) => ({
       delivering: bootPush !== null,
       ready: true,
       saveable,
+      screen,
+      hasSave,
       bootNote: saveable ? '' : '存档不可用，本局进度不会保存',
     })
-    // 读档停在一句话中间（比如关页面前刚发生一句），也要接着播
-    if (bootPush) {
-      setPending({
-        owner: 'push',
-        kind: 'advance',
-        at: Date.now() + scale(bootPush.delay),
-        speaks: true,
-      })
-    } else {
-      scheduleNext(resolved.idx)
+
+    // 标题页期间不排下一句；等玩家点开始/继续后再恢复
+    if (screen === 'game') {
+      if (bootPush) {
+        setPending({
+          owner: 'push',
+          kind: 'advance',
+          at: Date.now() + scale(bootPush.delay),
+          speaks: true,
+        })
+      } else {
+        scheduleNext(resolved.idx)
+      }
     }
 
     if (wantReset && saveable) {
       clearLocal()
       void persistNow({ v: SAVE_VERSION, cursor: 0, flags: {} })
     }
+  },
+
+  startNew() {
+    clearPending()
+    clearLocal()
+    const resolved = resolve(0, {})
+    set({
+      ...viewForIndex(resolved.idx, resolved.flags),
+      cursor: resolved.idx,
+      flags: resolved.flags,
+      pushing: null,
+      delivering: false,
+      pending: [],
+      uiOpenTask: false,
+      viewThread: null,
+      viewNotice: false,
+      clipboard: null,
+      openReq: null,
+      reasonOpen: null,
+      docOpen: false,
+      installing: false,
+      installKind: 'pet',
+      screen: 'game',
+      hasSave: true,
+    })
+    if (get().saveable) void persistNow({ v: SAVE_VERSION, cursor: resolved.idx, flags: resolved.flags })
+    scheduleNext(resolved.idx)
+  },
+
+  startContinue() {
+    const { cursor, flags } = get()
+    const resolved = resolve(cursor, flags)
+    const push = pushOf(resolved.idx)
+    set({
+      ...viewForIndex(resolved.idx, resolved.flags),
+      cursor: resolved.idx,
+      flags: resolved.flags,
+      pushing: push,
+      delivering: push !== null,
+      pending: [],
+      screen: 'game',
+      hasSave: true,
+    })
+    if (push) {
+      setPending({
+        owner: 'push',
+        kind: 'advance',
+        at: Date.now() + scale(push.delay),
+        speaks: true,
+      })
+    } else {
+      scheduleNext(resolved.idx)
+    }
+  },
+
+  backToTitle() {
+    const { cursor, flags, saveable } = get()
+    clearPending()
+    if (saveable) void persistNow({ v: SAVE_VERSION, cursor, flags })
+    set({
+      screen: 'title',
+      hasSave: true,
+      pushing: null,
+      delivering: false,
+      pending: [],
+      choice: null,
+      waitingFlag: null,
+      installing: false,
+      installKind: 'pet',
+    })
   },
 
   advance() {
@@ -1027,6 +1116,7 @@ export const useGame = create<GameStore>((set, get) => ({
       pushing: jumpPush,
       delivering: jumpPush !== null,
       pending: [],
+      screen: 'game',
     })
     // 落在某句对话上就接着往下播，不然跳过来会停在半句
     if (jumpPush) {

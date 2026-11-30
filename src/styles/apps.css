@@ -655,6 +655,26 @@
 }
 .set__switch.is-on { background: #2fbf6a; }
 .set__switch.is-on span { transform: translateX(28px); }
+.set__row--action {
+  width: 100%;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.set__row--action:hover { border-color: rgba(127,208,232,0.4); }
+.set__row--action.is-confirm {
+  border-color: rgba(224,82,82,0.5);
+  background: rgba(224,82,82,0.08);
+}
+.set__chev {
+  flex: none;
+  font-size: 22px;
+  line-height: 1;
+  color: rgba(200,215,225,0.35);
+}
 .set__note {
   margin: auto 0 0; padding: 0 22px 26px;
   font-size: var(--fs-note); color: rgba(200,215,225,0.35);

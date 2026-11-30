@@ -2,7 +2,7 @@ import { useGame } from '../core/store'
 
 export function EndScene() {
   const ending = useGame((s) => s.ending)
-  const restart = useGame((s) => s.restart)
+  const backToTitle = useGame((s) => s.backToTitle)
 
   return (
     <div className={ending?.bad ? 'end end--bad' : 'end'}>
@@ -12,8 +12,8 @@ export function EndScene() {
           <p key={i}>{line}</p>
         ))}
       </div>
-      <button className="end__btn" type="button" onClick={restart}>
-        重新开始
+      <button className="end__btn" type="button" onClick={backToTitle}>
+        回到标题
       </button>
     </div>
   )
