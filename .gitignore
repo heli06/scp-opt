@@ -38,6 +38,9 @@ raw/reference/
 # 本地封面工具目录，不进版本库
 cover-maker/
 
+# 通用分析工作目录（本机生成），不进版本库
+LumiMaker_Workspace/
+
 # 临时原型与视觉稿，不进版本库
 prototype/
 
