@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { SCRIPT } from '../../../core/script'
 import { useGame, type ChatLine } from '../../../core/store'
+import { seenKey, seenOf } from '../../../core/unread'
 import { ChatInput } from './ChatInput'
-import { BOARD_GROUP, LINA_CHAT, LINA_MOMENTS, TEAM_SEED, TUTU_CHAT, WX_NAMES, ZHOU_CHAT, isWechatThread, type WxLine } from '../../../data/wechat'
+import { MemeCanvas } from './MemeCanvas'
+import { GROUP_NAME, LINA_CHAT, TEAM_SEED, TUTU_CHAT, WX_NAMES, ZHOU_CHAT, groupView, isWechatThread, type WxLine } from '../../../data/wechat'
 
 type Tab = 'chat' | 'contacts' | 'find' | 'me'
 
@@ -50,6 +52,15 @@ function avatarOf(name: string) {
   return { text: name.slice(-1), background: `hsl(${h} 38% 34%)` }
 }
 
+/** 群聊行预览：最后一条，自己发的不带名字 */
+function previewOf(lines: WxLine[]): string {
+  const last = lines[lines.length - 1]
+  if (!last) return ''
+  if (last.sticker) return last.who === 'me' ? '你：[表情]' : `${last.name ?? ''}：[表情]`
+  if (last.who === 'me') return last.text
+  return last.name ? `${last.name}：${last.text}` : last.text
+}
+
 /** 李原自己的微信 */
 export function WeChatApp({ onBack }: { onBack: () => void }) {
   const flags = useGame((s) => s.flags)
@@ -60,7 +71,7 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
   const bodyRef = useRef<HTMLDivElement>(null)
   const wantChoice = SCRIPT[cursor]?.t === 'choice' ? choice : null
   const [tab, setTab] = useState<Tab>('chat')
-  const [view, setView] = useState<'list' | 'lina' | 'zhou' | 'group' | 'team' | 'tutu' | 'moments'>(() => {
+  const [view, setView] = useState<'list' | 'lina' | 'zhou' | 'group' | 'team' | 'tutu'>(() => {
     // 点横幅进来直接进会话；剧本指了会话也直接进去；否则停在通讯列表
     const st = useGame.getState()
     if (isWechatThread(st.openReq)) return st.openReq
@@ -68,6 +79,7 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
     if (step?.t === 'phone' && isWechatThread(step.thread)) return step.thread
     return 'list'
   })
+  const [reveal, setReveal] = useState<{ batchId: string; count: number } | null>(null)
 
   // 剧本落到某个微信会话（日后谈最后的自由探索）：只在切到那一步时领一次，
   // 之后玩家自己点别的会话不会被强行拉回来
@@ -86,6 +98,15 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
   const tutuAll = [...TUTU_CHAT, ...scriptLines(logs.tutu)]
   const hasTeam = flags['wx.team'] === true
   const lastOf = (ls: WxLine[]) => ls[ls.length - 1]?.text ?? ''
+
+  const group = groupView(flags)
+  const groupBlock = reveal ? group.blocks[reveal.batchId] : null
+  // 追问还没露出来的部分先藏起来，露出来的部分照常按时间条排版
+  const groupLines =
+    reveal && groupBlock
+      ? group.lines.filter((_, i) => i < groupBlock.start + reveal.count || i >= groupBlock.start + groupBlock.count)
+      : group.lines
+  const groupUnread = seenOf(flags, 'wx.group') < group.lines.length
 
   // 从横幅/大肥鱼进来：直接打开对应会话；从桌面点微信进来则停在通讯列表
   const openReq = useGame((s) => s.openReq)
@@ -109,7 +130,46 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     const el = bodyRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [logs, view, choice])
+  }, [logs, view, choice, groupLines.length])
+
+  // 群聊追问逐条露出：每次 500–800ms，离开群聊就快进到全部显示
+  const revealBatch = reveal?.batchId ?? null
+  const revealCount = reveal?.count ?? 0
+  const revealTotal = reveal ? (group.blocks[reveal.batchId]?.count ?? 0) : 0
+  useEffect(() => {
+    if (!revealBatch || revealCount >= revealTotal) return
+    const wait = 500 + Math.random() * 300
+    const t = window.setTimeout(() => {
+      setReveal((r) =>
+        r && r.batchId === revealBatch ? { ...r, count: Math.min(r.count + 1, revealTotal) } : r,
+      )
+    }, wait)
+    return () => window.clearTimeout(t)
+  }, [revealBatch, revealCount, revealTotal])
+
+  useEffect(() => {
+    if (view !== 'group') setReveal(null)
+  }, [view])
+
+  // 打开群聊时把当前已经露出的行记为已读；中途离开时剩下的追问会重新显示红点
+  useEffect(() => {
+    if (view !== 'group') return
+    if (seenOf(flags, 'wx.group') >= groupLines.length) return
+    useGame.getState().setFlag(seenKey('wx.group'), groupLines.length)
+  }, [view, groupLines.length, flags])
+
+  // 莉娜 / 兔兔 / 临时行动组：打开会话就把当前历史记为已读
+  useEffect(() => {
+    if (view !== 'lina' && view !== 'team' && view !== 'tutu') return
+    const total =
+      view === 'lina'
+        ? LINA_CHAT.length + (logs.lina?.length ?? 0)
+        : view === 'team'
+          ? TEAM_SEED.length + (logs.team?.length ?? 0)
+          : TUTU_CHAT.length + (logs.tutu?.length ?? 0)
+    if (seenOf(flags, `wx.${view}`) >= total) return
+    useGame.getState().setFlag(seenKey(`wx.${view}`), total)
+  }, [view, logs, flags])
 
   const sent = flags['phish.sent'] === true
   const wrong = flags['phish.wrong'] === true
@@ -170,38 +230,6 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
     </div>
   )
 
-  if (view === 'moments') {
-    return (
-      <div className="wx">
-        {header('朋友圈', () => setView('list'))}
-        <div className="wx__body">
-          <div className="wx__cover" />
-          {LINA_MOMENTS.map((m, i) => (
-            <div key={i} className="wx__moment">
-              <span className="link-thread__avatar" style={avatarOf('莉娜') as never}>
-                {avatarOf('莉娜').text}
-              </span>
-              <div className="wx__moment-main">
-                <p className="wx__moment-name">莉娜</p>
-                <p className="wx__moment-text">{m.text}</p>
-                {m.imgs ? (
-                  <div className="wx__moment-imgs">
-                    {m.imgs.map((k, j) => (
-                      <span key={j} className="wx__moment-img">
-                        {k}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
-                <p className="wx__moment-time">{m.time}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
   if (view === 'lina') {
     return (
       <div className="wx">
@@ -226,9 +254,10 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
   }
 
   if (view === 'zhou' || view === 'group' || view === 'team' || view === 'tutu') {
-    const title = view === 'zhou' ? '老周' : view === 'team' ? '临时行动组' : view === 'tutu' ? '兔兔' : '我们桌游群'
-    const lines =
-      view === 'zhou' ? ZHOU_CHAT : view === 'team' ? teamAll : view === 'tutu' ? tutuAll : BOARD_GROUP
+    const isGroup = view === 'group'
+    const title = isGroup ? GROUP_NAME : view === 'zhou' ? '老周' : view === 'team' ? '临时行动组' : '兔兔'
+    const lines = isGroup ? groupLines : view === 'zhou' ? ZHOU_CHAT : view === 'team' ? teamAll : tutuAll
+    const groupReply = isGroup ? group.canReply : null
     return (
       <div className="wx">
         {header(title, () => setView('list'))}
@@ -236,6 +265,25 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
           <Chat lines={lines} self="me" />
         </div>
         {opts?.prompt ? <p className="wx__aside">{opts.prompt}</p> : null}
+        {groupReply ? (
+          <div className="link-choice">
+            <div className="link-choice__row">
+              <button
+                type="button"
+                data-test="group-reply"
+                className="link-choice__btn"
+                onClick={() => {
+                  playSe('click')
+                  const batchId = groupReply.batchId
+                  setReveal({ batchId, count: 0 })
+                  useGame.getState().setFlag(`group.pick.${batchId}`, 0)
+                }}
+              >
+                {groupReply.reply.label}
+              </button>
+            </div>
+          </div>
+        ) : null}
         {choiceBar}
         <ChatInput cls="wx__input" />
       </div>
@@ -250,9 +298,9 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
         <div className="wx__body">
           {[
             { id: 'lina', name: '莉娜', last: lastOf(linaAll), group: false },
-            ...(flags['wx.tutu'] ? [{ id: 'tutu', name: '兔兔', last: lastOf(tutuAll), group: false }] : []),
+            { id: 'tutu', name: '兔兔', last: lastOf(tutuAll), group: false },
             ...(hasTeam ? [{ id: 'team', name: '临时行动组', last: lastOf(teamAll), group: true }] : []),
-            { id: 'group', name: '我们桌游群', last: '莉娜：又是你开局就疯', group: true },
+            { id: 'group', name: GROUP_NAME, last: previewOf(group.lines), group: true },
             { id: 'zhou', name: '老周', last: '你那边的活儿什么时候结？', group: false },
           ].map((r) => (
             <button
@@ -271,6 +319,7 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
                 <span className="wx__row-name">{r.name}</span>
                 <span className="wx__row-last">{r.last}</span>
               </span>
+              {r.id === 'group' && groupUnread ? <span className="wx__row-dot" title="未读" /> : null}
             </button>
           ))}
         </div>
@@ -299,25 +348,15 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
 
       {tab === 'find' ? (
         <div className="wx__body">
-          <button
-            className="wx__row"
-            type="button"
-            onClick={() => {
-              playSe('open')
-              setView('moments')
-              if (useGame.getState().flags['read.lina.moments'] !== true) {
-                useGame.getState().setFlag('read.lina.moments', true)
-              }
-            }}
-          >
+          <div className="wx__row is-static">
             <span className="link-thread__avatar" style={{ background: '#2f3a2a' }}>
               圈
             </span>
             <span className="wx__row-main">
               <span className="wx__row-name">朋友圈</span>
-              <span className="wx__row-last">莉娜：新到的，终于凑齐一套</span>
+              <span className="wx__row-last">暂无更新</span>
             </span>
-          </button>
+          </div>
           <div className="wx__row is-static">
             <span className="link-thread__avatar" style={{ background: '#2c3540' }}>
               扫
@@ -401,7 +440,7 @@ function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
             </div>
           ) : l.meme ? (
             <div className="wx__line is-me">
-              <div className={`wx__meme is-${l.meme === 1 ? 'weak' : 'strong'}`} />
+              <MemeCanvas variant={l.meme === 1 ? 'weak' : 'strong'} />
             </div>
           ) : l.file ? (
             <div className="wx__line">
@@ -449,6 +488,18 @@ function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
                     <span className="wx__file-go">查看</span>
                   ) : null}
                 </div>
+              </div>
+            </div>
+          ) : l.sticker ? (
+            <div className={l.who === self ? 'wx__line is-me' : 'wx__line'}>
+              {l.who !== self && l.name ? (
+                <span className="link-thread__avatar wx__line-avatar" style={avatarOf(l.name) as never}>
+                  {avatarOf(l.name).text}
+                </span>
+              ) : null}
+              <div className="wx__msg-col">
+                {l.who !== self && l.name ? <span className="wx__line-name">{l.name}</span> : null}
+                <div className="wx__sticker">{l.text}</div>
               </div>
             </div>
           ) : l.who === 'sys' ? (

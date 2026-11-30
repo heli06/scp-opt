@@ -221,6 +221,7 @@
     { "t": "bubble", "text": "走廊尽头有手电扫过来。等它转开" },
     { "t": "bubble", "text": "拿到了。贴着墙，慢慢退出去" },
     { "t": "wait", "event": "arrive", "zone": "z_lift" },
-    { "t": "cinematic", "style": "subtitle", "lines": ["你从音浪科技出来的时候，天快亮了"] }
+    { "t": "cinematic", "style": "subtitle", "lines": ["你从音浪科技出来的时候，天快亮了"] },
+    { "t": "setFlag", "key": "group.day2", "value": true }
   ]
 }

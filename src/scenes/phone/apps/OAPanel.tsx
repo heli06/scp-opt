@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { useGame } from '../../../core/store'
+import { MemeCanvas } from './MemeCanvas'
 
 const DURATIONS = ['30 分钟', '1 小时', '2 小时']
 const REASONS = ['需要验证模因载体', '例行排查', '组长指派']
@@ -99,7 +100,7 @@ function HypnoForm({ onClose }: { onClose: () => void }) {
       <div className="oa">
         <h3 className="oa__title">远程精神催眠 / 同步模因 · 已生成</h3>
         <p className="oa__hint">大肥鱼：模因图已生成，复制后去微信发给莉娜。</p>
-        <div className={`oa__meme wx__meme is-${made}`} />
+        <MemeCanvas variant={made} className="oa__meme" />
         <p className="oa__meme-cap">{made === 'weak' ? `标准模因图 #${no}` : `强模因图 #${no}`}</p>
         <p className="oa__hint">心理暗示载体 · 仅限本次行动</p>
         <button

@@ -122,7 +122,7 @@ export function hintsAt(cursor: number, flags: Flags): string[] {
     if (flags['oa.phish.done'] !== true) {
       return [
         '这次得用非常规手段。去 OA 申请「钓鱼攻击工具」。',
-        '伪造类型要按莉娜的喜好挑——先翻翻她的朋友圈。',
+        '伪造类型要按莉娜的喜好挑——先翻翻你和她的聊天记录。',
       ]
     }
     if (flags['phish.sent.ok'] !== true) {

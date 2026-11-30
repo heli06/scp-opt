@@ -44,6 +44,9 @@ LumiMaker_Workspace/
 # 临时原型与视觉稿，不进版本库
 prototype/
 
+# cover-maker
+cover-maker/
+
 # ---------- 系统与编辑器 ----------
 .DS_Store
 Thumbs.db

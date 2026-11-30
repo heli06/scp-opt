@@ -2,19 +2,14 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from 're
 import { useGame } from '../../core/store'
 import { SCRIPT } from '../../core/script'
 import { inboxCount, pendingThread, totalUnread } from '../../core/inbox'
+import { seenOf } from '../../core/unread'
 import {
   AnimeIcon,
-  CameraIcon,
-  FoodIcon,
   GachaIcon,
   GearIcon,
-  GlobeIcon,
   LinaPhoneIcon,
   LinkIcon,
   MailIcon,
-  MapIcon,
-  PhoneIcon,
-  PhotoIcon,
   SmsIcon,
   StoreIcon,
   WaveIcon,
@@ -24,6 +19,7 @@ import { MailApp } from './apps/MailApp'
 import { SCPLinkApp } from './apps/SCPLinkApp'
 import { StoreApp } from './apps/StoreApp'
 import { YinlangApp } from './apps/YinlangApp'
+import { SettingsApp } from './apps/SettingsApp'
 import { InstallSequence } from './InstallSequence'
 import { PhoneToast } from './PhoneToast'
 import { Assistant, InstallPet } from './Assistant'
@@ -34,7 +30,7 @@ import { SmsApp } from './apps/SmsApp'
 import { playSe } from '../../core/audio'
 import { useSceneAudio } from '../../core/useSceneAudio'
 import { scale } from '../../core/speed'
-import { isWechatThread } from '../../data/wechat'
+import { LINA_CHAT, TEAM_SEED, TUTU_CHAT, groupView, isWechatThread } from '../../data/wechat'
 import wallpaper from '../../assets/wallpaper/bg.jpg'
 
 interface AppDef {
@@ -91,21 +87,26 @@ const SMS_APP: AppDef = {
   tint: 'linear-gradient(160deg,#e0a94a,#5a370c)',
 }
 
+const CHAT_APP: AppDef = {
+  id: 'chat',
+  label: '微信',
+  Icon: WeChatIcon,
+  tint: 'linear-gradient(160deg,#2fbf6a,#0a3d26)',
+}
+
+const SETTINGS_APP: AppDef = {
+  id: 'settings',
+  label: '设置',
+  Icon: GearIcon,
+  tint: 'linear-gradient(160deg,#8a93a0,#1b1f25)',
+}
+
 const GRID_BASE: AppDef[] = [
   MAIL_APP,
-  { id: 'anime', label: '追番', Icon: AnimeIcon, tint: 'linear-gradient(160deg,#f0709c,#7a1f42)', badge: 3 },
+  { id: 'anime', label: '追番', Icon: AnimeIcon, tint: 'linear-gradient(160deg,#f0709c,#7a1f42)' },
   { id: 'gacha', label: '原神', Icon: GachaIcon, tint: 'linear-gradient(160deg,#f0b64a,#6b4410)' },
-  { id: 'food', label: '外卖', Icon: FoodIcon, tint: 'linear-gradient(160deg,#f2c14e,#8a5c10)' },
-  { id: 'photo', label: '相册', Icon: PhotoIcon, tint: 'linear-gradient(160deg,#8794f0,#2a3170)' },
-  { id: 'map', label: '地图', Icon: MapIcon, tint: 'linear-gradient(160deg,#5fc98a,#1b5c3a)' },
-  { id: 'chat', label: '微信', Icon: WeChatIcon, tint: 'linear-gradient(160deg,#2fbf6a,#0a3d26)', badge: 12 },
-]
-
-const DOCK_APPS: AppDef[] = [
-  { id: 'call', label: '电话', Icon: PhoneIcon, tint: 'linear-gradient(160deg,#5fd0a0,#14523a)' },
-  { id: 'browser', label: '浏览器', Icon: GlobeIcon, tint: 'linear-gradient(160deg,#5aa9e6,#123246)' },
-  { id: 'camera', label: '相机', Icon: CameraIcon, tint: 'linear-gradient(160deg,#9aa6b8,#252b34)' },
-  { id: 'settings', label: '设置', Icon: GearIcon, tint: 'linear-gradient(160deg,#8a93a0,#1b1f25)' },
+  CHAT_APP,
+  SETTINGS_APP,
 ]
 
 interface Notice {
@@ -212,7 +213,7 @@ export function PhoneScene() {
   const [openId, setOpenId] = useState<string | null>(() => {
     if (!import.meta.env.DEV) return null
     const id = new URLSearchParams(window.location.search).get('app')
-    const ids = [...GRID_BASE, LINK_APP, ...DOCK_APPS].map((a) => a.id)
+    const ids = [...GRID_BASE, LINK_APP].map((a) => a.id)
     return id && ids.includes(id) ? id : null
   })
   const [phase, setPhase] = useState<Phase>(() => {
@@ -297,16 +298,26 @@ export function PhoneScene() {
     return inboxCount(t, logs, flags) === 0 ? 1 : 0
   })()
 
+  // 微信图标的红点：莉娜 / 兔兔 / 临时行动组 / 群聊，任意一个有未读就亮
+  // 用 seen.wx.*，不要碰 SCP-Link 也在用的 seen.tutu
+  const wxUnread =
+    seenOf(flags, 'wx.lina') < LINA_CHAT.length + (logs.lina?.length ?? 0) ||
+    seenOf(flags, 'wx.tutu') < TUTU_CHAT.length + (logs.tutu?.length ?? 0) ||
+    (flags['wx.team'] === true && seenOf(flags, 'wx.team') < TEAM_SEED.length + (logs.team?.length ?? 0)) ||
+    seenOf(flags, 'wx.group') < groupView(flags).lines.length
+
   const extras = [
     STORE_APP,
     ...(flags['app.yinlang'] === true || phoneApp === 'yinlang' ? [YINLANG_APP] : []),
     // 只给红点不给数字：外部和内部的算法再对齐，也没必要让玩家在小图标上读两位数
     ...(installed || phoneApp === 'link' ? [{ ...LINK_APP, dot: linkUnread > 0 }] : []),
-    ...(flags['app.lina'] === true ? [LINA_APP] : []),
+    ...(flags['app.lina'] === true && flags['ch04.retrieved'] !== true ? [LINA_APP] : []),
     ...(flags['sms.permit'] === true || flags['app.sms'] === true ? [SMS_APP] : []),
   ]
-  const grid = [...GRID_BASE, ...extras]
-  const openApp = openId ? [...GRID_BASE, ...extras, ...DOCK_APPS].find((a) => a.id === openId) : undefined
+  // 微信的红点跟着真实未读走；旧版这里是写死的 12
+  const gridBase = GRID_BASE.map((a) => (a.id === 'chat' ? { ...a, dot: wxUnread } : a))
+  const grid = [...gridBase, ...extras]
+  const openApp = openId ? [...gridBase, ...extras].find((a) => a.id === openId) : undefined
   const notice = noticeIdx >= 0 ? NOTICES[noticeIdx] : undefined
 
   const closeApp = useCallback(() => {
@@ -330,11 +341,20 @@ export function PhoneScene() {
   const linkLocked = flags['link.locked'] === true && flags['link.restored'] !== true
   const [note, setNote] = useState('')
 
+  const flashNote = (text: string) => {
+    setNote(text)
+    window.setTimeout(() => setNote(''), 1400)
+  }
+
   const openAppById = (id: string) => {
+    if (id === 'anime' || id === 'gacha') {
+      playSe('click')
+      flashNote(id === 'anime' ? '现在不是看番的时候' : '现在不是玩原神的时候')
+      return
+    }
     if (id === 'link' && linkLocked) {
       playSe('click')
-      setNote('权限已冻结')
-      window.setTimeout(() => setNote(''), 1400)
+      flashNote('权限已冻结')
       return
     }
     if (id === 'mail') {
@@ -387,12 +407,6 @@ export function PhoneScene() {
         </div>
 
         {note ? <div className="home__note">{note}</div> : null}
-
-      <div className="home__dock">
-          {DOCK_APPS.map((app) => (
-            <AppIcon key={app.id} app={app} onOpen={openAppById} />
-          ))}
-        </div>
       </div>
 
       {notice ? (
@@ -448,28 +462,9 @@ export function PhoneScene() {
             <LinaPhone onBack={closeApp} />
           ) : openApp.id === 'sms' ? (
             <SmsApp onBack={closeApp} />
-          ) : (
-            <>
-              <div className="appwin__bar">
-                <button className="appwin__back" type="button" onClick={closeApp} aria-label="返回">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                    <path d="M15 5l-7 7 7 7" />
-                  </svg>
-                </button>
-                <span className="appwin__title">{openApp.label}</span>
-                <span className="appwin__spacer" />
-              </div>
-              <div className="appwin__body">
-                <div className="appwin__card">
-                  <p className="appwin__ph">占位页面</p>
-                  <p className="appwin__desc">「{openApp.label}」的真实内容将在后续章节接入。</p>
-                </div>
-              </div>
-              <div className="appwin__home" onClick={closeApp}>
-                <span />
-              </div>
-            </>
-          )}
+          ) : openApp.id === 'settings' ? (
+            <SettingsApp onBack={closeApp} />
+          ) : null}
         </div>
       ) : null}
 

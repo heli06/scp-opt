@@ -12,4 +12,10 @@ describe('大肥鱼提示', () => {
     const tips = hintsAt(200, { stage: 'infil', 'oa.phish.available': true })
     expect(tips.join('')).toContain('钓鱼')
   })
+
+  it('钓鱼线索指向莉娜聊天记录，不再指向朋友圈', () => {
+    const tips = hintsAt(200, { stage: 'infil', 'oa.phish.available': true }).join('')
+    expect(tips).toContain('聊天记录')
+    expect(tips).not.toContain('朋友圈')
+  })
 })

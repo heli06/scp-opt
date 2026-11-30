@@ -15,6 +15,14 @@
 .wx__row-main { display: flex; flex-direction: column; gap: 4px; }
 .wx__row-name { font-size: var(--fs-body); color: rgba(233,239,246,0.92); }
 .wx__row-last { font-size: var(--fs-sub); color: rgba(200,215,225,0.45); }
+.wx__row-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e05252;
+  box-shadow: 0 0 6px rgba(224, 82, 82, 0.5);
+}
 .wx__msg {
   max-width: 80%; padding: 14px 18px; border-radius: 14px; font-size: var(--fs-body); line-height: 1.6;
 }
@@ -37,16 +45,13 @@
   background: rgba(63,201,120,0.16); font-size: var(--fs-body); color: #bfe8cd;
 }
 .wx__close { margin-left: auto; padding: 8px 14px; border: 0; background: transparent; font-size: var(--fs-sub); color: rgba(200,215,225,0.5); }
-.wx__moment { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
-.wx__moment-main { flex: 1; }
-.wx__moment-name { margin: 0 0 6px; font-size: var(--fs-sub); color: #9cc7e0; }
-.wx__moment-text { margin: 0; font-size: var(--fs-sub); line-height: 1.6; color: rgba(233,239,246,0.88); }
-.wx__moment-imgs { display: flex; gap: 8px; margin-top: 8px; }
-.wx__moment-img {
-  width: 96px; height: 96px; border-radius: 8px; display: grid; place-items: center;
-  background: #232c36; font-size: var(--fs-note); color: rgba(200,215,225,0.5);
+.wx__sticker {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 96px; padding: 16px 20px;
+  border: 1px dashed rgba(200,215,225,0.35); border-radius: 8px;
+  background: rgba(255,255,255,0.05);
+  font-size: var(--fs-sub); color: rgba(233,239,246,0.82);
 }
-.wx__moment-time { margin: 8px 0 0; font-size: var(--fs-time); color: rgba(200,215,225,0.35); }
 
 /* ---------- 莉娜的手机 ---------- */
 .lina { display: flex; flex-direction: column; height: 100%; background: #101820; }
@@ -136,20 +141,10 @@
 
 
 .wx__meme {
+  display: block;
   width: 210px;
   height: 140px;
   border-radius: 14px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 12px 14px;
-  font-size: var(--fs-sub);
-  color: rgba(240, 248, 255, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  background:
-    repeating-conic-gradient(from 0deg, rgba(120, 60, 140, 0.55) 0deg 12deg, rgba(20, 10, 30, 0.85) 12deg 24deg);
-}
-.wx__meme.is-strong {
-  background:
-    repeating-radial-gradient(circle at 50% 50%, rgba(200, 60, 80, 0.55) 0 8px, rgba(10, 6, 10, 0.9) 8px 18px);
+  background: #05060a;
 }

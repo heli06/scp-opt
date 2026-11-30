@@ -633,3 +633,29 @@
 }
 .oa__pill.is-on { border-color: #3fa9c9; color: #bfe6f4; background: rgba(63,169,201,0.14); }
 .oa__pill.is-off { opacity: 0.35; }
+
+/* ---------- 设置 ---------- */
+.set { display: flex; flex-direction: column; height: 100%; background: #101820; }
+.set__body { padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+.set__row {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  padding: 18px 20px; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px;
+  background: rgba(255,255,255,0.04);
+}
+.set__main { display: flex; flex-direction: column; gap: 5px; }
+.set__name { font-size: var(--fs-body); color: #e6f0f8; }
+.set__desc { font-size: var(--fs-note); color: rgba(200,215,225,0.5); }
+.set__switch {
+  flex: none; width: 66px; height: 38px; padding: 4px; border: 0; border-radius: 999px;
+  background: rgba(255,255,255,0.14); transition: background .18s ease;
+}
+.set__switch span {
+  display: block; width: 30px; height: 30px; border-radius: 50%; background: #e9f1f8;
+  transition: transform .18s ease;
+}
+.set__switch.is-on { background: #2fbf6a; }
+.set__switch.is-on span { transform: translateX(28px); }
+.set__note {
+  margin: auto 0 0; padding: 0 22px 26px;
+  font-size: var(--fs-note); color: rgba(200,215,225,0.35);
+}

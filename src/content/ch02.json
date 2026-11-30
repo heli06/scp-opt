@@ -5,6 +5,7 @@
       "t": "mark",
       "key": "cp.ch02"
     },
+    { "t": "setFlag", "key": "group.day1", "value": true },
     {
       "t": "cinematic",
       "style": "subtitle",

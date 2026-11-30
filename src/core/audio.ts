@@ -40,7 +40,28 @@ const VOL = { bgm: 0.32, bgs: 0.14, me: 0.5, se: 0.5, step: 0.2 }
 const SE_VOL: Partial<Record<SeId, number>> = { type: 0.16, click: 0.4 }
 const SE_THROTTLE = 60 // 同类音效的最小间隔（毫秒）
 
-let enabled = true
+const PREF = { bgm: 'scp-opt/audio-bgm', se: 'scp-opt/audio-se' }
+
+function readPref(key: string, fallback: boolean): boolean {
+  try {
+    if (typeof localStorage === 'undefined') return fallback
+    const v = localStorage.getItem(key)
+    return v === null ? fallback : v === '1'
+  } catch {
+    return fallback
+  }
+}
+
+function writePref(key: string, on: boolean) {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, on ? '1' : '0')
+  } catch {
+    /* 隐私模式或沙箱里写不了 */
+  }
+}
+
+let bgmOn = readPref(PREF.bgm, true)
+let seOn = readPref(PREF.se, true)
 let unlocked = false
 let pendingBgm: BgmId | null = null
 let pendingBgs: 'town' | null = null
@@ -61,7 +82,7 @@ const bgsEl = new Audio()
 bgsEl.loop = true
 bgsEl.preload = 'none'
 bgsEl.volume = 0
-let bgsCurrent: string | null = null
+let bgsCurrent: 'town' | null = null
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
@@ -126,12 +147,13 @@ export function preloadAudio(ids: SeId[]) {
   ids.forEach((id) => void loadBuffer(SE_SRC[id]))
 }
 
-function playBuffer(url: string, gain: number, onEnded?: () => void) {
+function playBuffer(url: string, gain: number, onEnded: (() => void) | undefined, gate: () => boolean) {
+  if (!gate()) return
   const c = getCtx()
   if (!c) return
   if (c.state === 'suspended') void c.resume()
   void loadBuffer(url).then((buf) => {
-    if (!buf || !enabled) return
+    if (!buf || !gate()) return
     const src = c.createBufferSource()
     src.buffer = buf
     const g = c.createGain()
@@ -194,6 +216,8 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
     trace,
     current: bgmCurrent,
     active: bgmActive,
+    bgmOn,
+    seOn,
     slots: bgmSlots.map((s, i) => `${i}:${s.paused ? 'paused' : 'playing'}:${s.volume.toFixed(2)}`),
     bgs: bgsCurrent,
   })
@@ -212,6 +236,7 @@ export function playBgm(id: BgmId | null) {
   log(`bgm ${id ?? 'null'} (当前槽 ${bgmActive})`)
   const prev = bgmSlots[bgmActive]
   bgmCurrent = id
+  if (!bgmOn) return
 
   if (!id) {
     fade(prev, 0, 600)
@@ -255,6 +280,7 @@ export function bgmNow(): BgmId | null {
 export function playBgs(id: 'town' | null) {
   if (id === bgsCurrent) return
   bgsCurrent = id
+  if (!bgmOn) return
   if (!id) {
     fade(bgsEl, 0, 600)
     window.setTimeout(() => bgsEl.pause(), 650)
@@ -272,25 +298,30 @@ export function playBgs(id: 'town' | null) {
 }
 
 export function playMe(id: MeId) {
-  if (!enabled) return
+  if (!bgmOn) return
   ducked = true
   const active = bgmSlots[bgmActive]
   if (!active.paused) fade(active, bgmTarget(), 200)
 
-  playBuffer(ME_SRC[id], VOL.me, () => {
-    ducked = false
-    const el = bgmSlots[bgmActive]
-    if (!el.paused) fade(el, bgmTarget(), 900)
-  })
+  playBuffer(
+    ME_SRC[id],
+    VOL.me,
+    () => {
+      ducked = false
+      const el = bgmSlots[bgmActive]
+      if (!el.paused) fade(el, bgmTarget(), 900)
+    },
+    () => bgmOn,
+  )
 }
 
 export function playSe(id: SeId) {
-  if (!enabled) return
+  if (!seOn) return
   const now = performance.now()
   const last = seLast.get(id) ?? -1e9
   if (now - last < SE_THROTTLE) return
   seLast.set(id, now)
-  playBuffer(SE_SRC[id], SE_VOL[id] ?? VOL.se)
+  playBuffer(SE_SRC[id], SE_VOL[id] ?? VOL.se, undefined, () => seOn)
 }
 
 /* ---------------- 脚步：走路时循环，停下就停 ---------------- */
@@ -300,13 +331,13 @@ let stepGain: GainNode | null = null
 let stepWanted = false
 
 export function startSteps() {
-  if (!enabled || stepWanted) return
+  if (!seOn || stepWanted) return
   stepWanted = true
   const c = getCtx()
   if (!c) return
 
   void loadBuffer(seStep).then((buf) => {
-    if (!buf || !stepWanted || stepSrc) return
+    if (!buf || !stepWanted || stepSrc || !seOn) return
     if (c.state === 'suspended') void c.resume()
     const src = c.createBufferSource()
     src.buffer = buf
@@ -342,19 +373,53 @@ export function stopSteps() {
   }, 220)
 }
 
-export function setAudioEnabled(on: boolean) {
-  enabled = on
+export function setBgmEnabled(on: boolean) {
+  if (bgmOn === on) return
+  bgmOn = on
+  writePref(PREF.bgm, on)
   if (!on) {
-    stopSteps()
-    bgmSlots.forEach((a) => a.pause())
+    ducked = false
+    bgmSlots.forEach((a) => {
+      a.pause()
+      a.volume = 0
+    })
     bgsEl.pause()
+    return
+  }
+  ducked = false
+  if (pendingBgm) {
+    const id = pendingBgm
+    pendingBgm = null
+    bgmCurrent = null
+    playBgm(id)
   } else if (bgmCurrent) {
     const id = bgmCurrent
     bgmCurrent = null
     playBgm(id)
   }
+  if (pendingBgs) {
+    const id = pendingBgs
+    pendingBgs = null
+    bgsCurrent = null
+    playBgs(id)
+  } else if (bgsCurrent) {
+    const id = bgsCurrent
+    bgsCurrent = null
+    playBgs(id)
+  }
 }
 
-export function isAudioEnabled() {
-  return enabled
+export function setSeEnabled(on: boolean) {
+  if (seOn === on) return
+  seOn = on
+  writePref(PREF.se, on)
+  if (!on) stopSteps()
+}
+
+export function isBgmEnabled() {
+  return bgmOn
+}
+
+export function isSeEnabled() {
+  return seOn
 }

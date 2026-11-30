@@ -21,9 +21,6 @@
 .wx__row-last { font-size: var(--fs-sub); }
 .wx__msg { font-size: var(--fs-body); line-height: 1.6; }
 .wx__sys { font-size: var(--fs-note); }
-.wx__moment-name { font-size: var(--fs-sub); }
-.wx__moment-text { font-size: var(--fs-body); }
-.wx__moment-time { font-size: var(--fs-time); }
 .wx__clip { font-size: var(--fs-sub); }
 .wx__paste { font-size: var(--fs-sub); }
 
@@ -100,7 +97,6 @@
 .wx__me-main { display: flex; flex-direction: column; gap: 6px; }
 .wx__me-name { margin: 0; font-size: var(--fs-title); color: #e6f0f8; }
 .wx__me-id { margin: 0; font-size: var(--fs-note); color: rgba(200,215,225,0.45); }
-.wx__cover { height: 140px; margin: -14px -16px 8px; background: linear-gradient(150deg, #24384a, #121a22); }
 
 /* 钉钉 */
 .ding__bar { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: #1a6fe0; }
@@ -280,15 +276,10 @@
 .wx__group { color: #9b9b9b; }
 .wx__me-name { color: #111; }
 .wx__me-id { color: #9b9b9b; }
-.wx__cover { background: linear-gradient(150deg, #dfe6ec, #c9d4dd); }
 .wx__me,
 .wx__row.is-static { border-bottom-color: #e5e5e5; }
 
-.wx__moment { border-bottom: 1px solid #e5e5e5; }
-.wx__moment-name { color: #576b95; }
-.wx__moment-text { color: #191919; }
-.wx__moment-img { background: #dfe3e7; color: #8a949c; }
-.wx__moment-time { color: #b2b2b2; }
+.wx__sticker { border-color: #c9d4dd; background: #fff; color: #576b95; }
 
 /* 微信里的选项栏 / 关闭键：跟着浅色走，别一块深色突兀地贴在底部 */
 .wx .link-choice { background: #f7f7f7; border-top: 1px solid #dcdcdc; }

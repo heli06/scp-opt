@@ -175,32 +175,6 @@
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
 }
 
-.home__dock {
-  position: absolute;
-  left: 22px;
-  right: 22px;
-  bottom: 62px;
-  height: 172px;
-  padding: 0 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 42px;
-  background: rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(18px);
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  align-items: center;
-}
-
-.home__dock .app__label {
-  display: none;
-}
-
-.home__dock .app__icon {
-  width: 100px;
-  height: 100px;
-  border-radius: 26px;
-}
-
 .home__hint {
   position: absolute;
   left: 50%;
