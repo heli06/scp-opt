@@ -13,9 +13,10 @@ export function ReasoningPanel({ caseId, onClose }: { caseId: string; onClose: (
   const c = caseOf(caseId)
   const slots = c ? slotsOf(flags, caseId) : []
   const done = c ? isDone(flags, caseId) : false
+  const initialWrong = c ? slots.reduce((n, v, i) => (v !== null && v !== c.answers[i] ? n + 1 : n), 0) : 0
   const [active, setActive] = useState<number | null>(null)
-  const [wrong, setWrong] = useState<number | null>(null)
-  const [offer, setOffer] = useState(false)
+  const [wrong, setWrong] = useState<number | null>(initialWrong > 0 ? initialWrong : null)
+  const [offer, setOffer] = useState(initialWrong > 0)
   const [fixed, setFixed] = useState<number | null>(null)
 
   if (!c) return null

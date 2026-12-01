@@ -138,6 +138,27 @@
   font-style: normal;
   color: #7fd0e8;
 }
+.link-thread__status {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  font-size: var(--fs-time);
+  font-style: normal;
+  color: rgba(233, 239, 246, 0.55);
+}
+.link-thread__status.is-wait {
+  border-color: rgba(240, 194, 122, 0.4);
+  color: #f0c27a;
+}
+.link-thread__status.is-live {
+  border-color: rgba(63, 169, 201, 0.45);
+  color: #7fd0e8;
+}
+.link-thread__status.is-done {
+  border-color: rgba(127, 208, 168, 0.3);
+  color: rgba(127, 208, 168, 0.72);
+}
 
 .link-thread__time {
   flex: none;
@@ -1614,6 +1635,27 @@
 .report__sec {
   margin-top: 30px;
 }
+/* 任务详情头部的证据链入口：比页尾更醒目 */
+.report__sec--reason.is-head {
+  margin-top: 20px;
+  padding: 20px 20px 22px;
+  border: 1px solid rgba(63, 169, 201, 0.3);
+  border-radius: 16px;
+  background: rgba(63, 169, 201, 0.07);
+}
+.report__sec--reason.is-head h4 {
+  margin-bottom: 10px;
+}
+.report__sec--reason.is-head .report__note {
+  margin-bottom: 12px;
+  padding: 0;
+  background: transparent;
+}
+.report__sec--reason.is-head .report__reason {
+  width: 100%;
+  padding: 16px 22px;
+  font-size: var(--fs-body);
+}
 .report__sec h4 {
   margin: 0 0 14px;
   padding-left: 12px;
@@ -1838,6 +1880,11 @@
   border-color: rgba(63, 169, 201, 0.55);
   background: rgba(63, 169, 201, 0.14);
   color: #bfe6f4;
+}
+.pet-act.is-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: rgba(200, 225, 240, 0.5);
 }
 
 

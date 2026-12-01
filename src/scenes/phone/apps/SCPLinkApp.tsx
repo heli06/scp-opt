@@ -243,26 +243,28 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const detailCase = openTask ? caseOfTask(openTask) : null
   const detailReady = detailCase ? canReason(flags, detailCase) : false
   const detailDone = detailCase ? isDone(flags, detailCase.id) : false
-  const reasonBlock = detailCase ? (
-    <section className="report__sec report__sec--reason">
-      <h4>证据链</h4>
-      <p className="report__note">
-        {detailDone
-          ? '梳理已完成，结论已归档。'
-          : detailReady
-            ? '证据已归档，可以把经过理一遍。'
-            : '证据不足 · 还差一些记录'}
-      </p>
-      <button
-        type="button"
-        className={detailReady ? 'report__reason' : 'report__reason is-off'}
-        disabled={!detailReady}
-        onClick={() => useGame.getState().setReasonOpen(detailCase.id)}
-      >
-        {detailDone ? '查看结论' : '梳理案情'}
-      </button>
-    </section>
-  ) : null
+  const reasonBlock = (head = false) =>
+    detailCase ? (
+      <section className={`report__sec report__sec--reason${head ? ' is-head' : ''}`}>
+        <h4>证据链</h4>
+        <p className="report__note">
+          {detailDone
+            ? '梳理已完成，结论已归档。'
+            : detailReady
+              ? '证据已归档，可以把经过理一遍。'
+              : '证据不足 · 还差一些记录'}
+        </p>
+        <button
+          type="button"
+          className={detailReady ? 'report__reason' : 'report__reason is-off'}
+          disabled={!detailReady}
+          data-test="task-reason"
+          onClick={() => useGame.getState().setReasonOpen(detailCase.id)}
+        >
+          {detailDone ? '查看结论' : '梳理案情'}
+        </button>
+      </section>
+    ) : null
 
   // OA 首页的流程入口：可用性由标记决定，点进去才填表
   const dtestOn = flags['oa.dtest.available'] === true && flags['oa.dtest.submitted'] !== true
@@ -329,6 +331,17 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   const unreadOfThread = (id: string) => {
     const pending = id === thread && inboxLines(id, logs, flags).length === 0 ? 1 : 0
     return Math.max(0, inboxCount(id, logs, flags) + pending - seenOf(flags, id))
+  }
+
+  // 通讯列表里直接显示审讯阶段，避免“暂无消息”让人以为点进去也没内容
+  const interrogationStatus = (id: string) => {
+    if (id !== 'd8832' && id !== 'd9104') return null
+    const sub = subState(id, flags)
+    if (!sub) return null
+    if (sub.done) return { label: '已审讯', tone: 'is-done', preview: '审讯已完成' }
+    const progress = replaySub(id, flags).length
+    if (!progress) return { label: '待审讯', tone: 'is-wait', preview: '待审讯 · 点进去开始' }
+    return { label: '审讯中', tone: 'is-live', preview: '审讯中 · 继续' }
   }
 
   const chatUnread = threads.some((id) => unreadOfThread(id) > 0)
@@ -421,6 +434,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
               const msgs = inboxLines(id, logs, flags)
               const last = msgs[msgs.length - 1]
               const pending = id === thread && !last ? pendingLine(cursor) : null
+              const status = interrogationStatus(id)
               const unreadCount = unreadOfThread(id)
               const unread = unreadCount > 0
               return (
@@ -431,11 +445,14 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                       <span className="link-thread__name">
                         {p.name}
                         {p.role ? <em className="link-thread__role">{p.role}</em> : null}
+                        {status ? (
+                          <em className={`link-thread__status ${status.tone}`}>{status.label}</em>
+                        ) : null}
                       </span>
                       <span className="link-thread__time">{p.time}</span>
                     </span>
                     <span className="link-thread__last">
-                      {last?.text ?? pending ?? (id === 'sys' ? SYS_NOTICES[0].title : '暂无消息')}
+                      {last?.text ?? pending ?? status?.preview ?? (id === 'sys' ? SYS_NOTICES[0].title : '暂无消息')}
                     </span>
                   </span>
                   {unread ? <span className="link-thread__badge">{unreadCount > 99 ? '99+' : unreadCount}</span> : null}
@@ -614,7 +631,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                         data-test="task-reason"
                         onClick={() => {
                           playSe('open')
-                          useGame.getState().setReasonOpen(rid)
+                          setOpenTask(t.code)
                         }}
                       >
                         去推理
@@ -644,6 +661,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
                   priority={openTaskItem?.priority ?? '中'}
                 />
 
+                {reasonBlock(true)}
+
                 {openTaskItem?.background ? (
                   <section className="report__sec">
                     <h4>任务背景</h4>
@@ -667,7 +686,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
                 {openTask === MAIL_TASK_CODE ? <MailCrawl /> : null}
 
-                {reasonBlock}
+                {reasonBlock()}
               </>
             ) : (
             <>
@@ -678,6 +697,8 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
               from={`${BRIEF.from} · ${BRIEF.fromTitle}`}
               priority={BRIEF.priority}
             />
+
+            {reasonBlock(true)}
 
             <section className="report__sec">
               <h4>事故概述</h4>
@@ -750,7 +771,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
               <p className="report__note">{BRIEF.note}</p>
             </section>
 
-            {reasonBlock}
+            {reasonBlock()}
             </>
             )}
           </div>

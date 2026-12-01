@@ -242,6 +242,11 @@ async function main() {
   }
   await click('[data-test="task-reason"]', '推理')
   await sleep(700)
+  // 任务列表先进入详情，再从详情入口打开推理面板
+  if (!(await evaluate(`!!document.querySelector('.reason')`))) {
+    await click('[data-test="task-reason"]', '梳理案情')
+    await sleep(700)
+  }
   const answers = await evaluate(`window.__cases.find((c) => c.id === 'pantry').answers`)
   for (let i = 0; i < answers.length; i++) {
     await evaluate(`document.querySelectorAll('.reason__blank')[${i}]?.click()`)

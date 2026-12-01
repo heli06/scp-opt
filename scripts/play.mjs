@@ -101,6 +101,11 @@ const TABS = { chat: 0, task: 1, notice: 2, oa: 3, me: 4 }
 /** 大肥鱼的气泡会盖住桌面图标和页签，点之前先关掉 */
 async function dismissPet() {
   if (!(await evaluate(`!!document.querySelector('.pet-bubble')`))) return
+  // 推理气泡先点「等一下」，不要让它挡住页签
+  if (await clickSel('[data-test="pet-reason-wait"]')) {
+    await sleep(320)
+    return
+  }
   if (await clickSel('[data-test="pet-send"]')) {
     await sleep(350)
     return
@@ -604,6 +609,11 @@ async function solveReason(id) {
       }
       const opened = await clickText('[data-test="task-reason"]', '推理')
       await sleep(opened ? 700 : 500)
+      // 任务列表的按钮先打开任务详情；再从详情头部的入口进推理
+      if (opened && !(await reasonPanelOpen())) {
+        await evaluate(`document.querySelector('[data-test="task-reason"]')?.click()`)
+        await sleep(600)
+      }
       if (!opened && !(await reasonPanelOpen())) {
         if (VERBOSE) console.log('  [推理] 任务行上没有可点的「去推理」')
         return false

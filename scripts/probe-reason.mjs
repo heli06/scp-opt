@@ -131,6 +131,10 @@ async function main() {
   if (!hasGo) throw new Error('待推理状态，任务列表没有推理按钮')
   await clickSel('[data-test="task-reason"]')
   await sleep(700)
+  if (!(await evaluate(`!!document.querySelector('.reason')`))) {
+    await clickSel('[data-test="task-reason"]')
+    await sleep(700)
+  }
   await shot('reason-open')
 
   if (!(await evaluate(`!!document.querySelector('.reason')`))) throw new Error('没能打开推理面板')

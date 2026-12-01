@@ -3,7 +3,9 @@ import { playSe } from '../../core/audio'
 import { scale } from '../../core/speed'
 import { SCRIPT } from '../../core/script'
 import { useGame } from '../../core/store'
+import { canReason, isDone } from '../../core/reason'
 import { TERMS } from '../../data/ch02'
+import { CASES } from '../../data/reasoning'
 import { hintsAt } from '../../data/hints'
 import idleImg from '../../assets/assistant/idle.webp'
 import petIdleImg from '../../assets/assistant/pet-idle.webp'
@@ -65,7 +67,10 @@ export function Assistant({ ball }: { ball: boolean }) {
   const cursor = useGame((s) => s.cursor)
   const flags = useGame((s) => s.flags)
   const viewThread = useGame((s) => s.viewThread)
+  const uiOpenTask = useGame((s) => s.uiOpenTask)
   const stage = String(flags['stage'] ?? 'intro')
+  const activeReason = CASES.find((c) => canReason(flags, c) && !isDone(flags, c.id)) ?? null
+  const activeReasonId = activeReason?.id ?? null
   const [open, setOpen] = useState(
     () => import.meta.env.DEV && new URLSearchParams(window.location.search).get('petopen') === '1',
   )
@@ -77,6 +82,8 @@ export function Assistant({ ball }: { ball: boolean }) {
   const [bottom, setBottom] = useState(330)
   const [expr, setExpr] = useState<PetExpr>('idle')
   const [petHappy, setPetHappy] = useState(false)
+  const [reasonPromptOpen, setReasonPromptOpen] = useState(false)
+  const [reasonAutoDismissed, setReasonAutoDismissed] = useState<string | null>(null)
   const idleTimer = useRef<number | undefined>(undefined)
   const happyTimer = useRef<number | undefined>(undefined)
   const drag = useRef<{ y: number; from: number; moved: boolean; timer: number; active: boolean } | null>(null)
@@ -86,6 +93,12 @@ export function Assistant({ ball }: { ball: boolean }) {
   useEffect(() => {
     preloadPetArt()
   }, [])
+
+  // 案件切换或完成时，清掉上一案的“等一下”状态
+  useEffect(() => {
+    setReasonPromptOpen(false)
+    setReasonAutoDismissed(null)
+  }, [activeReasonId])
 
   // 换了大节点就把提示层数重置
   const sector = Math.floor(cursor / 6)
@@ -168,13 +181,6 @@ export function Assistant({ ball }: { ball: boolean }) {
       go: () => useGame.getState().setOpenReq('sylvia'),
     })
   }
-  if (flags['ch02.done'] === true && flags['reason.pantry.done'] !== true) {
-    tipQueue.push({
-      key: 'pet.said.pantry',
-      text: '主人，两份口供都到手了，要不要把案发经过理一遍？',
-      go: () => useGame.getState().setReasonOpen('pantry'),
-    })
-  }
   if (flags['oa.phish.available'] === true && flags['oa.phish.done'] !== true) {
     tipQueue.push({
       key: 'pet.said.college',
@@ -200,18 +206,17 @@ export function Assistant({ ball }: { ball: boolean }) {
   if (flags['read.lina.diary.fri'] === true && flags['meme.destroy'] !== true) {
     tipQueue.push({ key: 'pet.said.diary', text: '莉娜好像状态不太好呢……她能支撑多久？' })
   }
-  if (flags['read.lina.all'] === true && flags['reason.yinlang.done'] !== true) {
-    tipQueue.push({
-      key: 'pet.said.reason2',
-      text: '主人可以去推理面板进行推理了。当然，想再看看也可以。',
-      go: () => useGame.getState().setReasonOpen('yinlang'),
-    })
-  }
   // 带 doneKey 的是剧情必须回复的提示：只要 doneKey 没完成就一直留着，
   // 不再被 pet.said.* 的“知道了”标记挡住（老存档也能重新弹出来）。
   const mandatory = tipQueue.find((q) => q.doneKey && flags[q.doneKey] !== true) ?? null
-  const tip = mandatory ?? (open ? null : (tipQueue.find((q) => flags[q.key] !== true) ?? null))
+  // 推理阶段只让推理气泡和必答提示出现，普通提示等案件结束后再说
+  const tip = mandatory ?? (activeReason ? null : open ? null : (tipQueue.find((q) => flags[q.key] !== true) ?? null))
   const tipKey = tip?.key ?? null
+  const reasonPrompt =
+    !!activeReason &&
+    !mandatory &&
+    !open &&
+    (reasonPromptOpen || (!uiOpenTask && reasonAutoDismissed !== activeReason.id))
 
   const clearIdle = () => {
     if (idleTimer.current) {
@@ -253,17 +258,17 @@ export function Assistant({ ball }: { ball: boolean }) {
   }, [])
 
   useEffect(() => {
-    if (open || tipKey) {
+    if (open || tipKey || reasonPrompt) {
       clearIdle()
       setExpr('idle')
     } else {
       armIdle()
     }
-  }, [open, tipKey])
+  }, [open, tipKey, reasonPrompt])
 
   const shownExpr: PetExpr = petHappy
     ? 'happy'
-    : tip
+    : reasonPrompt || tip
       ? 'alert'
       : open
         ? mode === 'terms'
@@ -309,6 +314,33 @@ export function Assistant({ ball }: { ball: boolean }) {
     setMode('answer')
   }
 
+  const goReason = () => {
+    if (!activeReason) return
+    playSe('open')
+    setReasonAutoDismissed(activeReason.id)
+    setReasonPromptOpen(false)
+    setOpen(false)
+    useGame.getState().setReasonOpen(activeReason.id)
+  }
+
+  const waitReason = () => {
+    if (!activeReason) return
+    playSe('click')
+    setReasonAutoDismissed(activeReason.id)
+    setReasonPromptOpen(false)
+    setOpen(false)
+  }
+
+  const askOther = () => {
+    if (!activeReason) return
+    playSe('click')
+    setReasonAutoDismissed(activeReason.id)
+    setReasonPromptOpen(false)
+    setText('主人，有事叫我～')
+    setMode('menu')
+    setOpen(true)
+  }
+
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!ball) return
     armIdle()
@@ -343,6 +375,14 @@ export function Assistant({ ball }: { ball: boolean }) {
   /** 点球：必须回复的提示不能被吞掉，只把回复框留在原地 */
   const toggle = () => {
     playSe('open')
+    // 推理案件未完成时，点大肥鱼优先把推理提醒叫回来
+    if (activeReason && !mandatory) {
+      setOpen(false)
+      setReasonPromptOpen(true)
+      setReasonAutoDismissed(activeReason.id)
+      openedAt.current = performance.now()
+      return
+    }
     if (tip) {
       if (tip.doneKey) {
         setOpen(false)
@@ -436,7 +476,7 @@ export function Assistant({ ball }: { ball: boolean }) {
       )}
 
       {/* 手动打开的气泡才加遮罩；主动提示不加，避免吃掉玩家下一次点击 */}
-      {open && !tip ? (
+      {open && !tip && !reasonPrompt ? (
         <button
           className="pet-scrim"
           type="button"
@@ -449,9 +489,35 @@ export function Assistant({ ball }: { ball: boolean }) {
         />
       ) : null}
 
-      {open || tip ? (
+      {open || tip || reasonPrompt ? (
         <div className={ball ? 'pet-bubble is-ball' : 'pet-bubble'} style={ball ? { bottom: bottom + 96 } : undefined}>
-          {tip ? (
+          {reasonPrompt ? (
+            <>
+              <p className="pet-bubble__title">大肥鱼</p>
+              <p className="pet-bubble__text">主人，当前任务调查得差不多了，要开始推理吗？</p>
+              <div className="pet-bubble__acts">
+                <button
+                  type="button"
+                  className="pet-act is-primary"
+                  data-test="pet-reason-go"
+                  onClick={goReason}
+                >
+                  去推理
+                </button>
+                <button type="button" className="pet-act" data-test="pet-reason-wait" onClick={waitReason}>
+                  等一下
+                </button>
+                <button
+                  type="button"
+                  className="pet-act is-ghost"
+                  data-test="pet-reason-other"
+                  onClick={askOther}
+                >
+                  先问别的
+                </button>
+              </div>
+            </>
+          ) : tip ? (
             <>
               <p className="pet-bubble__title">大肥鱼</p>
               <p className="pet-bubble__text">{tip.text}</p>
