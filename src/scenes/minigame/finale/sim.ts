@@ -671,8 +671,8 @@ export function updateSim(sim: FinaleSim, dt: number) {
   if (sim.phase !== 'defense' && sim.phase !== 'rescue' && sim.phase !== 'done') separate(sim)
 }
 
-/** 点选半径：和 58px 的棋子对齐，留一点手指容错 */
-export const PICK_R = 38
+/** 点选半径：覆盖 58px 棋子并留出手机手指容错 */
+export const PICK_R = 56
 
 /** 在点击点附近挑一个敌人：范围内有多个才取最近 */
 export function pickEnemy(sim: FinaleSim, at: Pt): number | null {

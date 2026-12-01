@@ -305,6 +305,13 @@
   fill: rgba(228, 90, 80, 0.12);
   stroke: rgba(228, 90, 80, 0.42);
 }
+/* 电击枪可点击范围：和 PICK_R 一致，避免只看棋子大小误判 */
+.fn__pick {
+  fill: none;
+  stroke: rgba(150, 232, 255, 0.42);
+  stroke-width: 1.2;
+  stroke-dasharray: 5 7;
+}
 
 .fn__guard {
   position: absolute;

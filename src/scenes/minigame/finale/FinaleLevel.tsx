@@ -21,6 +21,7 @@ import {
 import {
   ZAP_CD,
   ZAP_RANGE,
+  PICK_R,
   RESCUE_ORIGIN,
   WAVE_DIR,
   pickEnemy,
@@ -325,6 +326,19 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
               />
               ),
             )}
+            {sim.taser && sim.phase !== 'rescue' && sim.phase !== 'done'
+              ? sim.enemies.map((e) =>
+                  e.down ? null : (
+                    <circle
+                      key={'pick' + e.id}
+                      className="fn__pick"
+                      cx={e.pos.x}
+                      cy={e.pos.y}
+                      r={PICK_R}
+                    />
+                  ),
+                )
+              : null}
             {sim.taser ? (
               <circle
                 className="fn__range"
