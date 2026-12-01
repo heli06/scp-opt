@@ -83,7 +83,7 @@
   padding: 8px 12px;
   border: 1px solid rgba(224, 82, 82, 0.5);
   color: #f0a0a0;
-  font-size: 14px;
+  font-size: 18px;
   letter-spacing: 0.12em;
   white-space: nowrap;
 }
@@ -210,10 +210,10 @@
 }
 .title__menu-sub {
   font-family: ui-monospace, monospace;
-  font-size: 14px;
+  font-size: 18px;
   font-style: normal;
   letter-spacing: 0.16em;
-  color: rgba(180, 215, 228, 0.45);
+  color: rgba(200, 225, 240, 0.6);
 }
 .title__menu-item.is-primary .title__menu-sub {
   color: rgba(127, 208, 232, 0.7);
@@ -274,7 +274,7 @@
   font-family: ui-monospace, monospace;
   font-size: 13px;
   letter-spacing: 0.12em;
-  color: rgba(180, 215, 228, 0.28);
+  color: rgba(200, 225, 240, 0.45);
 }
 
 .title__footer {
@@ -287,8 +287,8 @@
   align-items: center;
   gap: 14px 20px;
   font-family: ui-monospace, monospace;
-  font-size: 16px;
-  color: rgba(180, 215, 228, 0.45);
+  font-size: 22px;
+  color: rgba(200, 225, 240, 0.62);
 }
 .title__foot-btn,
 .title__link {
@@ -296,7 +296,7 @@
   background: transparent;
   padding: 4px 0;
   font: inherit;
-  color: rgba(180, 215, 228, 0.48);
+  color: rgba(200, 225, 240, 0.62);
   letter-spacing: 0.06em;
 }
 .title__foot-btn {
@@ -416,6 +416,23 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 21px;
   color: rgba(220, 232, 240, 0.85);
+}
+.title__speed {
+  display: flex;
+  gap: 8px;
+}
+.title__speed-btn {
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 22px;
+  color: rgba(220, 232, 240, 0.62);
+}
+.title__speed-btn.is-on {
+  border-color: rgba(127, 208, 232, 0.55);
+  background: rgba(63, 169, 201, 0.16);
+  color: #d6f4ff;
 }
 .title__switch {
   flex: none;

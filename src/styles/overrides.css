@@ -4,8 +4,8 @@
   --fs-title: 34px;
   --fs-body: 32px;
   --fs-sub: 27px;
-  --fs-note: 23px;
-  --fs-time: 21px;
+  --fs-note: 26px;
+  --fs-time: 24px;
   --fs-display: 42px;
   --fs-hero: 48px;
   --fs-mega: 72px;
@@ -382,3 +382,36 @@
 .mg-op-art { width: 100%; height: 100%; display: block; }
 .mg-op-art { animation: droneOpBreathe 2.8s ease-in-out infinite; }
 .mg-guard-art { filter: drop-shadow(0 0 7px rgba(255, 190, 110, 0.2)); }
+
+/* 可读性：次要信息不再压到几乎看不见 */
+.wx__row-last,
+.link-thread__last {
+  color: rgba(200, 215, 225, 0.64);
+}
+.link-thread__time,
+.mailitem__time {
+  color: rgba(210, 225, 235, 0.58);
+}
+.mailitem__preview {
+  color: rgba(220, 233, 242, 0.62);
+}
+.task-card__code {
+  color: rgba(200, 225, 240, 0.62);
+}
+.map__hint,
+.fn__hint {
+  color: rgba(190, 220, 235, 0.58);
+}
+.cine__hint {
+  color: rgba(225, 238, 247, 0.62);
+}
+.link-sub {
+  color: rgba(200, 225, 240, 0.6);
+}
+.chat__time,
+.chat__sys {
+  color: rgba(200, 215, 225, 0.58);
+}
+.wx__time {
+  color: #8a8a8a;
+}

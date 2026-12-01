@@ -3,7 +3,7 @@ import { SCRIPT } from './script'
 import { loadSave, persistNow } from './save'
 import { SYS_NOTICES } from '../data/sys'
 import { THREADS } from '../data/link'
-import { scale } from './speed'
+import { scale, textDelay } from './speed'
 import { minuteOf } from './chatTime'
 import { blankCount, caseOf } from '../data/reasoning'
 import { firstWrong, slotsOf, wrongCount } from './reason'
@@ -438,7 +438,7 @@ function peekChat(from: number): string {
 
 /** 说话前的停顿：按字数浮动，短句也不至于一闪而过 */
 function speechDelay(text: string): number {
-  return scale(text ? 900 + Math.min(700, text.length * 20) : 520)
+  return textDelay(text ? 900 + Math.min(2400, text.length * 50) : 520)
 }
 
 let timerSlot: ReturnType<typeof setTimeout> | undefined

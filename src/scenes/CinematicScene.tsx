@@ -2,11 +2,8 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { useGame } from '../core/store'
 import { playBgm, playSe } from '../core/audio'
 import { lmaScene } from '../lumimaker-audio'
-import { scale } from '../core/speed'
+import { readingDelay, scale, textDelay } from '../core/speed'
 import talkImg from '../assets/assistant/talk.webp'
-
-/** 每行字幕之间的间隔 */
-const LINE_INTERVAL = 1500
 
 export function CinematicScene() {
   const cinematic = useGame((s) => s.cinematic)
@@ -36,27 +33,20 @@ function SubtitleCinematic({ lines, onNext }: { lines: string[]; onNext: () => v
 
   useEffect(() => {
     setShown(1)
-    if (total <= 1) return
-    const id = window.setInterval(() => {
-      setShown((n) => {
-        if (n >= total) {
-          window.clearInterval(id)
-          return n
-        }
-        return n + 1
-      })
-    }, LINE_INTERVAL)
-    return () => window.clearInterval(id)
-  }, [key, total])
+  }, [key])
+
+  useEffect(() => {
+    if (shown >= total) return
+    const line = lines[shown - 1] ?? ''
+    const id = window.setTimeout(() => setShown((n) => Math.min(total, n + 1)), readingDelay(line))
+    return () => window.clearTimeout(id)
+  }, [shown, total, key])
 
   const complete = shown >= total
 
   const tap = () => {
+    if (!complete) return
     playSe('click')
-    if (!complete) {
-      setShown(total)
-      return
-    }
     onNext()
   }
 
@@ -84,19 +74,20 @@ function PetCinematic({ lines, onNext }: { lines: string[]; onNext: () => void }
 
   useEffect(() => {
     setShown(1)
-    if (total <= 1) return
-    const id = window.setInterval(() => setShown((n) => Math.min(total, n + 1)), LINE_INTERVAL)
-    return () => window.clearInterval(id)
-  }, [key, total])
+  }, [key])
+
+  useEffect(() => {
+    if (shown >= total) return
+    const line = lines[shown - 1] ?? ''
+    const id = window.setTimeout(() => setShown((n) => Math.min(total, n + 1)), readingDelay(line))
+    return () => window.clearTimeout(id)
+  }, [shown, total, key])
 
   const complete = shown >= total
 
   const tap = () => {
+    if (!complete) return
     playSe('click')
-    if (!complete) {
-      setShown(total)
-      return
-    }
     onNext()
   }
 
@@ -133,22 +124,20 @@ function TypeCinematic({ text, sub, onNext }: { text: string; sub?: string; onNe
         }
         return n + 1
       })
-    }, 55)
+    }, textDelay(60))
     return () => window.clearInterval(id)
   }, [text])
 
   const done = shown >= text.length
 
   const tap = () => {
-    if (!done) {
-      setShown(text.length)
-      return
-    }
+    if (!done) return
+    playSe('click')
     onNext()
   }
 
   return (
-    <div className="cine" onClick={tap}>
+    <div className="cine cine--type" onClick={tap}>
       <div className="cine__top">
         <span className="cine__tag">杭州 · 栖霞岭路</span>
       </div>

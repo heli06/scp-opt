@@ -3,6 +3,7 @@ import { useGame } from '../core/store'
 import { CHAPTERS, SCRIPT } from '../core/script'
 import { useSceneAudio } from '../core/useSceneAudio'
 import { isBgmEnabled, isSeEnabled, playSe, setBgmEnabled, setSeEnabled } from '../core/audio'
+import { getTextSpeed, setTextSpeed, type TextSpeed } from '../core/speed'
 import { lmaScene } from '../lumimaker-audio'
 import wallpaper from '../assets/wallpaper/bg.jpg'
 import pkg from '../../package.json'
@@ -114,6 +115,7 @@ export function TitleScene() {
   const [modal, setModal] = useState<Modal>(null)
   const [bgm, setBgm] = useState<boolean>(() => isBgmEnabled())
   const [se, setSe] = useState<boolean>(() => isSeEnabled())
+  const [textSpeed, setTextSpeedState] = useState<TextSpeed>(() => getTextSpeed())
   const [full, setFull] = useState<boolean>(() => typeof document !== 'undefined' && !!document.fullscreenElement)
   const menuRef = useRef<HTMLElement | null>(null)
   const lastFocus = useRef<HTMLElement | null>(null)
@@ -390,6 +392,33 @@ export function TitleScene() {
               <span />
             </button>
           </div>
+          <div className="title__setting">
+            <span>文字速度</span>
+            <div className="title__speed" role="group" aria-label="文字速度">
+              {(
+                [
+                  ['slow', '慢'],
+                  ['normal', '标准'],
+                  ['fast', '快'],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  className={textSpeed === value ? 'title__speed-btn is-on' : 'title__speed-btn'}
+                  type="button"
+                  data-test={`title-speed-${value}`}
+                  aria-pressed={textSpeed === value}
+                  onClick={() => {
+                    playSe('click')
+                    setTextSpeed(value)
+                    setTextSpeedState(value)
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           <button className="title__setting-row" type="button" onClick={toggleFull}>
             <span>全屏</span>
             <em>{full ? '开' : '关'}</em>
@@ -409,7 +438,7 @@ export function TitleScene() {
             <li>点击屏幕或对话区域推进剧情。</li>
             <li>手机里的应用、通知、任务和推理面板是主要玩法。</li>
             <li>进度会自动保存；下次从标题页点「继续游戏」。</li>
-            <li>设置里可以关闭 BGM / 音效。</li>
+            <li>设置里可以关闭 BGM / 音效，或调整文字速度。</li>
             <li>卡关时点桌面上的大肥鱼，或查看任务与推理面板。</li>
           </ul>
           <div className="title__card-actions">
