@@ -16,24 +16,14 @@ export function scale(ms: number): number {
 
 export type TextSpeed = 'slow' | 'normal' | 'fast'
 
-const TEXT_SPEED_KEY = 'scp-opt.text-speed'
 const TEXT_SPEED_FACTOR: Record<TextSpeed, number> = {
   slow: 1.35,
   normal: 1,
   fast: 0.8,
 }
 
-function readTextSpeed(): TextSpeed {
-  if (typeof window === 'undefined') return 'normal'
-  try {
-    const value = window.localStorage.getItem(TEXT_SPEED_KEY)
-    return value === 'slow' || value === 'fast' ? value : 'normal'
-  } catch {
-    return 'normal'
-  }
-}
-
-let currentTextSpeed: TextSpeed = readTextSpeed()
+/** 文字速度跟着游戏存档走，读档时由 store 恢复；这里只保留当前会话的值 */
+let currentTextSpeed: TextSpeed = 'normal'
 
 export function getTextSpeed(): TextSpeed {
   return currentTextSpeed
@@ -41,12 +31,6 @@ export function getTextSpeed(): TextSpeed {
 
 export function setTextSpeed(value: TextSpeed): void {
   currentTextSpeed = value
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(TEXT_SPEED_KEY, value)
-  } catch {
-    /* 隐私模式下无法写入，只影响本次会话 */
-  }
 }
 
 /** 过场文字、聊天停顿都按玩家选择的文字速度缩放 */

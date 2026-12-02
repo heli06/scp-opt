@@ -1,7 +1,7 @@
 {
   "name": "降本增效",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "《降本增效》— SCP 基金会题材网页解谜游戏",
   "scripts": {

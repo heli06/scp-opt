@@ -73,10 +73,14 @@ export type Step =
   | { t: 'badend'; id?: string; title?: string; lines?: string[] }
   | { t: 'end'; title: string; lines?: string[] }
 
+import type { TextSpeed } from './speed'
+
 export interface SaveData {
   v: number
   cursor: number
   flags: Flags
+  /** 文字速度偏好，旧存档没有时按 normal */
+  textSpeed?: TextSpeed
 }
 
 export const SAVE_VERSION = 1

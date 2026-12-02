@@ -3,7 +3,7 @@ import { SCRIPT } from './script'
 import { loadSave, persistNow } from './save'
 import { SYS_NOTICES } from '../data/sys'
 import { THREADS } from '../data/link'
-import { scale, chatPause } from './speed'
+import { scale, chatPause, getTextSpeed, setTextSpeed } from './speed'
 import { minuteOf } from './chatTime'
 import { blankCount, caseOf } from '../data/reasoning'
 import { firstWrong, slotsOf, wrongCount } from './reason'
@@ -340,6 +340,8 @@ interface GameStore extends View {
   startNew(): void
   startContinue(): void
   backToTitle(): void
+  /** 设置页改文字速度后立刻写进存档 */
+  persistTextSpeed(): void
   boot(): Promise<void>
   advance(): void
   choose(index: number): void
@@ -727,6 +729,9 @@ export const useGame = create<GameStore>((set, get) => ({
       cursor = Math.min(result.data.cursor, SCRIPT.length - 1)
       flags = result.data.flags ?? {}
     }
+    // 文字速度是存档里的偏好，旧档没有就按正常速度
+    const savedSpeed = validSave && result.data ? result.data.textSpeed : undefined
+    setTextSpeed(savedSpeed === 'slow' || savedSpeed === 'fast' ? savedSpeed : 'normal')
 
     if (import.meta.env.DEV) {
       const raw = params.get('step')
@@ -777,7 +782,7 @@ export const useGame = create<GameStore>((set, get) => ({
     if (screen === 'game') resumeAfterLoad()
 
     if (wantReset && saveable) {
-      void persistNow({ v: SAVE_VERSION, cursor: 0, flags: {} })
+      void persistNow({ v: SAVE_VERSION, cursor: 0, flags: {}, textSpeed: getTextSpeed() })
     }
   },
 
@@ -803,7 +808,7 @@ export const useGame = create<GameStore>((set, get) => ({
       screen: 'game',
       hasSave: true,
     })
-    if (get().saveable) void persistNow({ v: SAVE_VERSION, cursor: resolved.idx, flags: resolved.flags })
+    if (get().saveable) void persistNow({ v: SAVE_VERSION, cursor: resolved.idx, flags: resolved.flags, textSpeed: getTextSpeed() })
     scheduleNext(resolved.idx)
   },
 
@@ -824,10 +829,15 @@ export const useGame = create<GameStore>((set, get) => ({
     resumeAfterLoad()
   },
 
+  persistTextSpeed() {
+    const { cursor, flags, saveable } = get()
+    if (saveable) void persistNow({ v: SAVE_VERSION, cursor, flags, textSpeed: getTextSpeed() })
+  },
+
   backToTitle() {
     const { cursor, flags, saveable } = get()
     clearPending()
-    if (saveable) void persistNow({ v: SAVE_VERSION, cursor, flags })
+    if (saveable) void persistNow({ v: SAVE_VERSION, cursor, flags, textSpeed: getTextSpeed() })
     set({
       screen: 'title',
       hasSave: true,
@@ -1173,7 +1183,7 @@ export const useGame = create<GameStore>((set, get) => ({
 
     const now = get()
     if (now.saveable) {
-      void persistNow({ v: SAVE_VERSION, cursor: now.cursor, flags: now.flags })
+      void persistNow({ v: SAVE_VERSION, cursor: now.cursor, flags: now.flags, textSpeed: getTextSpeed() })
     }
   },
 

@@ -565,3 +565,73 @@
     transition: none;
   }
 }
+
+/* 联系作者：群号一行，赞赏码占满下方的横向空间 */
+.title__card.is-wide {
+  max-width: 700px;
+  max-height: 1100px;
+  padding: 30px 32px 26px;
+}
+.title__contact {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 18px 0 6px;
+}
+.title__contact-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.title__contact-label {
+  margin: 0;
+  font-size: var(--fs-sub);
+  letter-spacing: 0.08em;
+  color: rgba(190, 220, 240, 0.6);
+}
+.title__contact-number {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 32px;
+  letter-spacing: 0.04em;
+  color: #7fd0e8;
+  word-break: break-all;
+}
+.title__copy {
+  flex: none;
+  padding: 10px 18px;
+  border: 1px solid rgba(127, 208, 232, 0.45);
+  border-radius: 4px;
+  background: rgba(63, 169, 201, 0.14);
+  color: #d6f4ff;
+  font: inherit;
+  font-size: 19px;
+  cursor: pointer;
+}
+.title__copy:hover,
+.title__copy:focus-visible {
+  border-color: #7fd0e8;
+  outline: none;
+}
+.title__contact-qr {
+  margin: 0;
+  padding: 12px 12px 10px;
+  border-radius: 10px;
+  background: #f4fbff;
+  text-align: center;
+}
+.title__contact-qr img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #fff;
+}
+.title__contact-qr figcaption {
+  margin-top: 8px;
+  font-size: var(--fs-sub);
+  letter-spacing: 0.06em;
+  color: #14232e;
+}

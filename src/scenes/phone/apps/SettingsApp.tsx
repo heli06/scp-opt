@@ -3,7 +3,7 @@ import { isBgmEnabled, isSeEnabled, playSe, setBgmEnabled, setSeEnabled } from '
 import { getTextSpeed, setTextSpeed, type TextSpeed } from '../../../core/speed'
 import { useGame } from '../../../core/store'
 
-/** 手机设置：BGM / 音效开关与文字速度，存在本机 */
+/** 手机设置：BGM / 音效开关与文字速度；文字速度随存档保存 */
 export function SettingsApp({ onBack }: { onBack: () => void }) {
   const [bgm, setBgm] = useState<boolean>(() => isBgmEnabled())
   const [se, setSe] = useState<boolean>(() => isSeEnabled())
@@ -97,6 +97,7 @@ export function SettingsApp({ onBack }: { onBack: () => void }) {
                   playSe('click')
                   setTextSpeed(value)
                   setTextSpeedState(value)
+                  useGame.getState().persistTextSpeed()
                 }}
               >
                 {label}
@@ -129,7 +130,7 @@ export function SettingsApp({ onBack }: { onBack: () => void }) {
         </button>
       </div>
 
-      <p className="set__note">音频设置只在本次打开期间有效；文字速度会保存到本机。</p>
+      <p className="set__note">音频设置只在本次打开期间有效；文字速度会随存档保存。</p>
     </div>
   )
 }

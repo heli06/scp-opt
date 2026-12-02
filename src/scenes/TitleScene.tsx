@@ -6,6 +6,7 @@ import { isBgmEnabled, isSeEnabled, playSe, setBgmEnabled, setSeEnabled } from '
 import { getTextSpeed, setTextSpeed, type TextSpeed } from '../core/speed'
 import { lmaScene } from '../lumimaker-audio'
 import pkg from '../../package.json'
+import { ContactContent, hasContact } from '@contact'
 
 const CHAPTER_TITLES: Record<string, string> = {
   ch01: '报到',
@@ -26,7 +27,7 @@ function chapterInfo(cursor: number) {
   return { index, title: CHAPTER_TITLES[c.id] ?? c.label }
 }
 
-type Modal = 'new' | 'settings' | 'help' | 'credits' | 'content' | null
+type Modal = 'new' | 'settings' | 'help' | 'credits' | 'content' | 'contact' | null
 
 function WarningList() {
   return (
@@ -43,12 +44,14 @@ function TitleModal({
   kicker,
   title,
   danger,
+  wide,
   onClose,
   children,
 }: {
   kicker: string
   title: string
   danger?: boolean
+  wide?: boolean
   onClose: () => void
   children: ReactNode
 }) {
@@ -89,7 +92,11 @@ function TitleModal({
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div ref={cardRef} className={danger ? 'title__card is-danger' : 'title__card'} onKeyDown={onKeyDown}>
+      <div
+        ref={cardRef}
+        className={(danger ? 'title__card is-danger' : 'title__card') + (wide ? ' is-wide' : '')}
+        onKeyDown={onKeyDown}
+      >
         <p className="title__card-kicker">{kicker}</p>
         <h2 className="title__card-h" id="title-modal-title">
           {title}
@@ -265,13 +272,20 @@ export function TitleScene() {
           <em className="title__menu-sub">HOW TO PLAY</em>
         </button>
         <button className="title__menu-item" type="button" data-test="title-credits" onClick={() => openModal('credits')}>
-          <span className="title__menu-label">制作人员</span>
-          <em className="title__menu-sub">CREDITS</em>
+          <span className="title__menu-label">版权相关</span>
+          <em className="title__menu-sub">COPYRIGHT</em>
         </button>
-        <button className="title__menu-item" type="button" data-test="title-content" onClick={() => openModal('content')}>
-          <span className="title__menu-label">内容提示</span>
-          <em className="title__menu-sub">CONTENT ADVISORY</em>
-        </button>
+        {hasContact ? (
+          <button
+            className="title__menu-item"
+            type="button"
+            data-test="title-contact"
+            onClick={() => openModal('contact')}
+          >
+            <span className="title__menu-label">联系作者</span>
+            <em className="title__menu-sub">CONTACT</em>
+          </button>
+        ) : null}
       </nav>
 
       <aside className="title__save">
@@ -314,11 +328,8 @@ export function TitleScene() {
           {full ? '退出全屏' : '全屏'}
         </button>
         <span className="title__ver">v{pkg.version}</span>
-        <button className="title__link" type="button" onClick={() => openModal('content')}>
+        <button className="title__link" type="button" data-test="title-content" onClick={() => openModal('content')}>
           内容提示
-        </button>
-        <button className="title__link" type="button" onClick={() => openModal('credits')}>
-          制作人员
         </button>
       </footer>
 
@@ -358,6 +369,17 @@ export function TitleScene() {
           <div className="title__card-actions">
             <button className="title__btn is-primary" type="button" onClick={closeModal}>
               知道了
+            </button>
+          </div>
+        </TitleModal>
+      ) : null}
+
+      {modal === 'contact' && hasContact ? (
+        <TitleModal kicker="CONTACT / SUPPORT" title="联系作者" wide onClose={closeModal}>
+          <ContactContent />
+          <div className="title__card-actions">
+            <button className="title__btn is-primary" type="button" onClick={closeModal}>
+              关闭
             </button>
           </div>
         </TitleModal>
@@ -449,7 +471,7 @@ export function TitleScene() {
       ) : null}
 
       {modal === 'credits' ? (
-        <TitleModal kicker="CREDITS" title="制作人员" onClose={closeModal}>
+        <TitleModal kicker="COPYRIGHT" title="版权相关" onClose={closeModal}>
           <div className="title__credits">
             <p>《降本增效》· SCP 基金会同人互动小说</p>
             <p>
