@@ -5,7 +5,8 @@ import { useGame } from '../../../core/store'
 import { seenKey, seenOf } from '../../../core/unread'
 import { inboxCount, inboxLines, pendingLine } from '../../../core/inbox'
 import { SYS_NOTICES } from '../../../data/sys'
-import { MANUAL, NOTICES, PROFILE } from '../../../data/link'
+import { MANUAL } from '../../../data/glossary'
+import { NOTICES, PROFILE } from '../../../data/link'
 import { AFTER_DOCS } from '../../../data/after'
 import { AfterDocSheet } from './AfterDocSheet'
 import { BRIEF } from '../../../data/ch02'
@@ -376,6 +377,27 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
     setOpenEntry(null)
   }
 
+  // 顶部唯一的返回键：先关最上面一层，全关完再回桌面
+  const goBack = () => {
+    playSe('click')
+    if (openEntry) return closeEntry()
+    if (zoom) return setZoom(null)
+    if (oaForm) return setOaForm(null)
+    if (openTask) return setOpenTask(null)
+    if (openThread) return setOpenThread(null)
+    onBack()
+  }
+  const backLabel =
+    openEntry || zoom
+      ? '返回上一级'
+      : oaForm
+        ? '返回 OA 首页'
+        : openTask
+          ? '返回任务列表'
+          : openThread
+            ? '返回通讯列表'
+            : '返回桌面'
+
   // 看档案时把大肥鱼收起来，别挡住正文
   useEffect(() => {
     useGame.getState().setDocOpen(afterDoc !== undefined)
@@ -391,7 +413,7 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
   return (
     <div className="link">
       <div className="link__top">
-        <button className="link__back" type="button" onClick={onBack} aria-label="返回">
+        <button className="link__back" type="button" onClick={goBack} aria-label={backLabel} title={backLabel}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <path d="M15 5l-7 7 7 7" />
           </svg>
@@ -465,9 +487,6 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
         {tab === 'chat' && openThread && meta ? (
           <div className="link-chat">
             <div className="link-chat__head">
-              <button className="link-chat__back" type="button" onClick={() => setOpenThread(null)}>
-                ‹ 通讯
-              </button>
               <span className="link-chat__who">{meta.name}</span>
               <span className={meta.voice ? 'link-chat__live' : 'link-chat__online'}>
                 {meta.voice ? (
@@ -647,10 +666,6 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
 
         {tab === 'task' && openTask ? (
           <div className="link-pane">
-            <button className="link-chat__back link-chat__back--top" type="button" onClick={() => setOpenTask(null)}>
-              ‹ 任务列表
-            </button>
-
             {openTask !== BRIEF.code ? (
               <>
                 <TaskHead
@@ -818,20 +833,11 @@ export function SCPLinkApp({ onBack }: { onBack: () => void }) {
         {tab === 'oa' ? (
           <div className="link-pane">
             {oaForm ? (
-              <>
-                <button
-                  className="link-chat__back link-chat__back--top"
-                  type="button"
-                  onClick={() => setOaForm(null)}
-                >
-                  ‹ OA 首页
-                </button>
-                <OAPanel
-                  form={oaForm}
-                  tasks={tasks.map((t) => `${t.code} ${t.title}`)}
-                  onClose={() => setOaForm(null)}
-                />
-              </>
+              <OAPanel
+                form={oaForm}
+                tasks={tasks.map((t) => `${t.code} ${t.title}`)}
+                onClose={() => setOaForm(null)}
+              />
             ) : (
               <>
                 <div className="link-oa">

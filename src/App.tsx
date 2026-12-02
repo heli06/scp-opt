@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { Stage } from './ui/Stage'
 import { useGame } from './core/store'
 import { schedulePersist } from './core/save'
@@ -12,9 +12,12 @@ import { MapScene } from './scenes/map/MapScene'
 import { MinigameScene } from './scenes/minigame/MinigameScene'
 import { TakeoverScene } from './scenes/TakeoverScene'
 import { EndScene } from './scenes/EndScene'
-import { DebugMenu } from './ui/DebugMenu'
 import { SCRIPT } from './core/script'
 import { CASES } from './data/reasoning'
+
+const DebugMenu = import.meta.env.DEV
+  ? lazy(() => import('./ui/DebugMenu').then((m) => ({ default: m.DebugMenu })))
+  : null
 
 if (import.meta.env.DEV) {
   const w = window as unknown as Record<string, unknown>
@@ -68,7 +71,11 @@ export default function App() {
           {scene === 'end' && <EndScene />}
         </>
       )}
-      <DebugMenu />
+      {DebugMenu ? (
+        <Suspense fallback={null}>
+          <DebugMenu />
+        </Suspense>
+      ) : null}
     </Stage>
   )
 }

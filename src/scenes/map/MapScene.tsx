@@ -25,6 +25,8 @@ const SPEED = 250 // px/s
 // 气泡出现后的极短时间内不翻页，避免同一次点击既走路又跳过台词。
 // 这个值不能大：玩家连点时如果一直不翻页，会觉得"点什么都没反应"。
 const BUBBLE_GUARD = 250
+/** 桌面玩家常按的移动键：按了只提示，不改变操作方式 */
+const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
 
 interface Runtime {
   mapId: string
@@ -100,6 +102,9 @@ export function MapScene() {
   const doorHintRef = useRef('')
   // 被保安发现：停下来，给一个重来的按钮
   const [caught, setCaught] = useState(false)
+  const [keyTip, setKeyTip] = useState(false)
+  const keyTipAt = useRef(0)
+  const keyTipTimer = useRef<number | undefined>(undefined)
   const caughtRef = useRef(false)
   const nearRef = useRef(false)
   // ?debug=1 时在屏幕上显示坐标，方便玩家把"卡在哪"直接告诉我
@@ -133,6 +138,24 @@ export function MapScene() {
   useEffect(() => {
     lmaScene(indoor ? 'company' : 'alley')
   }, [indoor])
+
+  // 桌面玩家习惯按 WASD：只提醒“鼠标点击移动”，不接管按键
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || !MOVE_KEYS.has(e.code)) return
+      const now = performance.now()
+      if (keyTipAt.current > 0 && now - keyTipAt.current < 3600) return
+      keyTipAt.current = now
+      setKeyTip(true)
+      if (keyTipTimer.current) window.clearTimeout(keyTipTimer.current)
+      keyTipTimer.current = window.setTimeout(() => setKeyTip(false), 1800)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      if (keyTipTimer.current) window.clearTimeout(keyTipTimer.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (!shifted) return
@@ -604,6 +627,7 @@ export function MapScene() {
                   ? '按一下墙'
                   : '点击地面移动'}
       </div>
+      {keyTip ? <div className="map__toast">鼠标点击移动</div> : null}
       {debugHud && hud ? <div className="map__hud">{hud}</div> : null}
 
       {caught ? (

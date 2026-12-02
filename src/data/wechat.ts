@@ -42,11 +42,6 @@ export const TUTU_CHAT: WxLine[] = [
   { who: 'me', text: '那可就太糟糕了', time: '11月24日 22:49' },
 ]
 
-export const ZHOU_CHAT: WxLine[] = [
-  { who: 'other', name: '老周', text: '李原，你那边的活儿什么时候结？', time: '11月23日 18:20' },
-  { who: 'me', text: '快了，先扛着。', time: '11月23日 18:44' },
-]
-
 export const GROUP_NAME = '我们都是奶龙'
 
 export type GroupGate = 'group.day1' | 'group.day2' | 'group.day3' | 'after.start'

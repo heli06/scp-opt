@@ -5,7 +5,6 @@ import { useSceneAudio } from '../core/useSceneAudio'
 import { isBgmEnabled, isSeEnabled, playSe, setBgmEnabled, setSeEnabled } from '../core/audio'
 import { getTextSpeed, setTextSpeed, type TextSpeed } from '../core/speed'
 import { lmaScene } from '../lumimaker-audio'
-import wallpaper from '../assets/wallpaper/bg.jpg'
 import pkg from '../../package.json'
 
 const CHAPTER_TITLES: Record<string, string> = {
@@ -210,7 +209,7 @@ export function TitleScene() {
 
   return (
     <div className="title">
-      <div className="title__bg" style={{ backgroundImage: `url(${wallpaper})` }} />
+      <div className="title__bg" />
       <div className="title__scrim" />
       <div className="title__scan" />
 

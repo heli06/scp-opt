@@ -642,6 +642,28 @@
   padding: 18px 20px; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px;
   background: rgba(255,255,255,0.04);
 }
+.set__row--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+.set__speed {
+  display: flex;
+  gap: 8px;
+}
+.set__speed-btn {
+  flex: 1;
+  padding: 12px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: var(--fs-sub);
+  color: rgba(220, 232, 240, 0.62);
+}
+.set__speed-btn.is-on {
+  border-color: rgba(127, 208, 232, 0.55);
+  background: rgba(63, 169, 201, 0.16);
+  color: #d6f4ff;
+}
 .set__main { display: flex; flex-direction: column; gap: 5px; }
 .set__name { font-size: var(--fs-body); color: #e6f0f8; }
 .set__desc { font-size: var(--fs-note); color: rgba(200,215,225,0.5); }

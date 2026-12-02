@@ -780,7 +780,7 @@
   position: absolute;
   right: 12px;
   top: 142px;
-  width: 42px;
+  width: 120px;
   height: 212px;
   z-index: 10;
   pointer-events: none;
@@ -788,7 +788,7 @@
 
 .drone__rail-line {
   position: absolute;
-  left: 5px;
+  right: 5px;
   top: 6px;
   bottom: 6px;
   width: 1px;
@@ -797,10 +797,12 @@
 
 .drone__rail-node {
   position: absolute;
-  left: 0;
+  right: 0;
   height: 20px;
   display: flex;
+  flex-direction: row-reverse;
   align-items: center;
+  justify-content: flex-start;
   gap: 6px;
   white-space: nowrap;
 }
@@ -818,6 +820,7 @@
   font-size: var(--fs-time);
   color: rgba(150, 180, 200, 0.38);
   letter-spacing: 0.08em;
+  text-align: right;
 }
 
 .drone__rail-node.is-now i {
@@ -928,6 +931,11 @@
   z-index: 15;
   text-align: center;
   pointer-events: none;
+  transition: opacity 0.55s ease;
+}
+
+.drone__caption.is-out {
+  opacity: 0;
 }
 
 .drone__caption p {

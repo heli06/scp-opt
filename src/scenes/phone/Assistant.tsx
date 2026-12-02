@@ -4,7 +4,7 @@ import { scale } from '../../core/speed'
 import { SCRIPT } from '../../core/script'
 import { useGame } from '../../core/store'
 import { canReason, isDone } from '../../core/reason'
-import { TERMS } from '../../data/ch02'
+import { TERMS } from '../../data/glossary'
 import { CASES } from '../../data/reasoning'
 import { hintsAt } from '../../data/hints'
 import idleImg from '../../assets/assistant/idle.webp'
@@ -79,7 +79,7 @@ export function Assistant({ ball }: { ball: boolean }) {
   )
   const [text, setText] = useState('主人，有事叫我～')
   const [level, setLevel] = useState(0)
-  const [bottom, setBottom] = useState(330)
+  const [bottom, setBottom] = useState(390)
   const [expr, setExpr] = useState<PetExpr>('idle')
   const [petHappy, setPetHappy] = useState(false)
   const [reasonPromptOpen, setReasonPromptOpen] = useState(false)
@@ -490,7 +490,7 @@ export function Assistant({ ball }: { ball: boolean }) {
       ) : null}
 
       {open || tip || reasonPrompt ? (
-        <div className={ball ? 'pet-bubble is-ball' : 'pet-bubble'} style={ball ? { bottom: bottom + 96 } : undefined}>
+        <div className={ball ? 'pet-bubble is-ball' : 'pet-bubble'} style={ball ? { bottom: bottom + 36 } : undefined}>
           {reasonPrompt ? (
             <>
               <p className="pet-bubble__title">大肥鱼</p>
@@ -630,6 +630,18 @@ export function Assistant({ ball }: { ball: boolean }) {
               </div>
             </>
           )}
+          {ball ? (
+            <svg className="pet-bubble__tail" viewBox="0 0 24 30" aria-hidden="true">
+              <path d="M0 0 L22 15 L0 30 Z" fill="#0a1016" />
+              <path
+                d="M0 0 L22 15 L0 30"
+                fill="none"
+                stroke="rgba(127,208,232,0.45)"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+            </svg>
+          ) : null}
         </div>
       ) : null}
     </>

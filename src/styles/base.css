@@ -269,3 +269,52 @@ button {
   }
 }
 
+/* ---------- 滚动条：只改舞台里的滚动容器，不动 body 和浏览器全局 ---------- */
+/* 触摸设备交给系统 overlay，不接管；桌面鼠标设备才画细滑块 */
+@media (hover: hover) and (pointer: fine) {
+  /* Firefox 只认这两个标准属性；Chromium 里写上它们会盖掉下面的 6px 细滑块 */
+  @supports (-moz-appearance: none) {
+    .stage * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(127, 208, 232, 0.22) transparent;
+    }
+  }
+
+  .stage *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .stage *::-webkit-scrollbar-track,
+  .stage *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .stage *::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(127, 208, 232, 0.22);
+  }
+
+  .stage *::-webkit-scrollbar-thumb:hover {
+    background: rgba(127, 208, 232, 0.4);
+  }
+}
+
+/* 长列表 / 长文：滚动条出现或消失时不留跳动 */
+.link__body,
+.link-chat__msgs,
+.link-sheet__card,
+.doc-scroll,
+.reason__body,
+.reason__bank,
+.wx__body,
+.lina__body,
+.mailapp__list,
+.maildetail__scroll,
+.store__body,
+.tb__grid,
+.ding__list,
+.dbg__panel {
+  scrollbar-gutter: stable;
+}
+

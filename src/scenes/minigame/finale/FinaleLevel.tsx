@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { lmaMe, lmaScene } from '../../../lumimaker-audio'
-import { GuardArt, OperatorArt, ShieldArt } from '../art'
+import { AnchorArt, CardReaderArt, GuardArt, OperatorArt, ShieldArt, TaserArt } from '../art'
 import { useGame } from '../../../core/store'
 import {
   BLOCKS,
@@ -72,10 +72,11 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
 
       // 镜头：跟随玩家；防守/救援锁大厅；按倒时推近
       const zTarget =
-        s.phase === 'tackle' ? 1.15 : s.phase === 'rescue' || s.phase === 'done' ? 0.88 : 1
+        s.phase === 'tackle' ? 1.15 : s.phase === 'rescue' || s.phase === 'done' ? 0.84 : 1
       const follow =
         s.phase === 'taser' || s.phase === 'card' || s.phase === 'boss' || s.phase === 'hall' || s.phase === 'tackle'
-      const center = follow ? s.player : { x: 750, y: 2160 }
+      // 救援段略向右取景：大厅东墙、东门和右侧队员都要留出边距
+      const center = follow ? s.player : { x: 765, y: 2160 }
       const zk = s.phase === 'rescue' ? 14 : 5
       const z = camRef.current.z + (zTarget - camRef.current.z) * Math.min(1, dt * zk)
       const halfW = VIEW_W / (2 * z)
@@ -285,9 +286,14 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
             </span>
           ))}
 
-          {/* 电击枪 */}
+          {/* 电击枪：桌上的枪 + 拾取指引光，拿到后一起消失 */}
           {!sim.taser ? (
-            <span className="fn__taser" style={{ left: TASER_AT.x, top: TASER_AT.y }} />
+            <>
+              <span className="fn__glow" style={{ left: TASER_AT.x, top: TASER_AT.y - 22 }} />
+              <span className="fn__taser" style={{ left: TASER_AT.x, top: TASER_AT.y - 22 }}>
+                <TaserArt />
+              </span>
+            </>
           ) : null}
 
           {/* 主管 */}
@@ -297,21 +303,28 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
             </span>
           ) : null}
 
-          {/* 控制台 + 重启环 */}
+          {/* 稳定锚本体 + 读卡器；进 hall 段才亮刷卡指引 */}
           <span className="fn__console" style={{ left: CONSOLE_AT.x, top: CONSOLE_AT.y }}>
+            <AnchorArt />
+            <span className="fn__reader">
+              {sim.phase === 'hall' ? <span className="fn__glow is-cyan" /> : null}
+              <CardReaderArt />
+            </span>
             <svg viewBox="0 0 200 200" className="fn__ring" aria-hidden="true">
               <circle cx="100" cy="100" r="86" className="fn__ring-bg" />
-              <circle
-                cx="100"
-                cy="100"
-                r="86"
-                className={
-                  'fn__ring-fg' +
-                  (sim.paused ? ' is-paused' : '') +
-                  ((sim.phase === 'rescue' && sim.rescueT > 8.8) || sim.phase === 'done' ? ' is-done' : '')
-                }
-                strokeDasharray={`${Math.max(0, Math.min(1, sim.progress)) * 540} 540`}
-              />
+              {sim.progress > 0 ? (
+                <circle
+                  cx="100"
+                  cy="100"
+                  r="86"
+                  className={
+                    'fn__ring-fg' +
+                    (sim.paused ? ' is-paused' : '') +
+                    ((sim.phase === 'rescue' && sim.rescueT > 8.8) || sim.phase === 'done' ? ' is-done' : '')
+                  }
+                  strokeDasharray={`${Math.max(0, Math.min(1, sim.progress)) * 540} 540`}
+                />
+              ) : null}
             </svg>
           </span>
 

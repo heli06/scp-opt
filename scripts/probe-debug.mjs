@@ -112,7 +112,7 @@ async function main() {
       await sleep(900)
     }
 
-    if ((await header()).includes(who)) await click('.link-chat__back', '返回通讯')
+    if ((await header()).includes(who)) await click('.link__back', '返回通讯列表')
   }
 
   // 等她主动发消息

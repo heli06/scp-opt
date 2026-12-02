@@ -384,7 +384,13 @@
 .mg-guard-art { filter: drop-shadow(0 0 7px rgba(255, 190, 110, 0.2)); }
 
 /* 可读性：次要信息不再压到几乎看不见 */
-.wx__row-last,
+/* 主微信是浅色皮肤，预览文字必须用深灰；莉娜手机是深色，单独用浅灰 */
+.wx .wx__row-last {
+  color: #6f6f6f;
+}
+.lina .wx__row-last {
+  color: rgba(200, 215, 225, 0.68);
+}
 .link-thread__last {
   color: rgba(200, 215, 225, 0.64);
 }

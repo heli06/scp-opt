@@ -89,3 +89,133 @@ export function ShieldArt({ lit = false }: { lit?: boolean }) {
     </svg>
   )
 }
+
+/** 电击枪：兔兔工位桌面上的那把，侧视、枪口朝右。尺寸和棋子同量级，只留轮廓 */
+export function TaserArt() {
+  return (
+    <svg className="mg-taser-art" viewBox="0 0 30 18" aria-hidden="true">
+      <ellipse cx="15" cy="16.2" rx="10.5" ry="1.4" fill="rgba(0,0,0,0.4)" />
+      <g transform="rotate(-8 15 9)">
+        {/* 握把 */}
+        <path
+          d="M13.6 9.6 L18.4 9.6 L19.8 15.2 Q17 16.3 14.6 15.2 Z"
+          fill="#141f28"
+          stroke="#41586a"
+          strokeWidth="0.8"
+          strokeLinejoin="round"
+        />
+        {/* 枪身 */}
+        <rect x="2.4" y="3.8" width="17.2" height="6.2" rx="2" fill="#26343f" stroke="#6d8798" strokeWidth="0.9" />
+        <rect x="3.6" y="4.4" width="15" height="1.4" rx="0.7" fill="#c9a24e" opacity="0.9" />
+        <path d="M3.4 8.8 H18.6" stroke="rgba(150,200,225,0.16)" strokeWidth="0.6" />
+        {/* 枪口与电极 */}
+        <rect x="19.2" y="4.6" width="2.2" height="4.6" rx="0.8" fill="#101a22" stroke="#5a7386" strokeWidth="0.7" />
+        <path d="M21.4 5.2 L28 4.2" stroke="#c8d8e4" strokeWidth="1" strokeLinecap="round" />
+        <path d="M21.4 8.8 L28 9.8" stroke="#c8d8e4" strokeWidth="1" strokeLinecap="round" />
+        <circle cx="28" cy="4.2" r="0.8" fill="#9ff0ff" />
+        <circle cx="28" cy="9.8" r="0.8" fill="#9ff0ff" />
+        {/* 电极之间的电弧 */}
+        <path d="M24.4 6 L25.6 6.9 L24.8 7.5 L25.8 8.4" fill="none" stroke="#bff3ff" strokeWidth="0.55" opacity="0.9" />
+        {/* 电量灯 */}
+        <circle cx="5.2" cy="7.4" r="0.7" fill="#9ff0ff" />
+      </g>
+    </svg>
+  )
+}
+
+/** 稳定锚控制台上的读卡器：外壳 + 卡槽 + 状态灯，挂在锚体朝北的一侧 */
+export function CardReaderArt() {
+  return (
+    <svg className="mg-reader-art" viewBox="0 0 44 20" aria-hidden="true">
+      <rect x="0.5" y="0.5" width="43" height="19" rx="4" fill="#17232d" stroke="rgba(150,215,245,0.55)" strokeWidth="1" />
+      <rect x="3" y="2.4" width="38" height="3.4" rx="1.7" fill="rgba(150,215,245,0.1)" />
+      {/* 卡槽 */}
+      <rect x="6" y="7.4" width="32" height="4" rx="2" fill="#070d12" stroke="rgba(120,180,210,0.35)" strokeWidth="0.8" />
+      <rect x="7.5" y="8.8" width="29" height="1.4" rx="0.7" fill="#7fd0e8" opacity="0.85" />
+      {/* 按键与状态灯 */}
+      <circle cx="8" cy="15.2" r="0.9" fill="rgba(190,220,240,0.35)" />
+      <circle cx="12" cy="15.2" r="0.9" fill="rgba(190,220,240,0.35)" />
+      <circle cx="36.4" cy="15.2" r="1.7" fill="#d9a441" />
+      <circle cx="36.4" cy="15.2" r="3" fill="none" stroke="rgba(217,164,65,0.35)" strokeWidth="0.7" />
+    </svg>
+  )
+}
+
+/** 4 号稳定锚本体：八边形基座 + 警示条 + 线圈盘 + 中央核心 */
+export function AnchorArt() {
+  return (
+    <svg className="mg-anchor-art" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <pattern id="fn-hazard" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="3" height="6" fill="#c9a24e" opacity="0.5" />
+        </pattern>
+      </defs>
+
+      {/* 基座 */}
+      <path
+        d="M14 2 H106 L118 14 V106 L106 118 H14 L2 106 V14 Z"
+        fill="#131e27"
+        stroke="rgba(150,215,245,0.5)"
+        strokeWidth="1.2"
+      />
+      <path
+        d="M16 8 H104 L112 16 V104 L104 112 H16 L8 104 V16 Z"
+        fill="#0d161e"
+        stroke="rgba(120,175,205,0.22)"
+        strokeWidth="1"
+      />
+
+      {/* 两侧警示条 */}
+      <rect x="4" y="20" width="6" height="80" fill="url(#fn-hazard)" />
+      <rect x="110" y="20" width="6" height="80" fill="url(#fn-hazard)" />
+
+      {/* 四角螺栓 */}
+      <circle cx="16" cy="16" r="2.4" fill="#2b3b48" stroke="rgba(170,210,235,0.35)" strokeWidth="0.8" />
+      <circle cx="104" cy="16" r="2.4" fill="#2b3b48" stroke="rgba(170,210,235,0.35)" strokeWidth="0.8" />
+      <circle cx="16" cy="104" r="2.4" fill="#2b3b48" stroke="rgba(170,210,235,0.35)" strokeWidth="0.8" />
+      <circle cx="104" cy="104" r="2.4" fill="#2b3b48" stroke="rgba(170,210,235,0.35)" strokeWidth="0.8" />
+
+      {/* 外圈与刻度 */}
+      <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(150,215,245,0.35)" strokeWidth="2" />
+      <circle cx="60" cy="60" r="35" fill="none" stroke="rgba(150,215,245,0.22)" strokeWidth="1" strokeDasharray="4 7" />
+      <g stroke="rgba(190,225,245,0.35)" strokeWidth="1.4" strokeLinecap="round">
+        {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+          <line key={deg} x1="60" y1="12" x2="60" y2="18" transform={`rotate(${deg} 60 60)`} />
+        ))}
+      </g>
+
+      {/* 四个夹持臂 */}
+      <g fill="#1b2a35" stroke="rgba(150,215,245,0.32)" strokeWidth="1">
+        {[0, 90, 180, 270].map((deg) => (
+          <rect key={deg} x="54" y="14" width="12" height="14" rx="3" transform={`rotate(${deg} 60 60)`} />
+        ))}
+      </g>
+
+      {/* 线圈盘 */}
+      <circle cx="60" cy="60" r="27" fill="#1a2b37" stroke="rgba(127,208,232,0.55)" strokeWidth="1.4" />
+      <circle cx="60" cy="60" r="21" fill="none" stroke="rgba(127,208,232,0.28)" strokeWidth="1" strokeDasharray="2 5" />
+      <circle cx="60" cy="60" r="15" fill="#24404f" stroke="rgba(150,225,250,0.5)" strokeWidth="1.2" />
+
+      {/* 核心 */}
+      <circle className="fn__anchor-core" cx="60" cy="60" r="8" fill="#6fd0ff" />
+      <circle cx="60" cy="60" r="3.6" fill="#e6fdff" />
+
+      {/* 铭牌 */}
+      <rect x="40" y="96" width="40" height="14" rx="2" fill="rgba(6,10,14,0.85)" stroke="rgba(150,215,245,0.28)" strokeWidth="0.8" />
+      <text
+        x="60"
+        y="106.6"
+        textAnchor="middle"
+        fontSize="10"
+        fontFamily="ui-monospace, Consolas, monospace"
+        fill="#c9dcea"
+        letterSpacing="2"
+      >
+        04
+      </text>
+
+      {/* 底部线槽 */}
+      <path d="M46 114 V120 M74 114 V120" stroke="#3a4d5c" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  )
+}

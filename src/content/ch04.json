@@ -72,7 +72,7 @@
     { "t": "bubble", "comm": true, "text": "我们找个电梯上去吧" },
     { "t": "bubble", "comm": true, "text": "我们是合法进入，不用躲着谁" },
     { "t": "wait", "event": "arrive", "zone": "z_lift" },
-    { "t": "bubble", "text": "按了上行键，电梯从 1 楼下来" },
+    { "t": "bubble", "text": "按了上行键，电梯下到 1 楼" },
     { "t": "cinematic", "style": "elevator", "lines": ["9F"] },
     {
       "t": "mark",

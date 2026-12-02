@@ -53,9 +53,3 @@ export function setTextSpeed(value: TextSpeed): void {
 export function textDelay(ms: number): number {
   return scale(Math.round(ms * TEXT_SPEED_FACTOR[currentTextSpeed]))
 }
-
-/** 一行字幕给足阅读时间：短句有下限，长句有上限 */
-export function readingDelay(text: string, min = 1500, max = 5000): number {
-  const raw = 900 + text.length * 70
-  return textDelay(Math.min(max, Math.max(min, raw)))
-}

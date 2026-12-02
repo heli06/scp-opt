@@ -210,7 +210,7 @@ async function main() {
   })()`)
   await click('[data-e2e="sys"]', '系统通知')
   await sleep(800)
-  await click('.link-chat__back', '返回通讯')
+  await click('.link__back', '返回通讯列表')
 
   // 玩家主动去找她：打开她的会话，选项就是「我要说的话」
   await evaluate(`(() => {

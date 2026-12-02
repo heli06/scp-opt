@@ -310,7 +310,7 @@ async function main() {
           tab: g.linkTab,
           tasks: [...document.querySelectorAll('.task-card__title')].map((x) => x.textContent),
           pane: (document.querySelector('.link-pane')?.textContent ?? '').slice(0, 60),
-          hasBack: !!document.querySelector('.link-chat__back--top'),
+          hasBack: !!document.querySelector('.link__back'),
           yinlangTask: g.flags['task.yinlang'] === true,
           all: g.flags['read.lina.all'] === true,
           done: g.flags['reason.yinlang.done'] === true,
@@ -389,7 +389,7 @@ async function main() {
   await sleep(400)
   await clickText('.link-thread', '系统通知')
   await sleep(700)
-  await clickSel('.link-chat__back')
+  await clickSel('.link__back')
   await sleep(400)
   await clickText('.link-thread', 'Sylvia')
   await sleep(700)

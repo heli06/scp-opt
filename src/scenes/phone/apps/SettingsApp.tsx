@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { isBgmEnabled, isSeEnabled, playSe, setBgmEnabled, setSeEnabled } from '../../../core/audio'
+import { getTextSpeed, setTextSpeed, type TextSpeed } from '../../../core/speed'
 import { useGame } from '../../../core/store'
 
-/** 手机设置：BGM / 音效开关，存在本机 */
+/** 手机设置：BGM / 音效开关与文字速度，存在本机 */
 export function SettingsApp({ onBack }: { onBack: () => void }) {
   const [bgm, setBgm] = useState<boolean>(() => isBgmEnabled())
   const [se, setSe] = useState<boolean>(() => isSeEnabled())
+  const [textSpeed, setTextSpeedState] = useState<TextSpeed>(() => getTextSpeed())
   const [confirmBack, setConfirmBack] = useState(false)
   const backTimer = useRef<number | undefined>(undefined)
 
@@ -72,6 +74,37 @@ export function SettingsApp({ onBack }: { onBack: () => void }) {
           </button>
         </div>
 
+        <div className="set__row set__row--stack">
+          <span className="set__main">
+            <span className="set__name">文字速度</span>
+            <span className="set__desc">过场字幕和聊天停顿的显示节奏</span>
+          </span>
+          <div className="set__speed" role="group" aria-label="文字速度">
+            {(
+              [
+                ['slow', '慢'],
+                ['normal', '标准'],
+                ['fast', '快'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                data-test={`set-speed-${value}`}
+                className={textSpeed === value ? 'set__speed-btn is-on' : 'set__speed-btn'}
+                aria-pressed={textSpeed === value}
+                onClick={() => {
+                  playSe('click')
+                  setTextSpeed(value)
+                  setTextSpeedState(value)
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <button
           type="button"
           data-test="back-title"
@@ -96,7 +129,7 @@ export function SettingsApp({ onBack }: { onBack: () => void }) {
         </button>
       </div>
 
-      <p className="set__note">设置只在本次打开期间有效。</p>
+      <p className="set__note">音频设置只在本次打开期间有效；文字速度会保存到本机。</p>
     </div>
   )
 }

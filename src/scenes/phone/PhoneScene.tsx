@@ -32,7 +32,7 @@ import { useSceneAudio } from '../../core/useSceneAudio'
 import { scale } from '../../core/speed'
 import { LINA_CHAT, TEAM_SEED, TUTU_CHAT, groupView, isWechatThread } from '../../data/wechat'
 import { lmaScene } from '../../lumimaker-audio'
-import wallpaper from '../../assets/wallpaper/bg.jpg'
+import wallpaper from '../../assets/wallpaper/bg.webp'
 
 interface AppDef {
   id: string
@@ -146,15 +146,6 @@ const NOTICES: Notice[] = [
 
 type Phase = 'idle' | 'terminal' | 'wipe' | 'closing'
 
-function useClock() {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 15000)
-    return () => window.clearInterval(id)
-  }, [])
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-}
-
 function AppIcon({
   app,
   onOpen,
@@ -206,7 +197,6 @@ export function PhoneScene() {
   const logs = useGame((s) => s.logs)
   const cursorNow = useGame((s) => s.cursor)
 
-  const time = useClock()
   const installed = flags['link.installed'] === true
   const destroyed = flags['mail.destroyed'] === true
   const petReady = flags['pet.installed'] === true
@@ -384,7 +374,6 @@ export function PhoneScene() {
       <PhoneToast />
 
       <div className="statusbar">
-        <span className="statusbar__time">{time}</span>
         <span className="statusbar__right">
           <span className="statusbar__signal">
             <i />

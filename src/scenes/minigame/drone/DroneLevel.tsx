@@ -103,6 +103,9 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
   const done = useRef(false)
   const prevPhase = useRef<DroneSim['phase']>('advance')
   const prevGuard = useRef<string>('patrol')
+  /** 队长简报在开打后多留一会儿，别点完「起飞」就消失 */
+  const briefUntil = useRef(0)
+  const briefLines = useRef<string[]>([])
 
   useEffect(() => {
     lmaScene('drone')
@@ -125,6 +128,10 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
         prevGuard.current = g.state
       }
       if (s.phase !== prevPhase.current) {
+        if (prevPhase.current === 'setup' && s.phase !== 'setup') {
+          briefLines.current = BEATS[Math.min(s.beat, BEATS.length - 1)].brief
+          briefUntil.current = now + 3600
+        }
         if (s.phase === 'fail') {
           playSe('glitch')
           lmaMe('me-drone-fail')
@@ -191,6 +198,11 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
 
   const s = sim.current
   const beat = BEATS[s.beat]
+  // 队长简报：开打后保留 3.6 秒，最后 0.6 秒淡出
+  const nowMs = performance.now()
+  const briefHold = s.phase !== 'setup' && nowMs < briefUntil.current
+  const briefFading = briefHold && nowMs > briefUntil.current - 600
+  const captionLines = s.phase === 'setup' ? beat.brief : briefLines.current
   const g = activeGuard(s)
   const ambush = beat.ambush
   const stage = s.phase === 'finale' || s.phase === 'flash' || s.phase === 'done' ? 3 : s.beat
@@ -594,9 +606,9 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
           </div>
         ) : null}
 
-        {s.phase === 'setup' && (s.beat !== 0 || s.started) ? (
-          <div className="drone__caption">
-            {beat.brief.map((line, i) => (
+        {(s.phase === 'setup' || briefHold) && (s.beat !== 0 || s.started) ? (
+          <div className={briefFading ? 'drone__caption is-out' : 'drone__caption'}>
+            {captionLines.map((line, i) => (
               <p key={i}>{line}</p>
             ))}
           </div>

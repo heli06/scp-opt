@@ -209,7 +209,7 @@ async function main() {
 
     // 还在他的话里就退回列表，准备下一个
     const now = await header()
-    if (now.includes(who)) await click('.link-chat__back', '返回通讯')
+    if (now.includes(who)) await click('.link__back', '返回通讯列表')
   }
 
   // 列表里每一行都要有预览，不能出现「暂无消息」

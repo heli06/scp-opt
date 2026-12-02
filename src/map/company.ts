@@ -122,8 +122,10 @@ export const FLOOR9: MapDef = {
   },
   zones: {
     z_lift: { x: 1, y: 2, w: 3, h: 2 },
-    z_outer: { x: 4, y: 8, w: 2, h: 2 },
-    z_corridor: { x: 7, y: 8, w: 2, h: 2 },
+    // 刷卡门 3 格高，触发区必须盖满整个门洞，否则能从门下沿溜进去；
+    // 左边留出半格，避免出生点直接落进触发区
+    z_outer: { x: 4.5, y: 8, w: 2.5, h: 3 },
+    z_corridor: { x: 7, y: 8, w: 2, h: 3 },
     z_door: { x: 11, y: 10, w: 2, h: 3 },
     z_test: { x: 3, y: 5, w: 2, h: 2 },
   },

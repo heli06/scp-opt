@@ -11,6 +11,7 @@
 .title__bg {
   position: absolute;
   inset: -3%;
+  background-image: url('../assets/wallpaper/bg.webp');
   background-position: center;
   background-size: cover;
   filter: blur(2.5px) brightness(0.42) saturate(0.72);

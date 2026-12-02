@@ -5,7 +5,7 @@ import { useGame, type ChatLine } from '../../../core/store'
 import { seenKey, seenOf } from '../../../core/unread'
 import { ChatInput } from './ChatInput'
 import { MemeCanvas } from './MemeCanvas'
-import { GROUP_NAME, LINA_CHAT, TEAM_SEED, TUTU_CHAT, WX_NAMES, ZHOU_CHAT, groupView, isWechatThread, type WxLine } from '../../../data/wechat'
+import { GROUP_NAME, LINA_CHAT, TEAM_SEED, TUTU_CHAT, WX_NAMES, groupView, isWechatThread, type WxLine } from '../../../data/wechat'
 
 type Tab = 'chat' | 'contacts' | 'find' | 'me'
 
@@ -71,7 +71,7 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
   const bodyRef = useRef<HTMLDivElement>(null)
   const wantChoice = SCRIPT[cursor]?.t === 'choice' ? choice : null
   const [tab, setTab] = useState<Tab>('chat')
-  const [view, setView] = useState<'list' | 'lina' | 'zhou' | 'group' | 'team' | 'tutu'>(() => {
+  const [view, setView] = useState<'list' | 'lina' | 'group' | 'team' | 'tutu'>(() => {
     // 点横幅进来直接进会话；剧本指了会话也直接进去；否则停在通讯列表
     const st = useGame.getState()
     if (isWechatThread(st.openReq)) return st.openReq
@@ -253,10 +253,10 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
     )
   }
 
-  if (view === 'zhou' || view === 'group' || view === 'team' || view === 'tutu') {
+  if (view === 'group' || view === 'team' || view === 'tutu') {
     const isGroup = view === 'group'
-    const title = isGroup ? GROUP_NAME : view === 'zhou' ? '老周' : view === 'team' ? '临时行动组' : '兔兔'
-    const lines = isGroup ? groupLines : view === 'zhou' ? ZHOU_CHAT : view === 'team' ? teamAll : tutuAll
+    const title = isGroup ? GROUP_NAME : view === 'team' ? '临时行动组' : '兔兔'
+    const lines = isGroup ? groupLines : view === 'team' ? teamAll : tutuAll
     const groupReply = isGroup ? group.canReply : null
     return (
       <div className="wx">
@@ -301,7 +301,6 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
             { id: 'tutu', name: '兔兔', last: lastOf(tutuAll), group: false },
             ...(hasTeam ? [{ id: 'team', name: '临时行动组', last: lastOf(teamAll), group: true }] : []),
             { id: 'group', name: GROUP_NAME, last: previewOf(group.lines), group: true },
-            { id: 'zhou', name: '老周', last: '你那边的活儿什么时候结？', group: false },
           ].map((r) => (
             <button
               key={r.id}
@@ -309,7 +308,7 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
               type="button"
               onClick={() => {
                 playSe('open')
-                setView(r.id as 'lina' | 'team' | 'group' | 'zhou' | 'tutu')
+                setView(r.id as 'lina' | 'team' | 'group' | 'tutu')
               }}
             >
               <span className="link-thread__avatar" style={r.group ? { background: '#3a3040' } : (avatarOf(r.name) as never)}>
@@ -418,9 +417,26 @@ function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
   const flags = useGame((s) => s.flags)
   const cursor = useGame((s) => s.cursor)
   const step = SCRIPT[cursor]
-  // 技能包：走到 install 步骤才在卡片上给出「安装」，由玩家自己点
+  // 文件卡片后面紧跟技能安装时，一次点击就装：不再先「查看」再「安装」
+  const installNext = (() => {
+    if (step?.t !== 'file') return false
+    for (let i = cursor + 1; i < SCRIPT.length; i++) {
+      const s = SCRIPT[i]
+      if (!s) return false
+      if (s.t === 'setFlag' || s.t === 'mark' || s.t === 'jump' || s.t === 'label' || s.t === 'openWall' || s.t === 'recall') continue
+      return s.t === 'install' && (s.kind ?? 'pet') === 'skill' && flags['skill.installed'] !== true
+    }
+    return false
+  })()
+  // 技能包：卡片上直接给「安装」，由玩家自己点
   const canInstall =
-    step?.t === 'install' && (step.kind ?? 'pet') === 'skill' && flags['skill.installed'] !== true
+    installNext ||
+    (step?.t === 'install' && (step.kind ?? 'pet') === 'skill' && flags['skill.installed'] !== true)
+  const runInstall = () => {
+    const st = useGame.getState()
+    if (installNext) st.advance()
+    st.startInstall()
+  }
   // 文件消息本身也要点一下才继续（和 SCP-Link 的文件卡片一致）
   const isFileStep = step?.t === 'file'
   return (
@@ -457,8 +473,9 @@ function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
                   onClick={
                     isFileStep
                       ? () => {
-                          playSe('click')
-                          useGame.getState().advance()
+                          playSe(installNext ? 'open' : 'click')
+                          if (installNext) runInstall()
+                          else useGame.getState().advance()
                         }
                       : undefined
                   }
@@ -479,7 +496,7 @@ function Chat({ lines, self }: { lines: WxLine[]; self: 'me' }) {
                       onClick={(e) => {
                         e.stopPropagation()
                         playSe('open')
-                        useGame.getState().startInstall()
+                        runInstall()
                       }}
                     >
                       安装

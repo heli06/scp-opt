@@ -2,8 +2,11 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { useGame } from '../core/store'
 import { playBgm, playSe } from '../core/audio'
 import { lmaScene } from '../lumimaker-audio'
-import { readingDelay, scale, textDelay } from '../core/speed'
+import { scale, textDelay } from '../core/speed'
 import talkImg from '../assets/assistant/talk.webp'
+
+/** 逐行字幕的固定间隔：不再按字数浮动，只跟玩家选的文字速度走 */
+const LINE_MS = 2000
 
 export function CinematicScene() {
   const cinematic = useGame((s) => s.cinematic)
@@ -37,8 +40,7 @@ function SubtitleCinematic({ lines, onNext }: { lines: string[]; onNext: () => v
 
   useEffect(() => {
     if (shown >= total) return
-    const line = lines[shown - 1] ?? ''
-    const id = window.setTimeout(() => setShown((n) => Math.min(total, n + 1)), readingDelay(line))
+    const id = window.setTimeout(() => setShown((n) => Math.min(total, n + 1)), textDelay(LINE_MS))
     return () => window.clearTimeout(id)
   }, [shown, total, key])
 
@@ -78,8 +80,7 @@ function PetCinematic({ lines, onNext }: { lines: string[]; onNext: () => void }
 
   useEffect(() => {
     if (shown >= total) return
-    const line = lines[shown - 1] ?? ''
-    const id = window.setTimeout(() => setShown((n) => Math.min(total, n + 1)), readingDelay(line))
+    const id = window.setTimeout(() => setShown((n) => Math.min(total, n + 1)), textDelay(LINE_MS))
     return () => window.clearTimeout(id)
   }, [shown, total, key])
 

@@ -425,15 +425,24 @@ export interface Pending {
   speaks: boolean
 }
 
-/** 往后找下一条真正会出现的对话；遇到别的指令就停 */
-function peekChat(from: number): string {
+/** 不占画面、也不该挡住「下一步是什么」判断的控制步 */
+const SKIPPED_STEPS = new Set<Step['t']>(['setFlag', 'mark', 'jump', 'label', 'openWall', 'recall'])
+
+/** 往后找下一步真正会出现的指令；中间的记录/跳转类步骤直接看过去 */
+function peekStep(from: number): Step | undefined {
   for (let i = from; i < SCRIPT.length; i++) {
     const s = SCRIPT[i]
-    if (!s) return ''
-    if (s.t === 'setFlag' || s.t === 'mark' || s.t === 'jump' || s.t === 'label' || s.t === 'openWall') continue
-    return s.t === 'chat' ? s.text : ''
+    if (!s) return undefined
+    if (SKIPPED_STEPS.has(s.t)) continue
+    return s
   }
-  return ''
+  return undefined
+}
+
+/** 往后找下一条真正会出现的对话；遇到别的指令就停 */
+function peekChat(from: number): string {
+  const s = peekStep(from)
+  return s?.t === 'chat' ? s.text : ''
 }
 
 /** 说话前的停顿：按字数浮动，短句也不至于一闪而过 */
@@ -477,8 +486,10 @@ function clearPending(owner?: string): void {
 
 /**
  * 停在某一步之后，下一拍什么时候来。
- * 对话：等「正在输入」的时间；选项：不动，等玩家点；
- * hold:'click'：也不动，等玩家点。
+ * 对话 → 对话：按**刚显示的这句**的字数留够阅读时间；
+ * 对话 → 选项：不拖，快点把按钮交出来；
+ * 对话 → 别的步骤（投递、文件卡片、等标记、切场景）：也快点走过去，由那一步自己安排；
+ * hold:'click'：不动，等玩家点。
  */
 function scheduleNext(idx: number): void {
   const s = SCRIPT[idx]
@@ -486,13 +497,19 @@ function scheduleNext(idx: number): void {
     clearPending('chat')
     return
   }
-  const upcoming = peekChat(idx + 1)
-  setPending({
-    owner: 'chat',
-    kind: 'advance',
-    at: Date.now() + speechDelay(upcoming),
-    speaks: upcoming.length > 0,
-  })
+  const next = peekStep(idx + 1)
+  const quick = speechDelay('')
+  if (next?.t === 'chat') {
+    setPending({
+      owner: 'chat',
+      kind: 'advance',
+      at: Date.now() + speechDelay(s.text),
+      speaks: true,
+    })
+    return
+  }
+  // 选项、投递、文件卡片等都不需要「对方正在输入」，520ms 就够
+  setPending({ owner: 'chat', kind: 'advance', at: Date.now() + quick, speaks: false })
 }
 
 /**
@@ -948,7 +965,8 @@ export const useGame = create<GameStore>((set, get) => ({
       }
     }
 
-    // 回答之后：自己的台词立刻出现，对面那句按节奏来
+    // 回答之后：自己的台词立刻出现，对面那句按它自己的字数等
+    const upcoming = peekChat(cursor + 1)
     set({
       cursor,
       flags: next,
@@ -960,8 +978,8 @@ export const useGame = create<GameStore>((set, get) => ({
     setPending({
       owner: 'choice',
       kind: 'advance',
-      at: Date.now() + speechDelay(peekChat(cursor + 1)),
-      speaks: peekChat(cursor + 1).length > 0,
+      at: Date.now() + speechDelay(upcoming),
+      speaks: upcoming.length > 0,
     })
   },
 

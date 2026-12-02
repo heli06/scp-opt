@@ -118,7 +118,7 @@ async function main() {
 
     // 故意不点返回：第二个审讯结束后就停在这儿，模拟玩家切来切去
     if (who === 'D-8832' && (await header()).includes(who)) {
-      await click('.link-chat__back', '返回通讯')
+      await click('.link__back', '返回通讯列表')
     }
   }
 

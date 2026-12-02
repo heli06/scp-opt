@@ -112,7 +112,7 @@ async function main() {
       }
       await sleep(700)
     }
-    if ((await header()).includes(who)) await click('.link-chat__back', '返回通讯')
+    if ((await header()).includes(who)) await click('.link__back', '返回通讯列表')
   }
 
   // 审讯完之后先推理，她才会发消息

@@ -69,20 +69,56 @@
   pointer-events: none;
 }
 
-/* 电击枪 */
+/* 电击枪：桌上的枪，尺寸和棋子同量级 */
 .fn__taser {
   position: absolute;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-  border-radius: 4px;
-  background: #ffd479;
-  box-shadow: 0 0 14px rgba(255, 212, 121, 0.8);
-  animation: fnPulse 1.6s ease-in-out infinite;
+  width: 30px;
+  height: 18px;
+  margin: -9px 0 0 -15px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 8px rgba(255, 212, 121, 0.3));
+}
+.mg-taser-art {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-@keyframes fnPulse {
-  0%, 100% { opacity: 0.55; }
+/* 交互点的指引光：画在物件下面，拿到 / 刷完就撤 */
+.fn__glow {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 212, 121, 0.5), rgba(255, 212, 121, 0.14) 46%, transparent 72%);
+  box-shadow: inset 0 0 0 1px rgba(255, 212, 121, 0.16);
+  pointer-events: none;
+  animation: fnGlow 2.6s ease-in-out infinite;
+}
+.fn__glow::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 72%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: #ffd479;
+  box-shadow: 0 0 10px rgba(255, 212, 121, 0.85);
+}
+.fn__glow.is-cyan {
+  background: radial-gradient(circle, rgba(127, 208, 232, 0.5), rgba(127, 208, 232, 0.13) 46%, transparent 72%);
+  box-shadow: inset 0 0 0 1px rgba(127, 208, 232, 0.18);
+}
+.fn__glow.is-cyan::after {
+  background: #9ff0ff;
+  box-shadow: 0 0 10px rgba(120, 220, 255, 0.85);
+}
+
+@keyframes fnGlow {
+  0%, 100% { opacity: 0.5; }
   50% { opacity: 1; }
 }
 
@@ -107,17 +143,44 @@
   filter: drop-shadow(0 0 10px rgba(120, 200, 255, 0.5));
 }
 
-/* 控制台与重启环 */
+/* 稳定锚本体：底座由图形画，容器只负责定位 */
 .fn__console {
   position: absolute;
   width: 120px;
   height: 120px;
   margin: -60px 0 0 -60px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #24404f, #101c24);
-  border: 1px solid rgba(150, 215, 245, 0.45);
-  box-shadow: 0 0 30px rgba(80, 170, 220, 0.25);
   pointer-events: none;
+}
+.mg-anchor-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fn__anchor-core {
+  filter: drop-shadow(0 0 8px rgba(130, 220, 255, 0.85));
+}
+
+/* 读卡器：挂在锚体朝北的一面，玩家从北门进来正对着它 */
+.fn__reader {
+  position: absolute;
+  left: 50%;
+  top: -15px;
+  width: 44px;
+  height: 20px;
+  margin-left: -22px;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+}
+.fn__reader .fn__glow {
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+}
+.mg-reader-art {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .fn__ring {
   position: absolute;
@@ -513,10 +576,10 @@
 .fn__plate i {
   position: absolute;
   left: 50%;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  margin: -3.5px 0 0 -3.5px;
+  top: 72%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
   border-radius: 50%;
   background: #9ff0ff;
   box-shadow: 0 0 10px #7fe0ff;

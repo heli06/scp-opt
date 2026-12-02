@@ -205,13 +205,6 @@
   color: rgba(233, 239, 246, 0.6);
 }
 
-.link-chat__back {
-  border: 0;
-  background: none;
-  color: #7fd0e8;
-  font-size: var(--fs-sub);
-}
-
 .link-chat__msgs {
   flex: 1;
   min-height: 0;
@@ -1137,23 +1130,6 @@
   font-size: var(--fs-body);
   padding: 16px 24px;
 }
-.link-chat__back {
-  display: inline-flex;
-  align-items: center;
-  min-height: 80px;
-  margin-right: 6px;
-  padding: 0 24px 0 20px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
-  font-size: var(--fs-body);
-  color: #7fd0e8;
-}
-.link-chat__back--top {
-  align-self: flex-start;
-  margin: 0 0 10px;
-  min-height: 80px;
-}
 .link-chat__who {
   font-size: var(--fs-body);
   color: rgba(233, 239, 246, 0.8);
@@ -1750,16 +1726,17 @@
 
 /* 悬浮头像 */
 .pball {
-  right: 4px;
+  right: 14px;
   width: 76px;
   height: 76px;
   padding: 0;
   border: 1.5px solid rgba(127, 208, 232, 0.5);
   border-radius: 50%;
-  background: #0d141b;
+  background: #fff;
   overflow: hidden;
   box-shadow: 0 0 18px rgba(63, 169, 201, 0.3);
   touch-action: none;
+  animation: none;
 }
 .pball img {
   width: 100%;
@@ -1804,11 +1781,16 @@
   margin-left: 0;
 }
 .pet-bubble.is-ball::after {
-  left: auto;
-  right: -8px;
-  bottom: 34px;
-  margin-left: 0;
-  transform: rotate(-45deg);
+  content: none;
+}
+/* 圆头像旁的尾巴：用 SVG 画，底边压在气泡边框上，避免旋转方块留下的缝 */
+.pet-bubble__tail {
+  position: absolute;
+  right: -23px;
+  bottom: 19px;
+  width: 24px;
+  height: 30px;
+  pointer-events: none;
 }
 @keyframes bubbleIn {
   from {

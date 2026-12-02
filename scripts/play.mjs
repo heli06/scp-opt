@@ -140,7 +140,7 @@ async function openTab(name) {
   if (on) return false
   // 进了会话底部页签会收起：先退回列表，才能点别的页签
   if (await evaluate(`!!document.querySelector('.link__tabs.is-hidden')`)) {
-    await evaluate(`document.querySelector('.link-chat__back')?.click()`)
+    await evaluate(`document.querySelector('.link__back')?.click()`)
     await sleep(400)
   }
   const ok = await clickText('.link-tab', label)
@@ -203,7 +203,7 @@ async function openThread(name) {
   if (already) return false
   // 已经在别的会话里：先退回列表
   if (await evaluate(`!!document.querySelector('.link-chat__who')`)) {
-    await clickSel('.link-chat__back')
+    await clickSel('.link__back')
     await sleep(220)
   }
   const ok = await clickText('.link-thread', name)
@@ -253,7 +253,7 @@ async function addContact(name) {
   await openLinkApp()
   await openTab('chat')
   if (await evaluate(`!!document.querySelector('.link-chat__who')`)) {
-    await clickSel('.link-chat__back')
+    await clickSel('.link__back')
     await sleep(300)
   }
   const typed = await evaluate(`(() => {
@@ -290,8 +290,8 @@ async function interrogate(who, key) {
       await sleep(700)
     }
   }
-  if (await evaluate(`!!document.querySelector('.link-chat__head') || !!document.querySelector('.link-chat__back')`)) {
-    await clickSel('.link-chat__back')
+  if (await evaluate(`!!document.querySelector('.link-chat__head')`)) {
+    await clickSel('.link__back')
     await sleep(400)
   }
   return evaluate(`window.__game.getState().flags['ch02.done.${key}'] === true`)
@@ -493,8 +493,8 @@ async function openMailTask() {
   await openLinkApp()
   await openTab('task')
   await sleep(350)
-  if (await evaluate(`!!document.querySelector('.link-chat__back--top')`)) {
-    await clickSel('.link-chat__back--top')
+  if (await evaluate(`!!document.querySelector('.report__sec')`)) {
+    await clickSel('.link__back')
     await sleep(350)
   }
   const opened = await clickText('[data-test="task-card"]', '屠明远邮件分析')
@@ -603,8 +603,8 @@ async function solveReason(id) {
     await openTab('task')
     await sleep(300)
     if (!(await reasonPanelOpen())) {
-      if (await evaluate(`!!document.querySelector('.link-chat__back--top')`)) {
-        await clickSel('.link-chat__back--top')
+      if (await evaluate(`!!document.querySelector('.report__sec')`)) {
+        await clickSel('.link__back')
         await sleep(300)
       }
       const opened = await clickText('[data-test="task-reason"]', '推理')
@@ -1126,8 +1126,8 @@ async function main() {
       continue
     }
 
-    // 2.3) 技能包：install 步骤要玩家自己点卡片上的「安装」
-    if (s.step === 'install' && (await evaluate(`!!document.querySelector('[data-test="skill-install"]')`))) {
+    // 2.3) 技能包：安装按钮现在直接出现在文件卡片上，点一次就开始装
+    if (await evaluate(`!!document.querySelector('[data-test="skill-install"]')`)) {
       await clickSel('[data-test="skill-install"]')
       await sleep(900)
       continue

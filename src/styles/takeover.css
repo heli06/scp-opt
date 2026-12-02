@@ -577,3 +577,9 @@
   transform: translateY(-130%);
   opacity: 0;
 }
+
+/* 夺权演出里复刻的聊天头：只做装饰，保留旧的返回字样 */
+.tk .link-chat__back {
+  color: #7fd0e8;
+  font-size: var(--fs-sub);
+}
