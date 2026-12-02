@@ -318,3 +318,16 @@ button {
   scrollbar-gutter: stable;
 }
 
+
+/* ---------- 俯视地图：统一准星指针 ---------- */
+.map__canvas,
+.fn,
+.drone__arena {
+  cursor: url('../assets/ui/cursor-map.png') 16 16, crosshair;
+}
+
+.fn button,
+.drone button,
+.map button {
+  cursor: pointer;
+}

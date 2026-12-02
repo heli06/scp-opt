@@ -8,6 +8,7 @@ import {
   MAP_W,
   PATROLS,
   PLAYER_START,
+  ROOMS,
   SEGMENT_POINTS,
   TASER_AT,
   blockedAt,
@@ -294,10 +295,22 @@ export function pathTo(from: Pt, to: Pt): Pt[] {
 
 /* ---------------- 推进 ---------------- */
 
+/** 防守/扑倒阶段玩家不能离开大厅，留一点墙边余量 */
+const HALL_PAD = 26
+function clampToHall(p: Pt): Pt {
+  const hall = ROOMS.find((r) => r.id === 'hall')?.rect
+  if (!hall) return p
+  return {
+    x: Math.min(Math.max(p.x, hall.x + HALL_PAD), hall.x + hall.w - HALL_PAD),
+    y: Math.min(Math.max(p.y, hall.y + HALL_PAD), hall.y + hall.h - HALL_PAD),
+  }
+}
+
 export function setTarget(sim: FinaleSim, p: Pt) {
-  // 防守段也允许走位：四个门的压力才成立
-  if (sim.phase === 'boss' || sim.phase === 'rescue' || sim.phase === 'done') return
-  const goal = clampTarget(p)
+  if (sim.phase === 'boss' || sim.phase === 'tackle' || sim.phase === 'rescue' || sim.phase === 'done' || sim.phase === 'fail') return
+  // 扑倒前就被抓住、救场都发生在大厅里：防守段只允许在厅内走位
+  let goal = clampTarget(p)
+  if (sim.phase === 'defense') goal = clampToHall(goal)
   sim.target = goal
   sim.path = pathTo(sim.player, goal)
 }
@@ -505,7 +518,14 @@ export function updateSim(sim: FinaleSim, dt: number) {
     return
   }
 
-  moveAlong(sim, dt)
+  // 被扑倒/救场/结束后留在原地：不再按旧的寻路继续走
+  if (sim.phase !== 'fail' && sim.phase !== 'tackle' && sim.phase !== 'rescue' && sim.phase !== 'done') {
+    moveAlong(sim, dt)
+  }
+  // 棋子的实际位置也压在大厅内，避免贴墙时半个身子穿出去
+  if (sim.phase === 'defense' || sim.phase === 'tackle' || sim.phase === 'rescue' || sim.phase === 'done') {
+    sim.player = clampToHall(sim.player)
+  }
 
   switch (sim.phase) {
     case 'taser': {
@@ -636,6 +656,11 @@ export function updateSim(sim: FinaleSim, dt: number) {
     for (const e of sim.enemies) {
       if (!e.raid || e.down || e.frozen) continue
       if (e.grab) {
+        // 先判定接触再移动，避免已经贴到玩家身上时被这一帧的寻路推出去
+        if (!sim.ghost && dist(e.pos, sim.player) < CATCH_DIST) {
+          startTackle(sim)
+          return
+        }
         follow(e, sim.player, OVERRUN_SPEED, dt, sim.time, 0.45)
         if (!sim.ghost && dist(e.pos, sim.player) < CATCH_DIST) {
           startTackle(sim)
@@ -655,7 +680,9 @@ export function updateSim(sim: FinaleSim, dt: number) {
 
       if (e.target === 'player') {
         if (!sim.ghost && dist(e.pos, sim.player) < CATCH_DIST) {
-          startFail(sim)
+          // 撑过 15 秒后，普通敌人的接触也直接进扑倒/救援
+          if (sim.t >= TACKLE_AT) startTackle(sim)
+          else startFail(sim)
           return
         }
         if (dist(e.pos, sim.player) > RAID_HOLD) follow(e, sim.player, RAID_SPEED, dt, sim.time, 0.45)
@@ -790,6 +817,8 @@ function startTackle(sim: FinaleSim) {
   sim.phase = 'tackle'
   sim.t = 0
   sim.tackle = TACKLE_TIME
+  sim.path = []
+  sim.target = null
   sim.paused = false
 }
 

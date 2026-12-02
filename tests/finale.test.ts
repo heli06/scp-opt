@@ -329,3 +329,33 @@ describe('终局关卡：防守失败', () => {
     expect(sim.card).toBe(false)
   })
 })
+
+describe('终局关卡：防守接触', () => {
+  const setup = (t: number) => {
+    const sim = createSim()
+    sim.ghost = false
+    sim.phase = 'defense'
+    sim.t = t
+    sim.player = { ...CONSOLE_AT }
+    const e = sim.enemies[0]
+    e.raid = true
+    e.grab = false
+    e.down = false
+    e.frozen = false
+    e.target = 'player'
+    e.pos = { ...sim.player }
+    return sim
+  }
+
+  it('15 秒前普通敌人接触会失败', () => {
+    const sim = setup(TACKLE_AT - 1)
+    updateSim(sim, 0.05)
+    expect(sim.phase).toBe('fail')
+  })
+
+  it('15 秒后普通敌人接触进入扑倒', () => {
+    const sim = setup(TACKLE_AT + 1)
+    updateSim(sim, 0.05)
+    expect(sim.phase).toBe('tackle')
+  })
+})

@@ -13,15 +13,6 @@
   touch-action: none;
 }
 
-/* 桌面端：地图上用一个准星指针，和“点地面移动”的操作对上 */
-@media (hover: hover) and (pointer: fine) {
-  .map__canvas {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='8.5' stroke='%23060a0e' stroke-width='4.2' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='8.5' stroke='%239fe6ff' stroke-width='1.5'/%3E%3Cpath d='M16 2v4.6M16 25.4V30M2 16h4.6M25.4 16H30' stroke='%239fe6ff' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='1.6' fill='%23d8f8ff'/%3E%3C/g%3E%3C/svg%3E")
-        16 16,
-      crosshair;
-  }
-}
-
 .map__act,
 .map__caught-btn {
   cursor: pointer;

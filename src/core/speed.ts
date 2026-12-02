@@ -53,3 +53,8 @@ export function setTextSpeed(value: TextSpeed): void {
 export function textDelay(ms: number): number {
   return scale(Math.round(ms * TEXT_SPEED_FACTOR[currentTextSpeed]))
 }
+
+/** 一条聊天消息的间隔：按字数，再按文字速度和开发期倍速缩放 */
+export function chatPause(text: string): number {
+  return textDelay(text ? 900 + Math.min(2400, text.length * 50) : 520)
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { playSe } from '../../../core/audio'
 import { lmaMe, lmaScene } from '../../../lumimaker-audio'
 import { AnchorArt, CardReaderArt, GuardArt, OperatorArt, ShieldArt, TaserArt } from '../art'
@@ -15,6 +15,7 @@ import {
   RESCUE_LINES,
   ROOMS,
   TASER_AT,
+  blockedAt,
   VIEW_H,
   VIEW_W,
 } from './map'
@@ -41,6 +42,29 @@ import {
  * 终局：取电击枪 → 找主管拿卡 → 稳定锚刷卡 → 守控制台 → 被按倒 → 救援。
  * 一张连续地图，点击移动，镜头跟随（防守段锁大厅）。
  */
+/** 兔兔的落点：优先玩家右侧，贴墙就换左侧，再不行取上方/下方，始终留在大厅内并避开控制台 */
+function sylviaSpot(player: { x: number; y: number }) {
+  const hall = ROOMS.find((r) => r.id === 'hall')?.rect
+  if (!hall) return { x: player.x + 36, y: player.y + 6 }
+  const pad = 30
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+  const y0 = clamp(player.y + 6, hall.y + pad, hall.y + hall.h - pad)
+  const inside = (x: number, y: number) =>
+    x >= hall.x + pad && x <= hall.x + hall.w - pad &&
+    y >= hall.y + pad && y <= hall.y + hall.h - pad &&
+    !blockedAt(x, y)
+  const candidates = [
+    { x: player.x + 36, y: y0 },
+    { x: player.x - 36, y: y0 },
+    { x: player.x, y: player.y - 44 < hall.y + pad ? player.y + 44 : player.y - 44 },
+  ]
+  for (const c of candidates) {
+    const y = clamp(c.y, hall.y + pad, hall.y + hall.h - pad)
+    if (inside(c.x, y)) return { x: c.x, y }
+  }
+  return { x: clamp(player.x + 36, hall.x + pad, hall.x + hall.w - pad), y: y0 }
+}
+
 export function FinaleLevel({ onDone }: { onDone: () => void }) {
   const simRef = useRef<FinaleSim>(createSim())
   const [, setFrame] = useState(0)
@@ -70,24 +94,25 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
         prevPhase.current = s.phase
       }
 
-      // 镜头：跟随玩家；防守/救援锁大厅；按倒时推近
-      const zTarget =
-        s.phase === 'tackle' ? 1.15 : s.phase === 'rescue' || s.phase === 'done' ? 0.84 : 1
-      const follow =
-        s.phase === 'taser' || s.phase === 'card' || s.phase === 'boss' || s.phase === 'hall' || s.phase === 'tackle'
-      // 救援段略向右取景：大厅东墙、东门和右侧队员都要留出边距
-      const center = follow ? s.player : { x: 765, y: 2160 }
-      const zk = s.phase === 'rescue' ? 14 : 5
-      const z = camRef.current.z + (zTarget - camRef.current.z) * Math.min(1, dt * zk)
-      const halfW = VIEW_W / (2 * z)
-      const halfH = VIEW_H / (2 * z)
-      const cx = follow ? Math.max(halfW, Math.min(MAP_W - halfW, center.x)) : center.x
-      const cy = follow ? Math.max(halfH, Math.min(MAP_H - halfH, center.y)) : center.y
-      const ease = Math.min(1, dt * 6)
-      camRef.current = {
-        x: camRef.current.x + (cx - camRef.current.x) * ease,
-        y: camRef.current.y + (cy - camRef.current.y) * ease,
-        z,
+      // 救援/结束：直接锁死大厅全景，刚好装下控制台大厅（A/B 盾入场点留在边缘）
+      if (s.phase === 'rescue' || s.phase === 'done') {
+        camRef.current = { x: 750, y: 2160, z: 0.9 }
+      } else {
+        const zTarget = s.phase === 'tackle' ? 1.15 : 1
+        const follow =
+          s.phase === 'taser' || s.phase === 'card' || s.phase === 'boss' || s.phase === 'hall' || s.phase === 'tackle'
+        const center = follow ? s.player : { x: 750, y: 2160 }
+        const z = camRef.current.z + (zTarget - camRef.current.z) * Math.min(1, dt * 5)
+        const halfW = VIEW_W / (2 * z)
+        const halfH = VIEW_H / (2 * z)
+        const cx = follow ? Math.max(halfW, Math.min(MAP_W - halfW, center.x)) : center.x
+        const cy = follow ? Math.max(halfH, Math.min(MAP_H - halfH, center.y)) : center.y
+        const ease = Math.min(1, dt * 6)
+        camRef.current = {
+          x: camRef.current.x + (cx - camRef.current.x) * ease,
+          y: camRef.current.y + (cy - camRef.current.y) * ease,
+          z,
+        }
       }
 
       if (s.phase === 'done' && !doneRef.current) {
@@ -142,6 +167,8 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
   }, [sim.phase, onDone])
 
   const tap = (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = simRef.current
+    if (s.phase === 'fail' || s.phase === 'tackle' || s.phase === 'rescue' || s.phase === 'done') return
     const el = viewRef.current
     if (!el) return
     const r = el.getBoundingClientRect()
@@ -149,7 +176,6 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
     const c = camRef.current
     const x = ((e.clientX - r.left) / k - (VIEW_W / 2 - c.x * c.z)) / c.z
     const y = ((e.clientY - r.top) / k - (VIEW_H / 2 - c.y * c.z)) / c.z
-    const s = simRef.current
     if (s.taser) {
       const hitId = pickEnemy(s, { x, y })
       if (hitId !== null) {
@@ -192,9 +218,10 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
         }
   const sylviaFrom = { x: 862, y: 2214 }
   const sylviaK = Math.max(0, Math.min(1, (rt - 10.2) / 1.4))
+  const sylviaEnd = sylviaSpot(sim.player)
   const sylviaAt = {
-    x: sylviaFrom.x + (sim.player.x + 36 - sylviaFrom.x) * sylviaK,
-    y: sylviaFrom.y + (sim.player.y + 6 - sylviaFrom.y) * sylviaK,
+    x: sylviaFrom.x + (sylviaEnd.x - sylviaFrom.x) * sylviaK,
+    y: sylviaFrom.y + (sylviaEnd.y - sylviaFrom.y) * sylviaK,
   }
   const cam = camRef.current
   const toScreen = (p: { x: number; y: number }) => ({
@@ -202,12 +229,16 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
     y: p.y * cam.z + (VIEW_H / 2 - cam.y * cam.z),
   })
   const syl = toScreen(sylviaAt)
+  // 兔兔气泡：水平居中在她头顶，贴边时夹在屏幕内，尾巴跟着她的位置偏移
+  const bubbleW = 320
+  const bubbleLeft = Math.max(24, Math.min(VIEW_W - bubbleW - 24, syl.x - bubbleW / 2))
+  const bubbleTail = Math.max(22, Math.min(bubbleW - 22, syl.x - bubbleLeft))
 
   const radio =
     rt < 1.8
       ? 'A 组破门，进入现场。'
       : rt > 5.0 && rt < 8.2
-        ? 'B 组右门，三、二、一——'
+        ? 'B 组就位，现场确认安全。'
         : rt > 14.4
           ? '医疗组：血压稳定，抬走。'
           : ''
@@ -571,10 +602,14 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
       {rt > 11.6 ? (
         <div
           className="fn__bubble"
-          style={{
-            left: Math.max(24, Math.min(VIEW_W - 344, syl.x - 20)),
-            top: Math.max(96, syl.y - 96),
-          }}
+          style={
+            {
+              left: bubbleLeft,
+              top: syl.y - 26,
+              transform: 'translateY(-100%)',
+              '--tail-x': `${bubbleTail}px`,
+            } as CSSProperties
+          }
         >
           {RESCUE_LINES.sylvia}
         </div>

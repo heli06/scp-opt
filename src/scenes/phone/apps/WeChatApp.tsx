@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
+import { chatPause } from '../../../core/speed'
 import { SCRIPT } from '../../../core/script'
 import { useGame, type ChatLine } from '../../../core/store'
 import { seenKey, seenOf } from '../../../core/unread'
@@ -132,20 +133,25 @@ export function WeChatApp({ onBack }: { onBack: () => void }) {
     if (el) el.scrollTop = el.scrollHeight
   }, [logs, view, choice, groupLines.length])
 
-  // 群聊追问逐条露出：每次 500–800ms，离开群聊就快进到全部显示
+  // 群聊追问逐条露出：和私聊共用 chatPause，按字数 / 文字速度 / ?fast 控制
   const revealBatch = reveal?.batchId ?? null
   const revealCount = reveal?.count ?? 0
-  const revealTotal = reveal ? (group.blocks[reveal.batchId]?.count ?? 0) : 0
+  const revealBlock = reveal ? group.blocks[reveal.batchId] : null
+  const revealTotal = revealBlock?.count ?? 0
+  // 第一条按即将出现的那条字数等，之后按刚显示的那条字数等
+  const revealLine = revealBlock
+    ? group.lines[revealBlock.start + Math.max(0, revealCount - 1)]
+    : null
+  const revealWaitText = revealLine?.text ?? ''
   useEffect(() => {
     if (!revealBatch || revealCount >= revealTotal) return
-    const wait = 500 + Math.random() * 300
     const t = window.setTimeout(() => {
       setReveal((r) =>
         r && r.batchId === revealBatch ? { ...r, count: Math.min(r.count + 1, revealTotal) } : r,
       )
-    }, wait)
+    }, chatPause(revealWaitText))
     return () => window.clearTimeout(t)
-  }, [revealBatch, revealCount, revealTotal])
+  }, [revealBatch, revealCount, revealTotal, revealWaitText])
 
   useEffect(() => {
     if (view !== 'group') setReveal(null)

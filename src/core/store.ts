@@ -3,7 +3,7 @@ import { SCRIPT } from './script'
 import { loadSave, persistNow } from './save'
 import { SYS_NOTICES } from '../data/sys'
 import { THREADS } from '../data/link'
-import { scale, textDelay } from './speed'
+import { scale, chatPause } from './speed'
 import { minuteOf } from './chatTime'
 import { blankCount, caseOf } from '../data/reasoning'
 import { firstWrong, slotsOf, wrongCount } from './reason'
@@ -445,11 +445,6 @@ function peekChat(from: number): string {
   return s?.t === 'chat' ? s.text : ''
 }
 
-/** 说话前的停顿：按字数浮动，短句也不至于一闪而过 */
-function speechDelay(text: string): number {
-  return textDelay(text ? 900 + Math.min(2400, text.length * 50) : 520)
-}
-
 let timerSlot: ReturnType<typeof setTimeout> | undefined
 
 function clearTimeoutSlot(): void {
@@ -498,12 +493,12 @@ function scheduleNext(idx: number): void {
     return
   }
   const next = peekStep(idx + 1)
-  const quick = speechDelay('')
+  const quick = chatPause('')
   if (next?.t === 'chat') {
     setPending({
       owner: 'chat',
       kind: 'advance',
-      at: Date.now() + speechDelay(s.text),
+      at: Date.now() + chatPause(s.text),
       speaks: true,
     })
     return
@@ -978,7 +973,7 @@ export const useGame = create<GameStore>((set, get) => ({
     setPending({
       owner: 'choice',
       kind: 'advance',
-      at: Date.now() + speechDelay(upcoming),
+      at: Date.now() + chatPause(upcoming),
       speaks: upcoming.length > 0,
     })
   },
@@ -1112,7 +1107,7 @@ export const useGame = create<GameStore>((set, get) => ({
         owner: `sub:${thread}`,
         kind: 'sub',
         thread,
-        at: Date.now() + speechDelay(after.nextText ?? ''),
+        at: Date.now() + chatPause(after.nextText ?? ''),
         speaks: Boolean(after.nextText),
       })
     }
@@ -1132,7 +1127,7 @@ export const useGame = create<GameStore>((set, get) => ({
         owner: `sub:${thread}`,
         kind: 'sub',
         thread,
-        at: Date.now() + speechDelay(after.nextText ?? ''),
+        at: Date.now() + chatPause(after.nextText ?? ''),
         speaks: Boolean(after.nextText),
       })
     }

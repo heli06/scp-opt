@@ -344,7 +344,9 @@ export function PhoneScene() {
   const openAppById = (id: string) => {
     if (id === 'anime' || id === 'gacha') {
       playSe('click')
-      flashNote(id === 'anime' ? '现在不是看番的时候' : '现在不是玩原神的时候')
+      const cleared = flags['after.start'] === true
+      const what = id === 'anime' ? '看番' : '玩原神'
+      flashNote(cleared ? `现在离开这儿，去${what}吧~` : `现在不是${what}的时候`)
       return
     }
     if (id === 'link' && linkLocked) {

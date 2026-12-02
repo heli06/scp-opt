@@ -30,6 +30,8 @@
   top: 0;
   width: 1500px;
   height: 2600px;
+  /* 相机公式按左上角推导；不设 origin 时 CSS 会绕世界中心缩放，救援段会整体偏 */
+  transform-origin: 0 0;
   will-change: transform;
 }
 
@@ -724,7 +726,7 @@
 .fn__bubble::after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: var(--tail-x, 50%);
   bottom: -6px;
   width: 12px;
   height: 12px;
