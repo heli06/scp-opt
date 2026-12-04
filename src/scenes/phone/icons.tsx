@@ -1,3 +1,5 @@
+import { LinkEmblem } from '@emblem'
+
 const base = {
   viewBox: '0 0 48 48',
   fill: 'none',
@@ -16,20 +18,9 @@ export function MailIcon() {
   )
 }
 
-/** 基金会三箭头标志的近似画法：中心圆 + 三条外向箭头 */
+/** 局务通图标：普通版是原组织徽记，爱奇艺版是守护徽记 */
 export function LinkIcon() {
-  const arrows = [0, 120, 240].map((deg) => (
-    <g key={deg} transform={`rotate(${deg} 24 24)`}>
-      <path d="M24 17.5V8.5" />
-      <path d="M20.4 12L24 8.4 27.6 12" />
-    </g>
-  ))
-  return (
-    <svg {...base} strokeWidth="2.9">
-      <circle cx="24" cy="24" r="5.2" />
-      {arrows}
-    </svg>
-  )
+  return <LinkEmblem />
 }
 
 export function ChatIcon() {

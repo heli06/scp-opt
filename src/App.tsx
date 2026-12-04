@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect } from 'react'
 import { Stage } from './ui/Stage'
 import { useGame } from './core/store'
 import { schedulePersist } from './core/save'
+import { getTextSpeed } from './core/speed'
 import { SAVE_VERSION } from './core/types'
 import { unlockAudio } from './core/audio'
 import { BootScene } from './scenes/BootScene'
@@ -51,7 +52,7 @@ export default function App() {
     return useGame.subscribe((s, prev) => {
       if (!s.saveable) return
       if (s.cursor === prev.cursor && s.flags === prev.flags) return
-      schedulePersist({ v: SAVE_VERSION, cursor: s.cursor, flags: s.flags })
+      schedulePersist({ v: SAVE_VERSION, cursor: s.cursor, flags: s.flags, textSpeed: getTextSpeed() })
     })
   }, [ready])
 

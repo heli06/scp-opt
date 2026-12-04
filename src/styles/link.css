@@ -1868,6 +1868,10 @@
   background: transparent;
   color: rgba(200, 225, 240, 0.5);
 }
+.pet-act:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 
 
 /* SCP-Link 通讯页底部输入栏（装饰） */

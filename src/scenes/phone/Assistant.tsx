@@ -7,6 +7,9 @@ import { canReason, isDone } from '../../core/reason'
 import { TERMS } from '../../data/glossary'
 import { CASES } from '../../data/reasoning'
 import { hintsAt } from '../../data/hints'
+import { IS_IQIYI } from '../../core/platform'
+import { rewardAd } from '@reward-ad'
+import { HINT_FREE, HINT_GRANT, HINT_QUOTA_KEY, consumeQuota, grantQuota, quotaOf } from '../../core/adQuota'
 import idleImg from '../../assets/assistant/idle.webp'
 import petIdleImg from '../../assets/assistant/pet-idle.webp'
 import petTalkImg from '../../assets/assistant/pet-talk.webp'
@@ -79,6 +82,8 @@ export function Assistant({ ball }: { ball: boolean }) {
   )
   const [text, setText] = useState('主人，有事叫我～')
   const [level, setLevel] = useState(0)
+  const hintLeft = quotaOf(flags, HINT_QUOTA_KEY, HINT_FREE)
+  const [hintBusy, setHintBusy] = useState(false)
   const [bottom, setBottom] = useState(390)
   const [expr, setExpr] = useState<PetExpr>('idle')
   const [petHappy, setPetHappy] = useState(false)
@@ -124,7 +129,7 @@ export function Assistant({ ball }: { ball: boolean }) {
   if (flags['after.done'] === true && flags['pet.said.after'] !== true) {
     tipQueue.push({
       key: 'pet.said.after',
-      text: '游戏到此结束，感谢游玩~接下来是自由探索时间~',
+      text: `${__GAME_WORD__}到此结束，感谢游玩~接下来是自由探索时间~`,
       reply: '知道了',
       doneKey: 'pet.said.after',
     })
@@ -303,8 +308,26 @@ export function Assistant({ ball }: { ball: boolean }) {
   const next = () => {
     playSe('click')
     const i = Math.min(level, tips.length - 1)
+    // 爱奇艺版：提示全部看完后不再扣次数，避免空扣
+    if (IS_IQIYI && level < tips.length) consumeQuota(HINT_QUOTA_KEY, HINT_FREE)
     setText(tips[i])
     setLevel(i + 1)
+    setMode('menu')
+  }
+
+  const watchHintAd = async () => {
+    if (hintBusy) return
+    setHintBusy(true)
+    const result = await rewardAd.show()
+    setHintBusy(false)
+    if (result !== 'granted') {
+      setText('未获得激励，请重试')
+      setMode('menu')
+      return
+    }
+    grantQuota(HINT_QUOTA_KEY, HINT_GRANT, HINT_FREE)
+    playSe('open')
+    setText(`获得 ${HINT_GRANT} 次提示`)
     setMode('menu')
   }
 
@@ -609,9 +632,18 @@ export function Assistant({ ball }: { ball: boolean }) {
                   >
                     再问一个
                   </button>
+                ) : IS_IQIYI && hintLeft <= 0 ? (
+                  <button
+                    type="button"
+                    className="pet-act is-primary"
+                    disabled={hintBusy}
+                    onClick={() => void watchHintAd()}
+                  >
+                    {hintBusy ? '广告播放中…' : `看广告获得 ${HINT_GRANT} 次提示`}
+                  </button>
                 ) : (
                   <button type="button" className="pet-act is-primary" onClick={next}>
-                    下一步做什么
+                    下一步做什么{IS_IQIYI ? ` · 剩 ${hintLeft} 次` : ''}
                   </button>
                 )}
                 <button

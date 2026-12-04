@@ -3,6 +3,16 @@ import { playSe } from '../../../core/audio'
 import { lmaMe, lmaScene } from '../../../lumimaker-audio'
 import { AnchorArt, CardReaderArt, GuardArt, OperatorArt, ShieldArt, TaserArt } from '../art'
 import { useGame } from '../../../core/store'
+import { IS_IQIYI } from '../../../core/platform'
+import { rewardAd } from '@reward-ad'
+import {
+  FINALE_REVIVE_KEY,
+  REVIVE_FREE,
+  REVIVE_GRANT,
+  consumeQuota,
+  grantQuota,
+  quotaOf,
+} from '../../../core/adQuota'
 import {
   BLOCKS,
   BOSS_AT,
@@ -74,6 +84,30 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
 
   const sim = simRef.current
   const prevPhase = useRef(sim.phase)
+  const needAdRef = useRef(false)
+  const [needReviveAd, setNeedReviveAd] = useState(false)
+  const [reviveBusy, setReviveBusy] = useState(false)
+  const [reviveNotice, setReviveNotice] = useState('')
+  const [reviveLeft, setReviveLeft] = useState(() =>
+    quotaOf(useGame.getState().flags, FINALE_REVIVE_KEY, REVIVE_FREE),
+  )
+
+  const watchReviveAd = async () => {
+    if (reviveBusy) return
+    setReviveBusy(true)
+    const result = await rewardAd.show()
+    setReviveBusy(false)
+    if (result !== 'granted') {
+      setReviveNotice('未获得激励，请重试')
+      return
+    }
+    setReviveNotice('')
+    setReviveLeft(grantQuota(FINALE_REVIVE_KEY, REVIVE_GRANT, REVIVE_FREE))
+    needAdRef.current = false
+    setNeedReviveAd(false)
+    // 交给原有 fail 分支立刻回大厅重来
+    simRef.current.failT = 0
+  }
 
   useEffect(() => {
     lmaScene('finale')
@@ -86,11 +120,22 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const s = simRef.current
-      updateSim(s, dt)
+      // 爱奇艺版次数耗尽时冻结失败态，等玩家看完广告再继续
+      if (!(IS_IQIYI && s.phase === 'fail' && needAdRef.current)) updateSim(s, dt)
 
       if (s.phase !== prevPhase.current) {
         if (s.phase === 'defense') lmaMe('me-finale-alarm')
         else if (s.phase === 'rescue') lmaMe('me-finale-rescue')
+        if (s.phase === 'fail' && IS_IQIYI) {
+          const left = quotaOf(useGame.getState().flags, FINALE_REVIVE_KEY, REVIVE_FREE)
+          if (left > 0) {
+            consumeQuota(FINALE_REVIVE_KEY, REVIVE_FREE)
+            setReviveLeft(left - 1)
+          } else {
+            needAdRef.current = true
+            setNeedReviveAd(true)
+          }
+        }
         prevPhase.current = s.phase
       }
 
@@ -597,7 +642,22 @@ export function FinaleLevel({ onDone }: { onDone: () => void }) {
 
       {sim.caught > 0 ? <div className="fn__caught">被发现了</div> : null}
       {sim.phase === 'tackle' ? <div className="fn__tackle" /> : null}
-      {sim.phase === 'fail' ? <div className="fn__fail" /> : null}
+      {sim.phase === 'fail' ? (
+        <div className="fn__fail">
+          {IS_IQIYI ? (
+            needReviveAd ? (
+              <div className="fn__revive">
+                <button type="button" disabled={reviveBusy} onClick={() => void watchReviveAd()}>
+                  {reviveBusy ? '广告播放中…' : `看广告获得 ${REVIVE_GRANT} 次复活`}
+                </button>
+                {reviveNotice ? <p>{reviveNotice}</p> : null}
+              </div>
+            ) : (
+              <span className="fn__revive-left">剩余 {reviveLeft} 次复活</span>
+            )
+          ) : null}
+        </div>
+      ) : null}
       {showRescue && radio ? <div className="fn__radio">{radio}</div> : null}
       {rt > 11.6 ? (
         <div

@@ -698,6 +698,41 @@
   25% { opacity: 1; }
   100% { opacity: 0.9; }
 }
+.fn__revive {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  pointer-events: auto;
+  z-index: 21;
+}
+.fn__revive button {
+  padding: 14px 28px;
+  border: 1px solid rgba(255, 180, 160, 0.6);
+  border-radius: 999px;
+  background: rgba(80, 16, 12, 0.9);
+  font-size: var(--fs-body);
+  color: #ffd9cf;
+}
+.fn__revive button:disabled {
+  opacity: 0.55;
+}
+.fn__revive p {
+  margin: 0;
+  font-size: var(--fs-sub);
+  color: #ffb5a3;
+}
+.fn__revive-left {
+  position: absolute;
+  left: 50%;
+  top: 70%;
+  transform: translate(-50%, -50%);
+  font-size: var(--fs-sub);
+  color: rgba(255, 190, 175, 0.8);
+}
 
 /* 声波：弧带，不是虚线 */
 .fn__wave3 {

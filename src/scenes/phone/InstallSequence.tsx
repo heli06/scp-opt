@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../core/audio'
 import { SPEED } from '../../core/speed'
+import { TerminalEmblem } from '@emblem'
 
 /** 安装序列的完整时长，单位毫秒 */
 const LINE_DELAY = 480
@@ -84,17 +85,7 @@ export function InstallSequence({ onDone }: { onDone: () => void }) {
           </>
         ) : (
           <div className="term__done">
-            <svg className="term__mark" viewBox="0 0 100 100" aria-hidden>
-              <circle cx="50" cy="50" r="16" fill="none" stroke="currentColor" strokeWidth="4" />
-              {[0, 120, 240].map((deg) => (
-                <path
-                  key={deg}
-                  d="M50 6 L58 30 L42 30 Z"
-                  fill="currentColor"
-                  transform={`rotate(${deg} 50 50)`}
-                />
-              ))}
-            </svg>
+            <TerminalEmblem />
             <p className="term__typed">
               {typed1}
               {typed1.length < LINE1.length ? <span className="term__bar" /> : null}

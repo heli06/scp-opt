@@ -5,7 +5,12 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "paths": {
-      "@contact": ["./src/ui/ContactPanel.tsx"]
+      "@contact": ["./src/ui/ContactPanel.tsx"],
+      "@advisory": ["./src/ui/ContentAdvisory.tsx"],
+      "@credits": ["./src/ui/Credits.tsx"],
+      "@emblem": ["./src/ui/Emblems.tsx"],
+      "@save-transport": ["./src/core/backends/lumimaker.ts"],
+      "@reward-ad": ["./src/core/ads/noop.ts"]
     },
     "jsx": "react-jsx",
     "strict": true,

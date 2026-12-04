@@ -351,6 +351,15 @@
   transform: scale(0.97);
   background: rgba(255, 255, 255, 0.1);
 }
+.end__btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.end__ad-note {
+  margin: 20px 0 0;
+  font-size: var(--fs-body);
+  color: rgba(224, 82, 82, 0.9);
+}
 
 @keyframes blink {
   50% {

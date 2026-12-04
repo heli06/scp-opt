@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useGame } from '../core/store'
 import { CHAPTERS, SCRIPT } from '../core/script'
 import { useSceneAudio } from '../core/useSceneAudio'
 import { isBgmEnabled, isSeEnabled, playSe, setBgmEnabled, setSeEnabled } from '../core/audio'
 import { getTextSpeed, setTextSpeed, type TextSpeed } from '../core/speed'
 import { lmaScene } from '../lumimaker-audio'
-import pkg from '../../package.json'
 import { ContactContent, hasContact } from '@contact'
+import { ContentAdvisory, NewGameAdvisory } from '@advisory'
+import { CreditsMenuItem, CreditsModal } from '@credits'
+import { TitleModal } from '../ui/TitleModal'
+import { TitleEmblem } from '@emblem'
 
 const CHAPTER_TITLES: Record<string, string> = {
   ch01: '报到',
@@ -28,84 +31,6 @@ function chapterInfo(cursor: number) {
 }
 
 type Modal = 'new' | 'settings' | 'help' | 'credits' | 'content' | 'contact' | null
-
-function WarningList() {
-  return (
-    <ul className="title__warning-list">
-      <li>异常与恐怖描写</li>
-      <li>角色死亡</li>
-      <li>模因污染与心理暗示</li>
-      <li>光敏性癫痫警惕：包含闪烁画面，对闪烁敏感的玩家请谨慎游玩</li>
-    </ul>
-  )
-}
-
-function TitleModal({
-  kicker,
-  title,
-  danger,
-  wide,
-  onClose,
-  children,
-}: {
-  kicker: string
-  title: string
-  danger?: boolean
-  wide?: boolean
-  onClose: () => void
-  children: ReactNode
-}) {
-  const cardRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    const card = cardRef.current
-    if (!card) return
-    const first = card.querySelector<HTMLElement>('.title__btn.is-primary') ?? card.querySelector<HTMLElement>('button')
-    first?.focus()
-  }, [])
-
-  // Tab 只在弹窗里转，别跑到后面的菜单上
-  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'Tab') return
-    const nodes = [...(cardRef.current?.querySelectorAll<HTMLElement>('button, a[href]') ?? [])].filter(
-      (n) => !n.hasAttribute('disabled'),
-    )
-    if (!nodes.length) return
-    const first = nodes[0]
-    const last = nodes[nodes.length - 1]
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault()
-      last.focus()
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault()
-      first.focus()
-    }
-  }
-
-  return (
-    <div
-      className="title__modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="title-modal-title"
-      onPointerDown={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div
-        ref={cardRef}
-        className={(danger ? 'title__card is-danger' : 'title__card') + (wide ? ' is-wide' : '')}
-        onKeyDown={onKeyDown}
-      >
-        <p className="title__card-kicker">{kicker}</p>
-        <h2 className="title__card-h" id="title-modal-title">
-          {title}
-        </h2>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 export function TitleScene() {
   useSceneAudio({ bgm: 'title' })
@@ -222,12 +147,7 @@ export function TitleScene() {
 
       <header className="title__top">
         <span className="title__mark" aria-hidden>
-          <svg viewBox="0 0 100 100">
-            <circle cx="50" cy="50" r="16" fill="none" stroke="currentColor" strokeWidth="4" />
-            {[0, 120, 240].map((deg) => (
-              <path key={deg} d="M50 6 L58 30 L42 30 Z" fill="currentColor" transform={`rotate(${deg} 50 50)`} />
-            ))}
-          </svg>
+          <TitleEmblem />
         </span>
         <span className="title__org">SCP FOUNDATION</span>
         <span className="title__site">杭州分站 · 外勤 3 组</span>
@@ -250,7 +170,9 @@ export function TitleScene() {
           data-test="title-new"
           onClick={() => openModal('new')}
         >
-          <span className="title__menu-label">{hasSave ? '新开始游戏' : '开始游戏'}</span>
+          <span className="title__menu-label">
+            {hasSave ? `新开始${__GAME_WORD__}` : `开始${__GAME_WORD__}`}
+          </span>
           <em className="title__menu-sub">NEW GAME</em>
         </button>
         <button
@@ -260,7 +182,7 @@ export function TitleScene() {
           disabled={!hasSave}
           onClick={continueGame}
         >
-          <span className="title__menu-label">继续游戏</span>
+          <span className="title__menu-label">继续{__GAME_WORD__}</span>
           <em className="title__menu-sub">{hasSave ? chapter.title : '暂无存档'}</em>
         </button>
         <button className="title__menu-item" type="button" data-test="title-settings" onClick={() => openModal('settings')}>
@@ -271,10 +193,7 @@ export function TitleScene() {
           <span className="title__menu-label">操作说明</span>
           <em className="title__menu-sub">HOW TO PLAY</em>
         </button>
-        <button className="title__menu-item" type="button" data-test="title-credits" onClick={() => openModal('credits')}>
-          <span className="title__menu-label">版权相关</span>
-          <em className="title__menu-sub">COPYRIGHT</em>
-        </button>
+        <CreditsMenuItem onOpen={() => openModal('credits')} />
         {hasContact ? (
           <button
             className="title__menu-item"
@@ -327,7 +246,7 @@ export function TitleScene() {
         >
           {full ? '退出全屏' : '全屏'}
         </button>
-        <span className="title__ver">v{pkg.version}</span>
+        <span className="title__ver">v{__APP_VERSION__}</span>
         <button className="title__link" type="button" data-test="title-content" onClick={() => openModal('content')}>
           内容提示
         </button>
@@ -344,15 +263,13 @@ export function TitleScene() {
             <p className="title__card-text">
               当前进度：{chapter.title}
               <br />
-              开始新游戏会覆盖这份自动存档。
+              开始新{__GAME_WORD__}会覆盖这份自动存档。
             </p>
           ) : null}
-          <p className="title__card-text">本作包含：</p>
-          <WarningList />
-          <p className="title__card-note">可随时在设置中关闭 BGM / 音效。</p>
+          <NewGameAdvisory />
           <div className="title__card-actions">
             <button className="title__btn is-primary" type="button" data-test="title-confirm" onClick={confirmNew}>
-              {hasSave ? '覆盖并开始' : '开始游戏'}
+              {hasSave ? '覆盖并开始' : `开始${__GAME_WORD__}`}
             </button>
             <button className="title__btn" type="button" onClick={closeModal}>
               取消
@@ -363,9 +280,7 @@ export function TitleScene() {
 
       {modal === 'content' ? (
         <TitleModal kicker="CONTENT ADVISORY" title="内容提示" danger onClose={closeModal}>
-          <p className="title__card-text">本作包含：</p>
-          <WarningList />
-          <p className="title__card-note">可在设置中关闭 BGM / 音效；如果感到不适，请停止游玩。</p>
+          <ContentAdvisory />
           <div className="title__card-actions">
             <button className="title__btn is-primary" type="button" onClick={closeModal}>
               知道了
@@ -458,7 +373,7 @@ export function TitleScene() {
             <li>标题页可用 ↑ ↓ 选择菜单，回车确认，Esc 关闭弹窗。</li>
             <li>点击屏幕或对话区域推进剧情。</li>
             <li>手机里的应用、通知、任务和推理面板是主要玩法。</li>
-            <li>进度会自动保存；下次从标题页点「继续游戏」。</li>
+            <li>进度会自动保存；下次从标题页点「继续{__GAME_WORD__}」。</li>
             <li>设置里可以关闭 BGM / 音效，或调整文字速度。</li>
             <li>卡关时点桌面上的大肥鱼，或查看任务与推理面板。</li>
           </ul>
@@ -470,34 +385,7 @@ export function TitleScene() {
         </TitleModal>
       ) : null}
 
-      {modal === 'credits' ? (
-        <TitleModal kicker="COPYRIGHT" title="版权相关" onClose={closeModal}>
-          <div className="title__credits">
-            <p>《降本增效》· SCP 基金会同人互动小说</p>
-            <p>
-              大肥鱼 Q 版立绘：
-              <a href="https://github.com/TreapGoGo/deepseek-whale-girl" target="_blank" rel="noreferrer">
-                TreapGoGo/deepseek-whale-girl
-              </a>
-              （MIT License, Copyright (c) 2026 TreapGoGo）
-            </p>
-            <p>
-              扩展素材：
-              <a href="https://github.com/AATINF/deepseek-whale-girl-assets" target="_blank" rel="noreferrer">
-                AATINF/deepseek-whale-girl-assets
-              </a>
-              （AI 生成），已做抠图与裁切。
-            </p>
-            <p>引擎：React + Vite + TypeScript · 播放平台：幻光文游</p>
-            <p>License: {pkg.license}</p>
-          </div>
-          <div className="title__card-actions">
-            <button className="title__btn is-primary" type="button" onClick={closeModal}>
-              关闭
-            </button>
-          </div>
-        </TitleModal>
-      ) : null}
+      <CreditsModal open={modal === 'credits'} onClose={closeModal} />
     </div>
   )
 }

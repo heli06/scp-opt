@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
 import { scale } from '../../../core/speed'
 import { useGame } from '../../../core/store'
+import { IS_IQIYI } from '../../../core/platform'
 
 type Mode = 'ad' | 'tb' | 'skip' | 'twitch'
 
@@ -138,26 +139,30 @@ function Taobao({ onClose }: { onClose: () => void }) {
           </button>
         ) : null}
       </div>
-      <div className="tb__banner">
-        <span>暮汐官方旗舰店</span>
-        <em>限时满 300 减 50</em>
-      </div>
-      <div className="tb__grid">
-        {[
-          ['暮汐 夜雾 淡香水 50ml', '¥ 328', '#2b1a3f'],
-          ['暮汐 拾光 香氛蜡烛', '¥ 168', '#3a2a24'],
-          ['暮汐 夜雾 旅行装 10ml', '¥ 89', '#241a33'],
-          ['暮汐 丝绒香膏', '¥ 129', '#33203a'],
-          ['暮汐 沐浴露', '¥ 68', '#232a3a'],
-          ['暮汐 礼盒装', '¥ 458', '#2a1f2b'],
-        ].map(([name, price, bg]) => (
-          <div key={name} className="tb__card">
-            <span className="tb__thumb" style={{ background: bg }} />
-            <span className="tb__name">{name}</span>
-            <span className="tb__price">{price}</span>
+      {!IS_IQIYI ? (
+        <>
+          <div className="tb__banner">
+            <span>暮汐官方旗舰店</span>
+            <em>限时满 300 减 50</em>
           </div>
-        ))}
-      </div>
+          <div className="tb__grid">
+            {[
+              ['暮汐 夜雾 淡香水 50ml', '¥ 328', '#2b1a3f'],
+              ['暮汐 拾光 香氛蜡烛', '¥ 168', '#3a2a24'],
+              ['暮汐 夜雾 旅行装 10ml', '¥ 89', '#241a33'],
+              ['暮汐 丝绒香膏', '¥ 129', '#33203a'],
+              ['暮汐 沐浴露', '¥ 68', '#232a3a'],
+              ['暮汐 礼盒装', '¥ 458', '#2a1f2b'],
+            ].map(([name, price, bg]) => (
+              <div key={name} className="tb__card">
+                <span className="tb__thumb" style={{ background: bg }} />
+                <span className="tb__name">{name}</span>
+                <span className="tb__price">{price}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
       <div className="tb__nav">
         {['首页', '逛逛', '消息', '购物车', '我的'].map((t) => (
           <span key={t}>{t}</span>

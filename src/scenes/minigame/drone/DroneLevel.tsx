@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSe } from '../../../core/audio'
+import { IS_IQIYI } from '../../../core/platform'
+import { rewardAd } from '@reward-ad'
+import {
+  DRONE_REVIVE_KEY,
+  REVIVE_FREE,
+  REVIVE_GRANT,
+  consumeQuota,
+  grantQuota,
+  quotaOf,
+} from '../../../core/adQuota'
+import { useGame } from '../../../core/store'
 import { lmaMe, lmaScene } from '../../../lumimaker-audio'
 import { GuardArt, OperatorArt } from '../art'
 import {
@@ -25,6 +36,7 @@ import {
   SIGHT,
   activeGuard,
   createDroneSim,
+  FAIL_T,
   guidePoint,
   setDroneTarget,
   startFinalFlash,
@@ -106,6 +118,30 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
   /** 队长简报在开打后多留一会儿，别点完「起飞」就消失 */
   const briefUntil = useRef(0)
   const briefLines = useRef<string[]>([])
+  const needAdRef = useRef(false)
+  const [needReviveAd, setNeedReviveAd] = useState(false)
+  const [reviveBusy, setReviveBusy] = useState(false)
+  const [reviveNotice, setReviveNotice] = useState('')
+  const [reviveLeft, setReviveLeft] = useState(() =>
+    quotaOf(useGame.getState().flags, DRONE_REVIVE_KEY, REVIVE_FREE),
+  )
+
+  const watchReviveAd = async () => {
+    if (reviveBusy) return
+    setReviveBusy(true)
+    const result = await rewardAd.show()
+    setReviveBusy(false)
+    if (result !== 'granted') {
+      setReviveNotice('未获得激励，请重试')
+      return
+    }
+    setReviveNotice('')
+    setReviveLeft(grantQuota(DRONE_REVIVE_KEY, REVIVE_GRANT, REVIVE_FREE))
+    needAdRef.current = false
+    setNeedReviveAd(false)
+    // 交给原有 fail 分支立刻重来本段
+    sim.current.phaseT = FAIL_T
+  }
 
   useEffect(() => {
     lmaScene('drone')
@@ -118,7 +154,8 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const s = sim.current
-      updateDroneSim(s, dt)
+      // 爱奇艺版次数耗尽时冻结失败态，等玩家看完广告再继续
+      if (!(IS_IQIYI && s.phase === 'fail' && needAdRef.current)) updateDroneSim(s, dt)
 
       const g = activeGuard(s)
       if (g.state !== prevGuard.current) {
@@ -135,6 +172,16 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
         if (s.phase === 'fail') {
           playSe('glitch')
           lmaMe('me-drone-fail')
+          if (IS_IQIYI) {
+            const left = quotaOf(useGame.getState().flags, DRONE_REVIVE_KEY, REVIVE_FREE)
+            if (left > 0) {
+              consumeQuota(DRONE_REVIVE_KEY, REVIVE_FREE)
+              setReviveLeft(left - 1)
+            } else {
+              needAdRef.current = true
+              setNeedReviveAd(true)
+            }
+          }
         } else if (s.phase === 'flash') {
           playSe('notice')
           lmaMe('me-drone-clear')
@@ -615,9 +662,26 @@ export function DroneLevel({ onDone }: { onDone: () => void }) {
         ) : null}
 
         {s.phase === 'fail' ? (
-          <div className="drone__fail">
+          <div className="drone__fail" onPointerDown={(e) => e.stopPropagation()}>
             <p className="drone__fail-title">无人机被扑倒</p>
-            <p className="drone__fail-sub">本段重来</p>
+            {IS_IQIYI && needReviveAd ? (
+              <>
+                <p className="drone__fail-sub">复活次数已用完</p>
+                <button
+                  type="button"
+                  className="drone__revive-btn"
+                  disabled={reviveBusy}
+                  onClick={() => void watchReviveAd()}
+                >
+                  {reviveBusy ? '广告播放中…' : `看广告获得 ${REVIVE_GRANT} 次复活`}
+                </button>
+                {reviveNotice ? <p className="drone__fail-sub">{reviveNotice}</p> : null}
+              </>
+            ) : (
+              <p className="drone__fail-sub">
+                {IS_IQIYI ? `本段重来 · 剩余 ${reviveLeft} 次复活` : '本段重来'}
+              </p>
+            )}
           </div>
         ) : null}
 

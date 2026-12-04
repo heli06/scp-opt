@@ -979,6 +979,17 @@
   font-size: var(--fs-sub);
   color: rgba(255, 190, 175, 0.6);
 }
+.drone__revive-btn {
+  padding: 14px 28px;
+  border: 1px solid rgba(255, 180, 160, 0.6);
+  border-radius: 999px;
+  background: rgba(80, 16, 12, 0.9);
+  font-size: var(--fs-body);
+  color: #ffd9cf;
+}
+.drone__revive-btn:disabled {
+  opacity: 0.55;
+}
 
 .drone__final {
   position: absolute;

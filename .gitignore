@@ -4,6 +4,8 @@ node_modules/
 
 # ---------- 构建产物与缓存 ----------
 dist/
+dist-iqiyi/
+release/
 build/
 out/
 .vite/
@@ -54,3 +56,6 @@ desktop.ini
 .vscode/
 .idea/
 .lumimaker/audio-cache/
+
+# 临时下载（爱奇艺规范包等）
+.tmp-iqiyi/

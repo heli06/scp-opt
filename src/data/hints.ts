@@ -71,7 +71,7 @@ export function hintsAt(cursor: number, flags: Flags): string[] {
   // 第七幕：先看通知里的两份文件，再回微信；点完「知道了」就是自由探索
   if (cursor >= CH07) {
     if (flags['pet.said.after'] === true) {
-      return ['游戏结束了，随便逛逛吧。', 'SCP-Link 的通知里还能翻到通报和 SCP 文档。']
+      return [`${__GAME_WORD__}结束了，随便逛逛吧。`, 'SCP-Link 的通知里还能翻到通报和 SCP 文档。']
     }
     if (flags['after.done'] === true) {
       return ['点一下大肥鱼的「知道了」，然后就自由了。']
